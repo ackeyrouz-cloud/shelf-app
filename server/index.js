@@ -367,9 +367,14 @@ If a recipe needs nothing extra, "missing" should be an empty array.
     // stopped. Left at 12288 even after RECIPE_COUNT dropped 6->5: this is a
     // ceiling, not a target — extra headroom against truncation costs
     // nothing unless the model actually needs it.
+    const claudeStart = Date.now();
     const data = await callClaude([{ role: 'user', content: prompt }], 12288);
+    console.log(`/find-recipes: Anthropic call took ${Date.now() - claudeStart}ms | pantry size: ${pantry.length} | prompt length: ${prompt.length} chars | stop_reason: ${data.stop_reason} | usage:`, JSON.stringify(data.usage));
     const textBlock = (data.content || []).find((b) => b.type === 'text');
-    if (!textBlock) throw new Error('No text response from model');
+    if (!textBlock) {
+      console.error('/find-recipes: no text block in response. stop_reason:', data.stop_reason, '| usage:', JSON.stringify(data.usage), '| content:', JSON.stringify(data.content).slice(0, 500));
+      throw new Error('No text response from model');
+    }
     const truncated = data.stop_reason === 'max_tokens';
 
     let recipes;
@@ -380,7 +385,7 @@ If a recipe needs nothing extra, "missing" should be an empty array.
     }
     if (!Array.isArray(recipes)) {
       if (truncated) {
-        console.warn(`/find-recipes: response truncated at max_tokens (pantry size: ${pantry.length}), returning no recipes.`);
+        console.warn(`/find-recipes: response truncated at max_tokens (pantry size: ${pantry.length}), returning no recipes. usage:`, JSON.stringify(data.usage), '| text length:', textBlock.text.length);
       } else {
         // Most often caused by a heavily diet-incompatible pantry pushing the model to add
         // explanatory text instead of pure JSON — treat it the same as "no compliant recipes"
