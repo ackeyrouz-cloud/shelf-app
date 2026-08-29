@@ -359,16 +359,19 @@ Respond ONLY with a single-line, compact JSON array — no line breaks or indent
 If a recipe needs nothing extra, "missing" should be an empty array.
 "calories", "proteinG", "carbsG", "fatG", and "fiberG" are per serving and must be positive numbers, not strings or ranges.`;
 
-    // Raised from 4096 -> 8192 -> 12288: a large/verbose pantry (e.g. long
-    // descriptive item names from the photo-scan flow) plus the 5 macro
-    // fields per recipe pushed 4-recipe responses past the old ceiling often
-    // enough to be a real bug, not an edge case — confirmed via Render logs
-    // showing responses that were valid JSON as far as they went, then just
-    // stopped. Left at 12288 even after RECIPE_COUNT dropped 6->5: this is a
-    // ceiling, not a target — extra headroom against truncation costs
-    // nothing unless the model actually needs it.
+    // Raised 4096 -> 8192 -> 12288 -> 16384. The pantry-size theory behind
+    // the earlier raises didn't hold up: 4 live test calls (5/10/20-item
+    // pantries) via the diagnostic logging above show input tokens barely
+    // move with pantry size (1702-1999) and the 20-item pantry finished
+    // fastest of all. What actually eats the budget is claude-sonnet-5's
+    // adaptive thinking (on by default, no budget_tokens control available
+    // on this model) — thinking consumed 74-80% of output tokens in every
+    // sample and swung 6.4k-8.2k tokens across near-identical requests, at
+    // one point leaving only ~11% (1306 tokens) of the old 12288 ceiling as
+    // headroom before max_tokens truncation. Raised to 16384 for real margin
+    // against that swing, not because pantries got any bigger.
     const claudeStart = Date.now();
-    const data = await callClaude([{ role: 'user', content: prompt }], 12288);
+    const data = await callClaude([{ role: 'user', content: prompt }], 16384);
     console.log(`/find-recipes: Anthropic call took ${Date.now() - claudeStart}ms | pantry size: ${pantry.length} | prompt length: ${prompt.length} chars | stop_reason: ${data.stop_reason} | usage:`, JSON.stringify(data.usage));
     const textBlock = (data.content || []).find((b) => b.type === 'text');
     if (!textBlock) {
