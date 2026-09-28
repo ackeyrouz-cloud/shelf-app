@@ -9,12 +9,19 @@ import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { MacroRing } from '../../components/MacroRing';
 import { NutrientProgressBar } from '../../components/NutrientProgressBar';
 import { MealLogEntry } from '../../components/MealLogEntry';
+import { FilterBlock } from '../../components/FilterBlock';
+import { ChipRow } from '../../components/ChipRow';
+import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../context/ProfileContext';
 import { getMealLogsForDate, localDateString } from '../../lib/mealLogs';
 import {
   quickAddAmounts, mlToDisplay, displayToMl, displayUnitLabel,
   getWaterForDate, addWater, resetWaterForDate,
 } from '../../lib/water';
+import {
+  TRAINING_TYPES, getTrainingTypeForDate, setTrainingTypeForDate, clearTrainingTypeForDate,
+} from '../../lib/trainingDay';
+import { applyTrainingDayAdjustment } from '../../lib/targets';
 import { getLoggingStreak } from '../../lib/streak';
 
 function addDays(date, delta) {
@@ -30,6 +37,7 @@ function dateLabel(date) {
 
 export function ProfileScreen({ navigation }) {
   const { profile } = useProfile();
+  const { userId } = useAuth();
   const { colors } = useTheme();
   const common = useCommonStyles();
   const dateNavStyles = useMemo(() => makeDateNavStyles(colors), [colors]);
@@ -44,6 +52,9 @@ export function ProfileScreen({ navigation }) {
   const [waterBusy, setWaterBusy] = useState(false);
   const [customWaterOpen, setCustomWaterOpen] = useState(false);
   const [customWaterText, setCustomWaterText] = useState('');
+
+  // null = not set for this day — baseline profile targets apply unchanged.
+  const [trainingType, setTrainingType] = useState(null);
 
   const [streak, setStreak] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -88,6 +99,12 @@ export function ProfileScreen({ navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate.getTime()]);
 
+  const fetchTrainingType = useCallback(async () => {
+    const { trainingType: value } = await getTrainingTypeForDate(selectedDate);
+    setTrainingType(value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDate.getTime()]);
+
   // The streak reflects real-world "today", not whichever day is currently
   // selected in the date-nav — refetched on focus only, not on date change.
   const fetchStreak = useCallback(async () => {
@@ -106,13 +123,30 @@ export function ProfileScreen({ navigation }) {
       fetchLogs();
       fetchWater();
       fetchStreak();
-    }, [fetchLogs, fetchWater, fetchStreak]),
+      fetchTrainingType();
+    }, [fetchLogs, fetchWater, fetchStreak, fetchTrainingType]),
   );
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchLogs(), fetchWater(), fetchStreak()]);
+    await Promise.all([fetchLogs(), fetchWater(), fetchStreak(), fetchTrainingType()]);
     setRefreshing(false);
+  };
+
+  // Tapping the already-active chip clears it back to "not set" rather than
+  // re-setting the same value — ChipRow itself has no notion of "toggle off".
+  const handleSelectTrainingType = async (v) => {
+    Haptics.selectionAsync();
+    const previous = trainingType;
+    const next = trainingType === v ? null : v;
+    setTrainingType(next);
+    const { error } = next
+      ? await setTrainingTypeForDate(userId, next, selectedDate)
+      : await clearTrainingTypeForDate(selectedDate);
+    if (error) {
+      setTrainingType(previous);
+      Alert.alert("Couldn't save that", 'Check your connection and try again.');
+    }
   };
 
   const applyWaterAdd = async (ml) => {
@@ -156,6 +190,14 @@ export function ProfileScreen({ navigation }) {
     );
   };
 
+  const adjustedTargets = useMemo(() => applyTrainingDayAdjustment({
+    calories: profile?.target_calories,
+    proteinG: profile?.target_protein_g,
+    carbsG: profile?.target_carbs_g,
+    fatG: profile?.target_fat_g,
+    fiberG: profile?.target_fiber_g,
+  }, trainingType), [profile?.target_calories, profile?.target_protein_g, profile?.target_carbs_g, profile?.target_fat_g, profile?.target_fiber_g, trainingType]);
+
   const totals = useMemo(() => logs.reduce((acc, log) => {
     const s = log.servings_logged;
     acc.calories += log.calories_per_serving * s;
@@ -169,12 +211,12 @@ export function ProfileScreen({ navigation }) {
   useEffect(() => {
     if (!isToday || !hasTargets) return;
     const dateStr = localDateString(selectedDate);
-    if (totals.calories >= profile.target_calories && caloriesCelebratedForRef.current !== dateStr) {
+    if (totals.calories >= adjustedTargets.calories && caloriesCelebratedForRef.current !== dateStr) {
       caloriesCelebratedForRef.current = dateStr;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       caloriesPulse.value = withSequence(withTiming(1.06, { duration: 180 }), withTiming(1, { duration: 220 }));
     }
-  }, [totals.calories, isToday, hasTargets, profile?.target_calories, selectedDate]);
+  }, [totals.calories, isToday, hasTargets, adjustedTargets.calories, selectedDate]);
 
   useEffect(() => {
     if (!isToday) return;
@@ -237,20 +279,26 @@ export function ProfileScreen({ navigation }) {
 
         {hasTargets && (
           <>
-            <View style={[common.card, { alignItems: 'center', paddingVertical: 24 }]}>
+            <View style={[common.card, { marginTop: 4 }]}>
+              <FilterBlock title="Training day">
+                <ChipRow options={TRAINING_TYPES} value={trainingType} onChange={handleSelectTrainingType} />
+              </FilterBlock>
+            </View>
+
+            <View style={[common.card, { alignItems: 'center', paddingVertical: 24, marginTop: 14 }]}>
               <Animated.View style={caloriesPulseStyle}>
-                <MacroRing value={totals.calories} target={profile.target_calories} />
+                <MacroRing value={totals.calories} target={adjustedTargets.calories} />
               </Animated.View>
             </View>
 
             <View style={[common.card, { marginTop: 14 }]}>
               <Text style={common.filterTitle}>Macros</Text>
               <View style={{ marginTop: 8 }}>
-                <NutrientProgressBar label="Protein" consumed={totals.protein} target={profile.target_protein_g} color={colors.protein} />
-                <NutrientProgressBar label="Carbs" consumed={totals.carbs} target={profile.target_carbs_g} color={colors.carbs} />
-                <NutrientProgressBar label="Fat" consumed={totals.fat} target={profile.target_fat_g} color={colors.fat} />
-                {profile.target_fiber_g != null && (
-                  <NutrientProgressBar label="Fiber" consumed={totals.fiber} target={profile.target_fiber_g} color={colors.fiber} />
+                <NutrientProgressBar label="Protein" consumed={totals.protein} target={adjustedTargets.proteinG} color={colors.protein} />
+                <NutrientProgressBar label="Carbs" consumed={totals.carbs} target={adjustedTargets.carbsG} color={colors.carbs} />
+                <NutrientProgressBar label="Fat" consumed={totals.fat} target={adjustedTargets.fatG} color={colors.fat} />
+                {adjustedTargets.fiberG != null && (
+                  <NutrientProgressBar label="Fiber" consumed={totals.fiber} target={adjustedTargets.fiberG} color={colors.fiber} />
                 )}
               </View>
             </View>

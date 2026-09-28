@@ -290,10 +290,22 @@ If the photo doesn't show food or pantry items at all, respond with:
   }
 });
 
-// POST /find-recipes  { pantry: [], diets: [], time, mood, servings }
+// Soft prompt bias only, unlike DIET_BLOCKLISTS — there's no deterministic
+// post-generation filter for this, since macro fit isn't a safety/religious
+// concern the way diet violations are. An unrecognized trainingType (or
+// 'none') just falls through to '' via the lookup below, no validation needed.
+const TRAINING_GUIDANCE = {
+  rest: 'Today is a rest day — favor lighter, easily digestible meals; no need to maximize carbs or protein.',
+  push: 'Today is a push (chest/shoulders/triceps) training day — favor meals with solid protein and enough carbs to fuel and recover.',
+  pull: 'Today is a pull (back/biceps) training day — favor meals with solid protein and enough carbs to fuel and recover.',
+  legs: 'Today is a leg training day — favor higher-carb meals to replenish glycogen, alongside solid protein.',
+  cardio: 'Today involves cardio training — favor higher-carb, easily digestible meals to fuel and replenish energy.',
+};
+
+// POST /find-recipes  { pantry: [], diets: [], time, mood, servings, trainingType }
 app.post('/find-recipes', requireAuth, costLimiter(10), async (req, res) => {
   try {
-    const { pantry, diets, time, mood, servings } = req.body;
+    const { pantry, diets, time, mood, servings, trainingType } = req.body;
     if (!Array.isArray(pantry) || pantry.length === 0) {
       return res.status(400).json({ error: 'Pantry list is required' });
     }
@@ -312,6 +324,7 @@ app.post('/find-recipes', requireAuth, costLimiter(10), async (req, res) => {
     const timeLimit = time && time !== 'any' ? parseInt(time, 10) : null;
     const timeText = timeLimit ? `under ${timeLimit} minutes` : 'no time limit';
     const serveText = servings === '6+' ? '6 or more' : (servings || '2');
+    const trainingGuidance = TRAINING_GUIDANCE[trainingType] || '';
     const dietCritical = dietList.length
       ? `\nCRITICAL: the diets listed above are non-negotiable dietary and religious restrictions. Under no circumstances suggest a recipe containing any ingredient that violates ANY selected diet, even if that ingredient is in the user's pantry. If an ingredient like pork, alcohol, or shellfish conflicts with a selected diet (e.g. Halal, vegetarian, vegan), you must exclude it entirely from every suggested recipe — do not list it in "ingredients", "usesFromShelf", or "missing", and do not suggest it as something to pick up either. When in doubt about whether an ingredient is compliant, leave it out.\n`
       : '';
@@ -321,6 +334,7 @@ Dietary requirements: ${dietText}.
 Time constraint: ${timeText}.
 Servings needed: ${serveText} people.
 ${mood ? `Mood/style requested: ${mood}.` : ''}
+${trainingGuidance}
 ${dietCritical}
 Suggest ${RECIPE_COUNT} real, cookable recipes, ranked with the recipe needing the FEWEST additional ingredients first. For each recipe assume basic staples (salt, pepper, oil, water) are always available and don't count as "missing".
 

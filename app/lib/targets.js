@@ -56,3 +56,28 @@ export function calculateTargets({ weight, height, age, sex, activityLevel, targ
     showWarning,
   };
 }
+
+// Training-day carb multipliers — the one axis this adjusts. Protein and fat
+// targets stay put (short-term training type doesn't meaningfully change
+// those the way it does glycogen/carb needs); calories are re-derived from
+// the adjusted macros via the same Atwater-factor idiom already used for the
+// nutrition cross-check in server/index.js's /find-recipes prompt, so the
+// displayed calorie target always matches what the macro bars actually sum to.
+export const TRAINING_CARB_MULTIPLIERS = {
+  rest: 0.85,
+  push: 1.15,
+  pull: 1.15,
+  legs: 1.25,
+  cardio: 1.20,
+};
+
+// baseTargets = { calories, proteinG, carbsG, fatG, fiberG } — the same shape
+// calculateTargets() returns. trainingType may be null/undefined ("not set"),
+// in which case baseTargets is returned unchanged.
+export function applyTrainingDayAdjustment(baseTargets, trainingType) {
+  const multiplier = trainingType && TRAINING_CARB_MULTIPLIERS[trainingType];
+  if (!multiplier) return baseTargets;
+  const carbsG = Math.round(baseTargets.carbsG * multiplier);
+  const calories = Math.round((baseTargets.proteinG * 4 + carbsG * 4 + baseTargets.fatG * 9) / 10) * 10;
+  return { ...baseTargets, carbsG, calories };
+}

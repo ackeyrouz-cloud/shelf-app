@@ -15,6 +15,7 @@ import { usePantry } from '../../context/PantryContext';
 import { getAuthHeaders } from '../../lib/supabase';
 import { DIETS, DIET_CONFLICTS, TIMES, SERVINGS, dietLabel } from '../../lib/diets';
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, TIMEOUT_MESSAGE, OVERLOADED_MESSAGE } from '../../lib/config';
+import { getTrainingTypeForDate } from '../../lib/trainingDay';
 
 // onAssign, when provided, switches every RecipeCard into meal-planning
 // picker mode (see RecipeCard.js) — the search/filter/results UI itself is
@@ -36,6 +37,15 @@ export function RecipesScreen({ navigation, onAssign }) {
   const [openIndex, setOpenIndex] = useState(null);
   const [error, setError] = useState('');
   const loadingTimers = useRef([]);
+
+  // Recipe search has no date concept of its own — it's always "right
+  // now" — so this reads today's training-day setting once on mount as
+  // ambient context, rather than exposing a duplicate control here. 'none'
+  // mirrors the diets sentinel: no row set for today = no bias.
+  const [trainingType, setTrainingType] = useState('none');
+  useEffect(() => {
+    getTrainingTypeForDate(new Date()).then(({ trainingType: value }) => setTrainingType(value || 'none'));
+  }, []);
 
   useEffect(() => () => loadingTimers.current.forEach(clearTimeout), []);
 
@@ -90,7 +100,7 @@ export function RecipesScreen({ navigation, onAssign }) {
       const res = await fetch(`${API_BASE_URL}/find-recipes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({ pantry: pantry.map(p => p.name), diets, time, mood, servings }),
+        body: JSON.stringify({ pantry: pantry.map(p => p.name), diets, time, mood, servings, trainingType }),
         signal: controller.signal,
       });
       const data = await res.json();
