@@ -1,21 +1,22 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Alert,
-  ActivityIndicator, Platform, KeyboardAvoidingView, StyleSheet,
+  SafeAreaView, ScrollView, View, Text,
+  ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS, FadeInUp, FadeIn } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS, FadeInUp } from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
-import { HARVEST_GRADIENT, HARVEST_GRADIENT_START, HARVEST_GRADIENT_END } from '../../theme/gradients';
+import { HERO_GRADIENT, HERO_GRADIENT_START, HERO_GRADIENT_END } from '../../theme/gradients';
 import { SpringPressable } from '../../components/SpringPressable';
-import { GradientPressable } from '../../components/GradientPressable';
-import { ChipRow } from '../../components/ChipRow';
-import { FilterBlock } from '../../components/FilterBlock';
+import { Toast } from '../../components/Toast';
+import { QuickSetupSheet } from '../../components/QuickSetupSheet';
+import { TrainingTypePickerSheet } from '../../components/TrainingTypePickerSheet';
+import { TrainingTypeForm } from '../../components/TrainingTypeForm';
 import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../context/ProfileContext';
 import { localDateString } from '../../lib/mealLogs';
@@ -24,29 +25,30 @@ import {
   setTrainingDayForDate, clearTrainingDayForDate, copyLastWeek,
 } from '../../lib/trainingDay';
 import {
-  getTrainingTypes, createTrainingType, deleteTrainingType, INTENSITY_LEVELS,
+  getTrainingTypes, createTrainingType, deleteTrainingType, describeTrainingTypeError, INTENSITY_LEVELS,
 } from '../../lib/trainingTypes';
+import { buildPresetPlan } from '../../lib/trainingPresets';
 import { applyTrainingDayAdjustment, trainingCarbMultiplier } from '../../lib/targets';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const ROW_HEIGHT = 60;
+const ROW_HEIGHT = 56;
 const ROW_GAP = 8;
 const INTENSITY_LABEL = Object.fromEntries(INTENSITY_LEVELS.map((l) => [l.v, l.label]));
-
 function intensityLabel(v) { return INTENSITY_LABEL[v] || 'Moderate'; }
 
-// One row of the weekly editor: a day label, the current choice (or
-// "None") as a tappable summary that expands a picker below it, and a
-// drag handle. Dragging the handle lifts this row (scale + shadow) and
-// follows the finger vertically; crossing another row's midpoint swaps
-// the two days' assignments outright on release — a direct swap, not a
-// full reorder, since that's the only thing asked for and it's far
-// simpler to get right without a device to test the feel on.
-function DayRow({
-  index, date, entry, types, expanded, onToggleExpand, onPick, onDragSwap,
-}) {
+function addDays(date, delta) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
+}
+
+// One compact ~56px row: day, choice (emoji + name, or a muted "Rest /
+// not planned" with a small +), an intensity pill when something's set,
+// and a drag handle. Tapping anywhere but the handle opens the shared
+// picker sheet for this day; dragging the handle lifts the row and
+// swaps it directly with whichever row the drag ends over (not a full
+// reorder — a direct swap of two days, computed from translationY
+// against the fixed row height).
+function DayRow({ index, date, entry, types, onOpenPicker, onDragSwap }) {
   const { colors } = useTheme();
-  const common = useCommonStyles();
   const styles = useMemo(() => makeRowStyles(colors), [colors]);
   const type = types.find((t) => t.id === entry?.typeId) || null;
   const isToday = localDateString(date) === localDateString(new Date());
@@ -56,9 +58,7 @@ function DayRow({
   const scale = useSharedValue(1);
   const crossedRef = useSharedValue(0);
 
-  const commitSwap = (offsetSteps) => {
-    if (offsetSteps !== 0) onDragSwap(index, index + offsetSteps);
-  };
+  const commitSwap = (offsetSteps) => { if (offsetSteps !== 0) onDragSwap(index, index + offsetSteps); };
 
   const pan = Gesture.Pan()
     .activeOffsetY([-8, 8])
@@ -90,32 +90,29 @@ function DayRow({
 
   return (
     <Animated.View style={[styles.row, animatedStyle, isToday && styles.rowToday]}>
-      <SpringPressable onPress={onToggleExpand} haptic={null} style={styles.rowMain}>
+      <SpringPressable onPress={() => onOpenPicker(index)} haptic={null} style={styles.rowMain}>
         <Text style={styles.dayLabel}>{DAY_NAMES[index].slice(0, 3)}</Text>
-        <View style={styles.rowChoice}>
-          <Text style={styles.rowChoiceText}>
-            {type ? `${type.emoji} ${type.name}` : 'None'}
-          </Text>
-          {type && <Text style={styles.rowChoiceIntensity}>{intensityLabel(entry.intensity)}</Text>}
-        </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.inkMuted} />
+        {type ? (
+          <>
+            <Text style={styles.rowEmoji}>{type.emoji}</Text>
+            <Text style={styles.rowChoiceText} numberOfLines={1}>{type.name}</Text>
+            <View style={styles.intensityPill}>
+              <Text style={styles.intensityPillText}>{intensityLabel(entry.intensity)}</Text>
+            </View>
+          </>
+        ) : (
+          <>
+            <View style={styles.plusBadge}><Feather name="plus" size={11} color={colors.inkMuted} /></View>
+            <Text style={styles.rowChoiceMuted}>Rest / not planned</Text>
+          </>
+        )}
       </SpringPressable>
 
       <GestureDetector gesture={pan}>
-        <Animated.View style={styles.dragHandle} hitSlop={8}>
+        <Animated.View style={styles.dragHandle}>
           <Feather name="menu" size={16} color={colors.inkMuted} />
         </Animated.View>
       </GestureDetector>
-
-      {expanded && (
-        <Animated.View entering={FadeIn.duration(150)} style={styles.pickerWrap}>
-          <ChipRow
-            options={[{ v: 'none', label: 'None' }, ...types.map((t) => ({ v: t.id, label: `${t.emoji} ${t.name}` }))]}
-            value={type ? type.id : 'none'}
-            onChange={(v) => onPick(index, v === 'none' ? null : v)}
-          />
-        </Animated.View>
-      )}
     </Animated.View>
   );
 }
@@ -126,6 +123,7 @@ export function TrainingScreen({ navigation }) {
   const { colors } = useTheme();
   const common = useCommonStyles();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const toastRef = useRef(null);
 
   const [types, setTypes] = useState([]);
   const [typesLoading, setTypesLoading] = useState(true);
@@ -133,33 +131,50 @@ export function TrainingScreen({ navigation }) {
   const weekDates = useMemo(() => trainingWeekDates(weekStart), [weekStart]);
   const [weekMap, setWeekMap] = useState({});
   const [weekLoading, setWeekLoading] = useState(true);
-  const [expandedRow, setExpandedRow] = useState(null);
+  const [hasLastWeekData, setHasLastWeekData] = useState(false);
   const [copying, setCopying] = useState(false);
 
-  const [creating, setCreating] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newEmoji, setNewEmoji] = useState('🏃');
-  const [newIntensity, setNewIntensity] = useState('moderate');
-  const [createError, setCreateError] = useState('');
-  const [savingType, setSavingType] = useState(false);
+  const [pickerDayIndex, setPickerDayIndex] = useState(null);
+  const [pickerCreating, setPickerCreating] = useState(false);
+  const [pickerCreateError, setPickerCreateError] = useState('');
+
+  const [quickSetupVisible, setQuickSetupVisible] = useState(false);
+  const [quickSetupApplying, setQuickSetupApplying] = useState(false);
+  const hasOfferedQuickSetupRef = useRef(false);
+
+  const [creatingLibraryType, setCreatingLibraryType] = useState(false);
+  const [libraryCreateError, setLibraryCreateError] = useState('');
+  const [savingLibraryType, setSavingLibraryType] = useState(false);
 
   const fetchAll = useCallback(async () => {
     setTypesLoading(true);
     setWeekLoading(true);
-    const [{ data: typesData }, { data: weekData }] = await Promise.all([
+    const previousWeekStart = addDays(weekStart, -7);
+    const [{ data: typesData }, { data: weekData }, { data: lastWeekData }] = await Promise.all([
       getTrainingTypes(),
       getTrainingDaysForWeek(weekStart),
+      getTrainingDaysForWeek(previousWeekStart),
     ]);
     setTypes(typesData);
     setWeekMap(weekData);
+    setHasLastWeekData(Object.values(lastWeekData).some((e) => e?.typeId));
     setTypesLoading(false);
     setWeekLoading(false);
+
+    // Offer quick setup once per visit to a genuinely empty week — not
+    // every time this screen refocuses, so dismissing it (or filling in
+    // a day by hand) doesn't bring it back uninvited.
+    if (!hasOfferedQuickSetupRef.current && Object.values(weekData).every((e) => !e?.typeId)) {
+      hasOfferedQuickSetupRef.current = true;
+      setQuickSetupVisible(true);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekStart.getTime()]);
 
   useFocusEffect(useCallback(() => { fetchAll(); }, [fetchAll]));
 
   const todayKey = localDateString(new Date());
+  const todayIndex = weekDates.findIndex((d) => localDateString(d) === todayKey);
   const todayEntry = weekMap[todayKey] || { typeId: null, intensity: 'moderate' };
   const todayType = types.find((t) => t.id === todayEntry.typeId) || null;
 
@@ -177,28 +192,58 @@ export function TrainingScreen({ navigation }) {
   const multiplier = trainingCarbMultiplier(todayType, todayEntry.intensity);
   const percent = Math.round((multiplier - 1) * 100);
 
-  const handlePick = async (index, typeId) => {
+  const writeDay = async (index, nextEntry) => {
     const date = weekDates[index];
     const key = localDateString(date);
     const previous = weekMap[key];
-    setExpandedRow(null);
+    setWeekMap((prev) => ({ ...prev, [key]: nextEntry }));
+    const { error } = nextEntry.typeId
+      ? await setTrainingDayForDate(userId, nextEntry, date)
+      : await clearTrainingDayForDate(date);
+    if (error) {
+      setWeekMap((prev) => ({ ...prev, [key]: previous }));
+      toastRef.current?.show({ text: "Couldn't save that — check your connection.", haptic: Haptics.NotificationFeedbackType.Error });
+    }
+    return { previous, error };
+  };
+
+  const handlePick = async (typeId) => {
+    if (pickerDayIndex == null) return;
+    const dayIndex = pickerDayIndex;
+    const date = weekDates[dayIndex];
+    const key = localDateString(date);
+    const previous = weekMap[key];
     if (typeId == null) {
-      setWeekMap((prev) => ({ ...prev, [key]: { typeId: null, intensity: 'moderate' } }));
-      const { error } = await clearTrainingDayForDate(date);
-      if (error) {
-        setWeekMap((prev) => ({ ...prev, [key]: previous }));
-        Alert.alert("Couldn't save that", 'Check your connection and try again.');
+      if (!previous?.typeId) return; // already clear — nothing to undo
+      const previousType = types.find((t) => t.id === previous.typeId);
+      await writeDay(dayIndex, { typeId: null, intensity: 'moderate' });
+      if (previousType) {
+        toastRef.current?.show({
+          text: `Cleared ${DAY_NAMES[dayIndex].slice(0, 3)}`,
+          actionLabel: 'Undo',
+          haptic: null,
+          onAction: () => writeDay(dayIndex, previous),
+        });
       }
       return;
     }
     const type = types.find((t) => t.id === typeId);
     const intensity = previous?.typeId ? previous.intensity : (type?.intensity || 'moderate');
-    setWeekMap((prev) => ({ ...prev, [key]: { typeId, intensity } }));
-    const { error } = await setTrainingDayForDate(userId, { typeId, intensity }, date);
+    await writeDay(dayIndex, { typeId, intensity });
+  };
+
+  const handleCreateFromPicker = async ({ name, emoji, intensity }) => {
+    setPickerCreateError('');
+    setPickerCreating(true);
+    const { data, error } = await createTrainingType({ userId, name, emoji, intensity });
+    setPickerCreating(false);
     if (error) {
-      setWeekMap((prev) => ({ ...prev, [key]: previous }));
-      Alert.alert("Couldn't save that", 'Check your connection and try again.');
+      setPickerCreateError(describeTrainingTypeError(error, name));
+      return null;
     }
+    setTypes((prev) => [...prev, data]);
+    toastRef.current?.show({ text: `Created "${data.name}"`, haptic: Haptics.NotificationFeedbackType.Success });
+    return data;
   };
 
   // A direct swap of two days' assignments — not a full reorder. Both
@@ -224,7 +269,7 @@ export function TrainingScreen({ navigation }) {
     const [a, b] = await Promise.all([writeFor(fromDate, toEntry), writeFor(toDate, fromEntry)]);
     if (a.error || b.error) {
       setWeekMap((prev) => ({ ...prev, [fromKey]: fromEntry, [toKey]: toEntry }));
-      Alert.alert("Couldn't swap those days", 'Check your connection and try again.');
+      toastRef.current?.show({ text: "Couldn't swap those days — check your connection.", haptic: Haptics.NotificationFeedbackType.Error });
     }
   };
 
@@ -233,195 +278,216 @@ export function TrainingScreen({ navigation }) {
     const { error, copiedCount } = await copyLastWeek(userId, weekStart);
     setCopying(false);
     if (error) {
-      Alert.alert("Couldn't copy last week", 'Check your connection and try again.');
+      toastRef.current?.show({ text: "Couldn't copy last week.", haptic: Haptics.NotificationFeedbackType.Error });
       return;
     }
-    if (copiedCount === 0) {
-      Alert.alert('Nothing to copy', "Last week didn't have any training days set.");
-      return;
-    }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     fetchAll();
+    toastRef.current?.show({ text: `Copied ${copiedCount} day${copiedCount === 1 ? '' : 's'} from last week` });
+  };
+
+  const applyQuickSetup = async (presetKey) => {
+    setQuickSetupApplying(true);
+    const { plan, error } = await buildPresetPlan(presetKey, types, userId);
+    if (error) {
+      setQuickSetupApplying(false);
+      toastRef.current?.show({ text: "Couldn't set that up — check your connection.", haptic: Haptics.NotificationFeedbackType.Error });
+      return;
+    }
+    const writes = plan.map((entry, i) => (entry
+      ? setTrainingDayForDate(userId, entry, weekDates[i])
+      : clearTrainingDayForDate(weekDates[i])));
+    await Promise.all(writes);
+    setQuickSetupApplying(false);
+    setQuickSetupVisible(false);
+    await fetchAll();
+    toastRef.current?.show({ text: 'Your week is set up', haptic: Haptics.NotificationFeedbackType.Success });
   };
 
   const customTypes = types.filter((t) => !!t.user_id);
 
-  const handleCreateType = async () => {
-    if (!newName.trim()) {
-      setCreateError('Give it a name.');
-      return;
-    }
-    setCreateError('');
-    setSavingType(true);
-    const { error } = await createTrainingType({ userId, name: newName, emoji: newEmoji || '🏃', intensity: newIntensity });
-    setSavingType(false);
+  const handleCreateLibraryType = async ({ name, emoji, intensity }) => {
+    setLibraryCreateError('');
+    setSavingLibraryType(true);
+    const { data, error } = await createTrainingType({ userId, name, emoji, intensity });
+    setSavingLibraryType(false);
     if (error) {
-      setCreateError("Couldn't save that type. Try again.");
+      setLibraryCreateError(describeTrainingTypeError(error, name));
       return;
     }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setNewName('');
-    setNewEmoji('🏃');
-    setNewIntensity('moderate');
-    setCreating(false);
-    fetchAll();
+    setTypes((prev) => [...prev, data]);
+    setCreatingLibraryType(false);
+    toastRef.current?.show({ text: `Created "${data.name}"`, haptic: Haptics.NotificationFeedbackType.Success });
   };
 
-  const handleDeleteType = (type) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    Alert.alert(
-      `Delete "${type.name}"?`,
-      'Any day already set to this type keeps showing it, but you won\'t be able to pick it for new days.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            const { error } = await deleteTrainingType(type);
-            if (!error) fetchAll();
-          },
-        },
-      ],
-    );
+  const handleDeleteType = async (type) => {
+    setTypes((prev) => prev.filter((t) => t.id !== type.id));
+    const { error } = await deleteTrainingType(type);
+    if (error) {
+      setTypes((prev) => [...prev, type]);
+      toastRef.current?.show({ text: "Couldn't delete that type.", haptic: Haptics.NotificationFeedbackType.Error });
+      return;
+    }
+    toastRef.current?.show({
+      text: `Deleted ${type.name}`,
+      actionLabel: 'Undo',
+      onAction: async () => {
+        const { data } = await createTrainingType({ userId, name: type.name, emoji: type.emoji, intensity: type.intensity });
+        if (data) setTypes((prev) => [...prev, data]);
+      },
+    });
   };
+
+  const pickerDate = pickerDayIndex != null ? weekDates[pickerDayIndex] : null;
 
   return (
     <SafeAreaView style={common.safe}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
-          <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-            <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
-              <Feather name="chevron-left" size={24} color={colors.ink} />
-            </SpringPressable>
-            <Text style={[common.h1, { marginTop: 0 }]}>Training</Text>
-          </View>
+      <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
+        <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+          <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+            <Feather name="chevron-left" size={24} color={colors.ink} />
+          </SpringPressable>
+          <Text style={[common.h1, { marginTop: 0 }]}>Training</Text>
+        </View>
 
-          {/* Today */}
-          <Animated.View entering={FadeInUp.duration(320)}>
-            <View style={[common.hero, { marginTop: 8, padding: 20 }]}>
-              <LinearGradient colors={HARVEST_GRADIENT} start={HARVEST_GRADIENT_START} end={HARVEST_GRADIENT_END} style={StyleSheet.absoluteFillObject} />
-              <Text style={styles.todayLabel}>TODAY</Text>
-              <Text style={styles.todayType}>{todayType ? `${todayType.emoji} ${todayType.name}` : 'Not set'}</Text>
-              {todayType && (
+        {/* Today — always shows something: the type + intensity + carb
+            effect, or a tappable "not set" prompt that opens today's picker. */}
+        <Animated.View entering={FadeInUp.duration(320)}>
+          <SpringPressable
+            onPress={() => { if (!todayType && todayIndex >= 0) setPickerDayIndex(todayIndex); }}
+            haptic={null}
+            disabled={!!todayType}
+            style={[common.hero, { marginTop: 8, padding: 20 }]}
+          >
+            <LinearGradient colors={HERO_GRADIENT} start={HERO_GRADIENT_START} end={HERO_GRADIENT_END} style={StyleSheet.absoluteFillObject} />
+            <Text style={styles.todayLabel}>TODAY</Text>
+            {todayType ? (
+              <>
+                <Text style={styles.todayType}>{todayType.emoji} {todayType.name}</Text>
                 <Text style={styles.todayIntensity}>{intensityLabel(todayEntry.intensity)} intensity · carbs {percent >= 0 ? '+' : ''}{percent}%</Text>
-              )}
+                <View style={styles.compareRow}>
+                  <View style={styles.compareCol}>
+                    <Text style={styles.compareLabel}>BASE</Text>
+                    <Text style={styles.compareValue}>{Math.round(baseTargets.calories || 0)} kcal</Text>
+                    <Text style={styles.compareSub}>{Math.round(baseTargets.carbsG || 0)}g carbs</Text>
+                  </View>
+                  <Feather name="arrow-right" size={16} color="rgba(255,255,255,0.55)" />
+                  <View style={styles.compareCol}>
+                    <Text style={styles.compareLabel}>ADJUSTED</Text>
+                    <Text style={styles.compareValue}>{Math.round(adjustedTargets.calories || 0)} kcal</Text>
+                    <Text style={styles.compareSub}>{Math.round(adjustedTargets.carbsG || 0)}g carbs</Text>
+                  </View>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={styles.todayType}>😌 Not set</Text>
+                <Text style={styles.todayIntensity}>Tap to choose today's training</Text>
+              </>
+            )}
+          </SpringPressable>
+        </Animated.View>
 
-              <View style={styles.compareRow}>
-                <View style={styles.compareCol}>
-                  <Text style={styles.compareLabel}>BASE</Text>
-                  <Text style={styles.compareValue}>{Math.round(baseTargets.calories || 0)} kcal</Text>
-                  <Text style={styles.compareSub}>{Math.round(baseTargets.carbsG || 0)}g carbs</Text>
-                </View>
-                <Feather name="arrow-right" size={16} color="rgba(14,42,34,0.5)" />
-                <View style={styles.compareCol}>
-                  <Text style={styles.compareLabel}>ADJUSTED</Text>
-                  <Text style={styles.compareValue}>{Math.round(adjustedTargets.calories || 0)} kcal</Text>
-                  <Text style={styles.compareSub}>{Math.round(adjustedTargets.carbsG || 0)}g carbs</Text>
-                </View>
-              </View>
+        {/* Weekly plan */}
+        <View style={{ marginTop: 20 }}>
+          <View style={styles.sectionHeader}>
+            <View style={{ flex: 1 }}>
+              <Text style={common.filterTitle}>Your usual week</Text>
+              <Text style={styles.sectionSubtitle}>Repeats every week. Change any single day from Profile.</Text>
             </View>
-          </Animated.View>
-
-          {/* Weekly plan editor */}
-          <View style={{ marginTop: 20 }}>
-            <View style={styles.sectionHeader}>
-              <Text style={common.filterTitle}>This week</Text>
+            {hasLastWeekData && (
               <SpringPressable onPress={handleCopyLastWeek} disabled={copying} haptic={null} style={styles.copyBtn}>
                 {copying
                   ? <ActivityIndicator size="small" color={colors.ink} />
                   : (<><Feather name="copy" size={13} color={colors.ink} /><Text style={styles.copyBtnText}>Copy last week</Text></>)}
               </SpringPressable>
+            )}
+          </View>
+
+          <SpringPressable onPress={() => setQuickSetupVisible(true)} haptic={null} style={styles.quickSetupLink}>
+            <Feather name="zap" size={13} color={colors.primary} />
+            <Text style={styles.quickSetupLinkText}>Quick setup</Text>
+          </SpringPressable>
+
+          {weekLoading ? (
+            <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
+          ) : (
+            <View style={{ marginTop: 10, gap: ROW_GAP }}>
+              {weekDates.map((date, i) => {
+                const key = localDateString(date);
+                return (
+                  <DayRow
+                    key={key}
+                    index={i}
+                    date={date}
+                    entry={weekMap[key]}
+                    types={types}
+                    onOpenPicker={setPickerDayIndex}
+                    onDragSwap={handleDragSwap}
+                  />
+                );
+              })}
             </View>
+          )}
+        </View>
 
-            {weekLoading ? (
-              <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
-            ) : (
-              <View style={{ marginTop: 10, gap: ROW_GAP }}>
-                {weekDates.map((date, i) => {
-                  const key = localDateString(date);
-                  return (
-                    <DayRow
-                      key={key}
-                      index={i}
-                      date={date}
-                      entry={weekMap[key]}
-                      types={types}
-                      expanded={expandedRow === i}
-                      onToggleExpand={() => setExpandedRow((cur) => (cur === i ? null : i))}
-                      onPick={handlePick}
-                      onDragSwap={handleDragSwap}
-                    />
-                  );
-                })}
-              </View>
-            )}
-          </View>
-
-          {/* My training types */}
-          <View style={{ marginTop: 28 }}>
-            <Text style={common.filterTitle}>My training types</Text>
-            {typesLoading ? (
-              <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
-            ) : (
-              <View style={styles.grid}>
-                {customTypes.map((type) => (
-                  <SpringPressable
-                    key={type.id}
-                    onLongPress={() => handleDeleteType(type)}
-                    haptic={null}
-                    style={styles.typeCard}
-                  >
-                    <Text style={styles.typeCardEmoji}>{type.emoji}</Text>
-                    <Text style={styles.typeCardName} numberOfLines={1}>{type.name}</Text>
-                    <Text style={styles.typeCardIntensity}>{intensityLabel(type.intensity)}</Text>
-                  </SpringPressable>
-                ))}
-                <SpringPressable onPress={() => setCreating((v) => !v)} haptic={null} style={[styles.typeCard, styles.newTypeCard]}>
-                  <Feather name="plus" size={20} color={colors.inkMuted} />
-                  <Text style={styles.typeCardName}>New type</Text>
+        {/* My training types */}
+        <View style={{ marginTop: 28 }}>
+          <Text style={common.filterTitle}>My training types</Text>
+          {typesLoading ? (
+            <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
+          ) : (
+            <View style={styles.grid}>
+              {customTypes.map((type) => (
+                <SpringPressable
+                  key={type.id}
+                  onLongPress={() => handleDeleteType(type)}
+                  haptic={null}
+                  style={styles.typeCard}
+                >
+                  <Text style={styles.typeCardEmoji}>{type.emoji}</Text>
+                  <Text style={styles.typeCardName} numberOfLines={1}>{type.name}</Text>
+                  <Text style={styles.typeCardIntensity}>{intensityLabel(type.intensity)}</Text>
                 </SpringPressable>
-              </View>
-            )}
-            {customTypes.length > 0 && (
-              <Text style={styles.deleteHint}>Long-press a card to delete it.</Text>
-            )}
+              ))}
+              <SpringPressable onPress={() => setCreatingLibraryType((v) => !v)} haptic={null} style={[styles.typeCard, styles.newTypeCard]}>
+                <Feather name="plus" size={20} color={colors.inkMuted} />
+                <Text style={styles.typeCardName}>New type</Text>
+              </SpringPressable>
+            </View>
+          )}
+          {customTypes.length > 0 && (
+            <Text style={styles.deleteHint}>Long-press a card to delete it.</Text>
+          )}
 
-            {creating && (
-              <Animated.View entering={FadeIn.duration(180)}>
-                <View style={[common.card, { marginTop: 14 }]}>
-                  <FilterBlock title="Name">
-                    <TextInput
-                      style={common.input}
-                      placeholder="e.g. Yoga, Swimming, Boxing"
-                      placeholderTextColor={colors.inkMuted}
-                      value={newName}
-                      onChangeText={setNewName}
-                      accessibilityLabel="Training type name"
-                    />
-                  </FilterBlock>
-                  <FilterBlock title="Emoji" style={{ marginTop: 16 }}>
-                    <TextInput
-                      style={[common.input, { flex: 0, width: 72, textAlign: 'center', fontSize: 20 }]}
-                      value={newEmoji}
-                      onChangeText={(t) => setNewEmoji(t.slice(-2))}
-                      accessibilityLabel="Emoji"
-                      maxLength={4}
-                    />
-                  </FilterBlock>
-                  <FilterBlock title="Default intensity" style={{ marginTop: 16 }}>
-                    <ChipRow options={INTENSITY_LEVELS} value={newIntensity} onChange={setNewIntensity} />
-                  </FilterBlock>
-                  {!!createError && <Text style={[common.errorText, { marginTop: 10 }]}>{createError}</Text>}
-                  <GradientPressable onPress={handleCreateType} disabled={savingType} style={[common.cta, { marginTop: 18 }]}>
-                    <Text style={common.ctaText}>{savingType ? 'Saving…' : 'Create type'}</Text>
-                  </GradientPressable>
-                </View>
-              </Animated.View>
-            )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          {creatingLibraryType && (
+            <Animated.View entering={FadeInUp.duration(220)}>
+              <View style={[common.card, { marginTop: 14 }]}>
+                <TrainingTypeForm onSubmit={handleCreateLibraryType} submitting={savingLibraryType} error={libraryCreateError} />
+              </View>
+            </Animated.View>
+          )}
+        </View>
+      </ScrollView>
+
+      <TrainingTypePickerSheet
+        visible={pickerDayIndex != null}
+        onClose={() => { setPickerDayIndex(null); setPickerCreateError(''); }}
+        types={types}
+        dayLabel={pickerDate ? (localDateString(pickerDate) === todayKey ? 'today' : DAY_NAMES[pickerDayIndex]) : null}
+        onPick={handlePick}
+        onCreateType={handleCreateFromPicker}
+        creating={pickerCreating}
+        createError={pickerCreateError}
+      />
+
+      <QuickSetupSheet
+        visible={quickSetupVisible}
+        onClose={() => setQuickSetupVisible(false)}
+        onPick={applyQuickSetup}
+        applying={quickSetupApplying}
+      />
+
+      <Toast ref={toastRef} />
     </SafeAreaView>
   );
 }
@@ -431,17 +497,20 @@ function makeStyles(colors) { return StyleSheet.create({
   todayType: { fontFamily: FONTS.displayExtraBold, fontSize: 26, color: '#FFFFFF', marginTop: 4, letterSpacing: -0.5 },
   todayIntensity: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: 'rgba(255,255,255,0.82)', marginTop: 4 },
   compareRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 20 },
-  compareCol: { alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 14, borderCurve: 'continuous', paddingVertical: 10, paddingHorizontal: 16, minWidth: 110 },
-  compareLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.8, color: 'rgba(255,255,255,0.65)' },
+  compareCol: { alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, borderCurve: 'continuous', paddingVertical: 10, paddingHorizontal: 16, minWidth: 110 },
+  compareLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.8, color: 'rgba(255,255,255,0.7)' },
   compareValue: { fontFamily: FONTS.displaySemiBold, fontSize: 16, color: '#FFFFFF', marginTop: 4 },
-  compareSub: { fontFamily: FONTS.bodySemiBold, fontSize: 11.5, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
+  compareSub: { fontFamily: FONTS.bodySemiBold, fontSize: 11.5, color: 'rgba(255,255,255,0.8)', marginTop: 2 },
 
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  sectionSubtitle: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 2 },
   copyBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surfaceAlt,
-    borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12,
+    borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12, minHeight: 36,
   },
   copyBtnText: { fontFamily: FONTS.bodyBold, fontSize: 11.5, color: colors.ink },
+  quickSetupLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 10, minHeight: 32 },
+  quickSetupLinkText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.primary },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
   typeCard: {
@@ -461,13 +530,18 @@ function makeRowStyles(colors) { return StyleSheet.create({
     borderWidth: 1, borderColor: colors.hairline, overflow: 'hidden',
   },
   rowToday: { borderColor: colors.primary },
-  rowMain: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ROW_HEIGHT, paddingHorizontal: 14 },
-  dayLabel: { fontFamily: FONTS.bodyBold, fontSize: 11, color: colors.inkMuted, width: 36 },
-  rowChoice: { flex: 1 },
-  rowChoiceText: { fontFamily: FONTS.bodySemiBold, fontSize: 14, color: colors.ink },
-  rowChoiceIntensity: { fontFamily: FONTS.bodyRegular, fontSize: 11, color: colors.inkMuted, marginTop: 1 },
-  dragHandle: {
-    position: 'absolute', right: 10, top: 0, bottom: 0, width: 32, alignItems: 'center', justifyContent: 'center',
+  rowMain: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ROW_HEIGHT, paddingHorizontal: 14, paddingRight: 48 },
+  dayLabel: { fontFamily: FONTS.bodyBold, fontSize: 11, color: colors.inkMuted, width: 32 },
+  rowEmoji: { fontSize: 18 },
+  rowChoiceText: { flex: 1, fontFamily: FONTS.bodySemiBold, fontSize: 14, color: colors.ink },
+  rowChoiceMuted: { flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 13.5, color: colors.inkMuted },
+  plusBadge: {
+    width: 20, height: 20, borderRadius: 10, backgroundColor: colors.surfaceAlt,
+    alignItems: 'center', justifyContent: 'center',
   },
-  pickerWrap: { paddingHorizontal: 14, paddingBottom: 14, paddingTop: 2 },
+  intensityPill: { backgroundColor: colors.surfaceAlt, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 9 },
+  intensityPillText: { fontFamily: FONTS.bodyBold, fontSize: 10, color: colors.inkSecondary },
+  dragHandle: {
+    position: 'absolute', right: 0, top: 0, bottom: 0, width: 44, alignItems: 'center', justifyContent: 'center',
+  },
 }); }
