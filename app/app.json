@@ -7,11 +7,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0B0F17"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -41,7 +36,16 @@
       "expo-asset",
       "expo-font",
       "expo-camera",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 428,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B0F17"
+        }
+      ]
     ]
   }
 }
