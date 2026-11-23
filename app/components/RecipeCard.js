@@ -310,6 +310,7 @@ const sharedStyles = StyleSheet.create({
   actionBtnText: { fontFamily: FONTS.bodyBold, fontSize: 14 },
   badgeWrap: {
     borderRadius: 999, paddingVertical: 6, paddingHorizontal: 11, overflow: 'hidden', position: 'relative',
+    backgroundColor: HARVEST_GRADIENT[0], // fallback for ReadyBadge if the gradient layer fails to paint; the "Needs N items" badge overrides this with its own flat color
   },
   shimmerStrip: {
     position: 'absolute', top: 0, bottom: 0, left: '-30%', width: '45%',
@@ -327,6 +328,7 @@ function makeStyles(colors) { return StyleSheet.create({
   swipeActionBtn: {
     width: 72, height: 72, borderRadius: 20, borderCurve: 'continuous',
     alignItems: 'center', justifyContent: 'center', gap: 2, overflow: 'hidden',
+    backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
   },
   swipeActionText: { fontFamily: FONTS.bodyBold, fontSize: 11 },
 

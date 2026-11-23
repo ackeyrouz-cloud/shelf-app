@@ -55,7 +55,10 @@ export function GradientPressable({
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ ...accessibilityState, disabled }}
       >
-        <View style={[style, { borderRadius, overflow: 'hidden' }]}>
+        {/* backgroundColor here is the fallback — matches HARVEST_GRADIENT's
+            first stop, so if the gradient layer below ever fails to paint,
+            the pill still has a fill instead of going invisible/transparent. */}
+        <View style={[style, { borderRadius, overflow: 'hidden', backgroundColor: HARVEST_GRADIENT[0] }]}>
           <LinearGradient
             colors={HARVEST_GRADIENT}
             start={HARVEST_GRADIENT_START}

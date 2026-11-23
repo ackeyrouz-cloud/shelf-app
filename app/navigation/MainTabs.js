@@ -119,7 +119,10 @@ export function MainTabs() {
 
 const styles = StyleSheet.create({
   iconWrap: { width: 40, height: 32, alignItems: 'center', justifyContent: 'center' },
-  activePill: { position: 'absolute', width: 40, height: 32, borderRadius: 16, overflow: 'hidden' },
+  activePill: {
+    position: 'absolute', width: 40, height: 32, borderRadius: 16, overflow: 'hidden',
+    backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
+  },
 });
 
 function makeStyles(colors) { return StyleSheet.create({

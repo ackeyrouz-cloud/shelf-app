@@ -111,7 +111,10 @@ function makeBubbleStyles(colors) { return StyleSheet.create({
   letter: { fontFamily: FONTS.bodyBold, fontSize: 10, color: colors.inkMuted, letterSpacing: 0.4 },
   bubbleOuter: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   bubbleSelected: { borderWidth: 2, borderColor: colors.primary, borderRadius: 18 },
-  ringWrap: { width: 36, height: 36, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  ringWrap: {
+    width: 36, height: 36, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
+  },
   bubbleInner: {
     width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surfaceAlt,
     alignItems: 'center', justifyContent: 'center', margin: 3,

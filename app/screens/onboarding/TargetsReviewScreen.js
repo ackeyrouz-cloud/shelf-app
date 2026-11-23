@@ -41,7 +41,7 @@ function CalculatingPlaceholder({ colors }) {
 
   return (
     <View style={{ alignItems: 'center', marginTop: 32, marginBottom: 32, gap: 14 }}>
-      <Animated.View style={[{ width: 64, height: 64, borderRadius: 32, overflow: 'hidden' }, style]}>
+      <Animated.View style={[{ width: 64, height: 64, borderRadius: 32, overflow: 'hidden', backgroundColor: HARVEST_GRADIENT[0] }, style]}>
         <LinearGradient colors={HARVEST_GRADIENT} start={HARVEST_GRADIENT_START} end={HARVEST_GRADIENT_END} style={{ flex: 1 }} />
       </Animated.View>
       <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.inkMuted }}>Calculating your targets…</Text>

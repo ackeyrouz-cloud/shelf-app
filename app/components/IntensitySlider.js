@@ -125,5 +125,6 @@ function makeStyles(colors) { return StyleSheet.create({
     position: 'absolute', top: 2, left: 2, width: THUMB_SIZE - 4, height: THUMB_SIZE - 4,
     borderRadius: (THUMB_SIZE - 4) / 2, overflow: 'hidden',
     boxShadow: '0 4px 10px rgba(255,138,76,0.5)',
+    backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
   },
 }); }

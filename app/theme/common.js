@@ -58,6 +58,12 @@ export function makeCommonStyles(colors, isDark = false) {
     hero: {
       borderRadius: 26, borderCurve: 'continuous', padding: 20, overflow: 'hidden',
       boxShadow: isDark ? 'none' : '0 18px 40px -12px rgba(11,36,28,0.55)',
+      // Solid fallback matching HERO_GRADIENT's first stop — paints
+      // underneath the LinearGradient on every render, so the white
+      // text inside a hero card is never left on a bare white
+      // background on the rare device/frame where the gradient layer
+      // itself fails to paint.
+      backgroundColor: '#123B2E',
     },
     heroGlow: isDark ? {
       shadowColor: '#FF8A4C',
