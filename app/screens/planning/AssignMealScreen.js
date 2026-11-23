@@ -109,12 +109,12 @@ export function AssignMealScreen({ navigation, route }) {
           </View>
         </View>
 
-        <View style={{ paddingHorizontal: 20, marginTop: 8, marginBottom: 4 }}>
+        <View style={{ paddingHorizontal: 16, marginTop: 8, marginBottom: 4 }}>
           <ChipRow options={MODE_OPTIONS} value={mode} onChange={setMode} />
         </View>
 
         {!!error && (
-          <View style={{ paddingHorizontal: 20 }}>
+          <View style={{ paddingHorizontal: 16 }}>
             <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
           </View>
         )}
@@ -170,7 +170,7 @@ export function AssignMealScreen({ navigation, route }) {
             </View>
 
             <PrimaryButton label={saving ? 'Saving…' : 'Assign to plan'} onPress={handleManualSubmit} disabled={saving} />
-            {saving && <ActivityIndicator style={{ marginTop: 14 }} color={colors.primary} />}
+            {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           </ScrollView>
         )}
       </KeyboardAvoidingView>

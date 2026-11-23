@@ -301,7 +301,7 @@ function makeStyles(colors) { return StyleSheet.create({
   },
 
   resultCard: {
-    alignItems: 'center', gap: 10, backgroundColor: colors.bg, borderRadius: 20, borderCurve: 'continuous',
+    alignItems: 'center', gap: 10, backgroundColor: colors.bg, borderRadius: 18, borderCurve: 'continuous',
     padding: 22, margin: 16, marginTop: 24,
   },
   resultText: { fontFamily: FONTS.bodySemiBold, fontSize: 14, color: colors.ink, textAlign: 'center' },

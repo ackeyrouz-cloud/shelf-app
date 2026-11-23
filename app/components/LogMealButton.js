@@ -87,11 +87,11 @@ export function LogMealButton({ recipe }) {
         <View style={styles.panel}>
           <Text style={styles.panelLabel}>Servings eaten</Text>
           <View style={styles.stepperRow}>
-            <SpringPressable onPress={() => stepServings(-0.5)} haptic={null} style={styles.stepperBtn} accessibilityLabel="Decrease servings">
+            <SpringPressable onPress={() => stepServings(-0.5)} haptic={null} hitSlop={8} style={styles.stepperBtn} accessibilityLabel="Decrease servings">
               <Feather name="minus" size={16} color={colors.ink} />
             </SpringPressable>
             <Text style={styles.stepperValue}>{servings}</Text>
-            <SpringPressable onPress={() => stepServings(0.5)} haptic={null} style={styles.stepperBtn} accessibilityLabel="Increase servings">
+            <SpringPressable onPress={() => stepServings(0.5)} haptic={null} hitSlop={8} style={styles.stepperBtn} accessibilityLabel="Increase servings">
               <Feather name="plus" size={16} color={colors.ink} />
             </SpringPressable>
           </View>
@@ -136,10 +136,10 @@ function makeStyles(colors) { return StyleSheet.create({
   },
   stepperValue: { fontFamily: FONTS.displaySemiBold, fontSize: 20, color: colors.ink, minWidth: 40, textAlign: 'center' },
 
-  preview: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.inkMuted, textAlign: 'center', marginTop: 14 },
+  preview: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.inkMuted, textAlign: 'center', marginTop: 16 },
   error: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.errorText, textAlign: 'center', marginTop: 8 },
 
-  actions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
   cancelBtn: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous', borderWidth: 1.5, borderColor: colors.hairline },
   cancelText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.inkMuted },
   confirmBtn: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center' },

@@ -135,7 +135,7 @@ export function FoodDetailScreen({ navigation, route }) {
           </View>
 
           {scaled && (
-            <View style={[common.card, { marginTop: 14 }]}>
+            <View style={[common.card, { marginTop: 16 }]}>
               <Text style={common.filterTitle}>Nutrition for this amount</Text>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4, marginBottom: 14 }}>
                 <Text style={{ fontFamily: FONTS.displayExtraBold, fontSize: 28, color: colors.ink }}>{Math.round(scaled.calories)}</Text>
@@ -152,7 +152,7 @@ export function FoodDetailScreen({ navigation, route }) {
 
           <PrimaryButton label={saving ? 'Saving…' : 'Log this meal'} onPress={submit} disabled={saving} />
 
-          {saving && <ActivityIndicator style={{ marginTop: 14 }} color={colors.primary} />}
+          {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           {!!error && (
             <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
           )}

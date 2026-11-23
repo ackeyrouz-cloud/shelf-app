@@ -12,7 +12,11 @@ import { FONTS } from './fonts';
 export function makeCommonStyles(colors, isDark = false) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
-    wrap: { paddingHorizontal: 18, paddingBottom: 60 },
+    // 100, not a tighter 60 — the floating pill tab bar (MainTabs) is
+    // taller than a plain edge-to-edge bar and sits inset from the bottom
+    // with its own margin, so scrollable content needs more clearance to
+    // never settle underneath it.
+    wrap: { paddingHorizontal: 16, paddingBottom: 100 },
     header: { paddingTop: 24, paddingBottom: 12 },
 
     // Screen-identifying label (PROFILE / RECIPES / SHELF / ...) — always
@@ -29,7 +33,10 @@ export function makeCommonStyles(colors, isDark = false) {
     card: {
       backgroundColor: colors.surfaceSoft, borderRadius: 18, padding: 16,
       borderCurve: 'continuous',
-      boxShadow: `0 8px 22px ${isDark ? 'rgba(0,0,0,0.45)' : 'rgba(61,42,20,0.08)'}`,
+      // Warm-tinted in both themes, never neutral grey/black — dark mode
+      // uses the hero's own deep-forest hue instead of plain black so a
+      // card's shadow still "belongs" to the kitchen palette.
+      boxShadow: `0 8px 22px ${isDark ? 'rgba(5,16,12,0.55)' : 'rgba(61,42,20,0.08)'}`,
       borderWidth: 1, borderColor: colors.hairline,
     },
     // A bigger, more generous radius for a card meant to stand out as the
@@ -38,7 +45,7 @@ export function makeCommonStyles(colors, isDark = false) {
     cardFeatured: {
       backgroundColor: colors.surfaceSoft, borderRadius: 26, padding: 18,
       borderCurve: 'continuous',
-      boxShadow: `0 10px 26px ${isDark ? 'rgba(0,0,0,0.5)' : 'rgba(61,42,20,0.10)'}`,
+      boxShadow: `0 10px 26px ${isDark ? 'rgba(5,16,12,0.6)' : 'rgba(61,42,20,0.10)'}`,
       borderWidth: 1, borderColor: colors.hairline,
     },
 

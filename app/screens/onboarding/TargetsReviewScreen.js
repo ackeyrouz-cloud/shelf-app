@@ -44,7 +44,7 @@ export function TargetsReviewScreen({ navigation }) {
   return (
     <SafeAreaView style={common.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <QuestionHeader
             step={8}
             totalSteps={8}
@@ -94,7 +94,7 @@ export function TargetsReviewScreen({ navigation }) {
 
           <PrimaryButton label={saving ? 'Saving…' : isEditingExisting ? 'Save targets' : 'Save and continue'} onPress={handleSave} disabled={saving} />
 
-          {saving && <ActivityIndicator style={{ marginTop: 14 }} color={colors.primary} />}
+          {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           {!!saveError && (
             <View style={common.errorBox}><Text style={common.errorText}>{saveError}</Text></View>
           )}

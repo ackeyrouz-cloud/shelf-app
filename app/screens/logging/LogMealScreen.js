@@ -212,7 +212,7 @@ export function LogMealScreen({ navigation, route }) {
             </FilterBlock>
           </View>
 
-          <View style={[common.card, { marginTop: 14 }]}>
+          <View style={[common.card, { marginTop: 16 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flex: 1, marginRight: 12 }}>
                 <Text style={common.filterTitle}>Save as a reusable food</Text>
@@ -248,7 +248,7 @@ export function LogMealScreen({ navigation, route }) {
 
           <PrimaryButton label={saving ? 'Saving…' : 'Log this meal'} onPress={submit} disabled={saving} />
 
-          {saving && <ActivityIndicator style={{ marginTop: 14 }} color={colors.primary} />}
+          {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           {!!error && (
             <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
           )}

@@ -88,7 +88,7 @@ export function DeleteAccountScreen({ navigation }) {
           </Text>
         </SpringPressable>
 
-        {deleting && <ActivityIndicator style={{ marginTop: 14 }} color={colors.destructive} />}
+        {deleting && <ActivityIndicator style={{ marginTop: 16 }} color={colors.destructive} />}
         {!!error && (
           <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
         )}

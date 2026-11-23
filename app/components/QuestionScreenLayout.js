@@ -16,7 +16,7 @@ export function QuestionScreenLayout({
   return (
     <SafeAreaView style={common.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={{ flex: 1, paddingHorizontal: 20 }}>
+        <View style={{ flex: 1, paddingHorizontal: 16 }}>
           <QuestionHeader
             step={step} totalSteps={totalSteps} onBack={onBack} title={title} subtitle={subtitle}
             icon={icon} iconFamily={iconFamily} iconColor={iconColor}

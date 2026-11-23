@@ -81,11 +81,11 @@ export function MealLogEntry({ log, onChanged }) {
         <View style={styles.panel}>
           <Text style={styles.panelLabel}>Servings eaten</Text>
           <View style={styles.stepperRow}>
-            <SpringPressable onPress={() => stepServings(-0.5)} haptic={null} style={styles.stepperBtn} accessibilityLabel="Decrease servings">
+            <SpringPressable onPress={() => stepServings(-0.5)} haptic={null} hitSlop={8} style={styles.stepperBtn} accessibilityLabel="Decrease servings">
               <Feather name="minus" size={16} color={colors.ink} />
             </SpringPressable>
             <Text style={styles.stepperValue}>{servings}</Text>
-            <SpringPressable onPress={() => stepServings(0.5)} haptic={null} style={styles.stepperBtn} accessibilityLabel="Increase servings">
+            <SpringPressable onPress={() => stepServings(0.5)} haptic={null} hitSlop={8} style={styles.stepperBtn} accessibilityLabel="Increase servings">
               <Feather name="plus" size={16} color={colors.ink} />
             </SpringPressable>
           </View>
@@ -125,7 +125,7 @@ function makeStyles(colors) { return StyleSheet.create({
   },
   stepperValue: { fontFamily: FONTS.displaySemiBold, fontSize: 17, color: colors.ink, minWidth: 36, textAlign: 'center' },
 
-  actions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
   deleteBtn: {
     flex: 1, flexDirection: 'row', gap: 6, minHeight: 38, alignItems: 'center', justifyContent: 'center',
     borderRadius: 999, borderCurve: 'continuous', borderWidth: 1.5, borderColor: `${colors.destructive}40`,

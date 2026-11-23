@@ -160,14 +160,14 @@ export function FoodSearchScreen({ navigation }) {
   return (
     <SafeAreaView style={common.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 }]}>
+        <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 }]}>
           <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
             <Feather name="chevron-left" size={24} color={colors.ink} />
           </SpringPressable>
           <Text style={[common.h1, { marginTop: 0 }]}>Search foods</Text>
         </View>
 
-        <View style={{ paddingHorizontal: 18, marginTop: 14 }}>
+        <View style={{ paddingHorizontal: 16, marginTop: 16 }}>
           <View style={styles.searchBar}>
             <Feather name="search" size={17} color={colors.inkMuted} />
             <TextInput
@@ -185,12 +185,12 @@ export function FoodSearchScreen({ navigation }) {
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           {showRecent ? (
             <View style={{ marginTop: 20 }}>
               <Text style={common.filterTitle}>Recent</Text>
               {recentLoading ? (
-                <ActivityIndicator style={{ marginTop: 14 }} color={colors.primary} />
+                <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
               ) : recent.length === 0 ? (
                 <Text style={styles.emptyNote}>Foods you log outside of a recipe will show up here for quick re-logging.</Text>
               ) : (
@@ -259,8 +259,8 @@ function makeStyles(colors) { return StyleSheet.create({
   emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 6, lineHeight: 19, textAlign: 'center' },
   degradedNote: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 10, textAlign: 'center' },
   customCta: {
-    flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 14,
-    paddingVertical: 11, paddingHorizontal: 18,
+    flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 16,
+    paddingVertical: 11, paddingHorizontal: 16,
   },
   customCtaText: { fontFamily: FONTS.bodyBold, fontSize: 13.5 },
 }); }

@@ -102,7 +102,7 @@ export function DescribeMealScreen({ navigation }) {
 
           <PrimaryButton label={loading ? 'Estimating…' : 'Estimate nutrition'} onPress={submit} disabled={loading} />
 
-          {loading && <ActivityIndicator style={{ marginTop: 14 }} color={colors.primary} />}
+          {loading && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           {!!error && (
             <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
           )}

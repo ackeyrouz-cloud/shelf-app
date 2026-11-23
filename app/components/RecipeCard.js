@@ -245,7 +245,7 @@ const sharedStyles = StyleSheet.create({
 
 function makeStyles(colors) { return StyleSheet.create({
   recipe: {
-    backgroundColor: colors.bg, borderLeftWidth: 4, borderRadius: 20, borderCurve: 'continuous',
+    backgroundColor: colors.bg, borderLeftWidth: 4, borderRadius: 18, borderCurve: 'continuous',
     borderWidth: 1, borderColor: colors.hairline,
     padding: 16, marginBottom: 14, boxShadow: '0 10px 24px -10px rgba(61,42,20,0.14)',
   },
@@ -253,7 +253,7 @@ function makeStyles(colors) { return StyleSheet.create({
   recipeTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 17, color: colors.ink, letterSpacing: -0.2 },
   recipeMeta: { fontFamily: FONTS.bodySemiBold, fontSize: 12, color: colors.inkMuted, marginTop: 4 },
 
-  usesBlock: { marginTop: 14 },
+  usesBlock: { marginTop: 16 },
   usesLabelRow: { marginBottom: 7 },
   usesNumber: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink },
   usesNumberMuted: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.inkMuted },

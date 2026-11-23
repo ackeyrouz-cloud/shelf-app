@@ -201,7 +201,7 @@ export function RecipesScreen({ navigation, onAssign }) {
 
           {loading && (
             <>
-              <ActivityIndicator style={{ marginTop: 14 }} color={colors.primary} />
+              <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
               <Text style={[common.tagline, { textAlign: 'center', marginTop: 10 }]}>{loadingMessage}</Text>
             </>
           )}

@@ -122,7 +122,7 @@ export function ShelfScreen() {
               </SpringPressable>
 
               {pantryLoading ? (
-                <ActivityIndicator style={{ marginTop: 14 }} color={colors.primary} />
+                <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
               ) : (
                 <>
                   <View style={styles.tags}>
@@ -190,5 +190,5 @@ function makeStyles(colors) { return StyleSheet.create({
   tagDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
   tagText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.ink },
   tagRemoveHit: { minWidth: 20, minHeight: 20, alignItems: 'center', justifyContent: 'center' },
-  emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 14 },
+  emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 16 },
 }); }

@@ -295,7 +295,7 @@ export function ProfileScreen({ navigation }) {
             </Animated.View>
 
             <Animated.View key={`hero-${focusKey}`} entering={FadeInUp.delay(70).duration(320)}>
-              <View style={[common.hero, common.heroGlow, { marginTop: 14, alignItems: 'center', paddingVertical: 28 }]}>
+              <View style={[common.hero, common.heroGlow, { marginTop: 16, alignItems: 'center', paddingVertical: 28 }]}>
                 <LinearGradient colors={HERO_GRADIENT} start={HERO_GRADIENT_START} end={HERO_GRADIENT_END} style={StyleSheet.absoluteFillObject} />
                 <Text style={common.heroLabel}>Calories</Text>
                 <View style={{ marginTop: 10 }}>
@@ -309,7 +309,7 @@ export function ProfileScreen({ navigation }) {
             </Animated.View>
 
             <Animated.View key={`macros-${focusKey}`} entering={FadeInUp.delay(140).duration(320)}>
-              <View style={[common.card, { marginTop: 14 }]}>
+              <View style={[common.card, { marginTop: 16 }]}>
                 <Text style={common.filterTitle}>Macros</Text>
                 <View style={{ marginTop: 8 }}>
                   <NutrientProgressBar label="Protein" consumed={totals.protein} target={adjustedTargets.proteinG} color={colors.protein} />
@@ -325,7 +325,7 @@ export function ProfileScreen({ navigation }) {
         )}
 
         <Animated.View key={`water-${focusKey}`} entering={FadeInUp.delay(hasTargets ? 210 : 70).duration(320)}>
-          <View style={[common.card, { marginTop: 14 }]}>
+          <View style={[common.card, { marginTop: 16 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={dateNavStyles.waterIcon}>
@@ -341,7 +341,7 @@ export function ProfileScreen({ navigation }) {
             </View>
 
             {waterLoading ? (
-              <ActivityIndicator style={{ marginTop: 14 }} color={colors.water} />
+              <ActivityIndicator style={{ marginTop: 16 }} color={colors.water} />
             ) : (
               <>
                 <View style={{ marginTop: 4 }}>
@@ -427,7 +427,7 @@ export function ProfileScreen({ navigation }) {
             </View>
             <View style={{ marginTop: 8 }}>
               {logsLoading ? (
-                <ActivityIndicator style={{ marginTop: 14 }} color={colors.primary} />
+                <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
               ) : logs.length === 0 ? (
                 <Text style={dateNavStyles.emptyNote}>Nothing logged {isToday ? 'yet today' : 'this day'} — log a meal from a recipe's "Log this meal" button, or search or type one in with the + above.</Text>
               ) : (
@@ -473,7 +473,7 @@ function makeDateNavStyles(colors) { return StyleSheet.create({
   },
   waterLabel: { fontFamily: FONTS.bodyBold, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, color: colors.inkMuted },
   waterResetText: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.destructive },
-  waterPillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  waterPillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   waterPill: {
     flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36,
     borderRadius: 999, borderCurve: 'continuous', backgroundColor: colors.surfaceAlt,
