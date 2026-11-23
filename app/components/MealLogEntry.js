@@ -66,7 +66,7 @@ export function MealLogEntry({ log, onChanged }) {
 
   return (
     <View style={styles.wrap}>
-      <SpringPressable onPress={toggle} haptic={null} style={styles.row}>
+      <SpringPressable onPress={toggle} onLongPress={confirmDelete} haptic={null} style={styles.row}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>{log.recipe_title}</Text>
           <Text style={styles.meta}>

@@ -17,8 +17,13 @@ const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
 // pressable whose onPress already fires its own more specific haptic
 // (selectionAsync for a toggle, notificationAsync for a
 // destructive/success confirmation, ...) so taps don't double-pulse.
+//
+// `onLongPress`, when given, composes a LongPress gesture via
+// Gesture.Race so a quick tap and a hold never both fire for the same
+// touch — a hold always wins over the tap once it crosses minDuration,
+// with its own (distinctly heavier) haptic.
 export function SpringPressable({
-  onPress, disabled = false, style, children,
+  onPress, onLongPress, disabled = false, style, children,
   hitSlop, accessibilityRole, accessibilityLabel, accessibilityState, accessibilityHint,
   haptic = Haptics.ImpactFeedbackStyle.Light,
   scaleTo = 0.96,
@@ -42,11 +47,21 @@ export function SpringPressable({
       if (onPress) runOnJS(onPress)();
     });
 
+  const longPress = Gesture.LongPress()
+    .enabled(!disabled && !!onLongPress)
+    .minDuration(450)
+    .onStart(() => {
+      runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
+      if (onLongPress) runOnJS(onLongPress)();
+    });
+
+  const gesture = onLongPress ? Gesture.Race(longPress, tap) : tap;
+
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   const resolvedStyle = typeof style === 'function' ? style({ pressed }) : style;
 
   return (
-    <GestureDetector gesture={tap}>
+    <GestureDetector gesture={gesture}>
       <Animated.View
         style={[resolvedStyle, animatedStyle]}
         hitSlop={hitSlop}
