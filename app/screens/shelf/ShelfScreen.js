@@ -14,6 +14,12 @@ import { SpringPressable } from '../../components/SpringPressable';
 import { PantryTag } from '../../components/PantryTag';
 import { Skeleton } from '../../components/Skeleton';
 
+// A first-run nudge, not a "real" suggestion engine — just a few things
+// almost every kitchen has, so a brand-new, empty pantry has something
+// to tap instead of staring at a blank input. Each one calls the exact
+// same addFromText() the main input already uses.
+const STARTER_SUGGESTIONS = ['eggs', 'milk', 'rice', 'olive oil', 'onion'];
+
 export function ShelfScreen() {
   const { pantry, pantryLoading, pantryBusy, pantryError, photoLoading, photoError, addFromText, removeItem, clearAll, pickPhoto, reloadPantry } = usePantry();
   const { colors } = useTheme();
@@ -148,11 +154,26 @@ export function ShelfScreen() {
                     <Text style={styles.swipeHint}>Flick an item away to remove it, or tap its ×.</Text>
                   )}
                   {pantry.length === 0 && (
-                    <View style={styles.emptyPanel}>
+                    <Animated.View entering={FadeInUp.duration(360)} style={styles.emptyPanel}>
                       <Feather name="shopping-bag" size={22} color={colors.inkMuted} />
                       <Text style={styles.emptyTitle}>Your shelf is empty</Text>
-                      <Text style={styles.emptyNote}>Start typing above, or snap a photo and we'll read it for you.</Text>
-                    </View>
+                      <Text style={styles.emptyNote}>Start typing above, snap a photo, or try one of these:</Text>
+                      <View style={styles.suggestRow}>
+                        {STARTER_SUGGESTIONS.map((name, i) => (
+                          <Animated.View key={name} entering={FadeInUp.delay(80 + i * 60).duration(300)}>
+                            <SpringPressable
+                              onPress={() => addFromText(name)}
+                              disabled={pantryBusy}
+                              style={styles.suggestChip}
+                              accessibilityLabel={`Add ${name}`}
+                            >
+                              <Feather name="plus" size={12} color={colors.ink} />
+                              <Text style={styles.suggestChipText}>{name}</Text>
+                            </SpringPressable>
+                          </Animated.View>
+                        ))}
+                      </View>
+                    </Animated.View>
                   )}
                 </>
               )}
@@ -199,4 +220,10 @@ function makeStyles(colors) { return StyleSheet.create({
     borderWidth: 1, borderColor: colors.hairline, paddingVertical: 28, paddingHorizontal: 20, marginTop: 16,
   },
   emptyTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
+  suggestRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 6 },
+  suggestChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.bg,
+    borderWidth: 1.5, borderColor: colors.hairline, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 13,
+  },
+  suggestChipText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.ink },
 }); }

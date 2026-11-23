@@ -1,15 +1,53 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   SafeAreaView, ScrollView, View, Text, TextInput,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { FadeInUp, useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { FilterBlock } from '../../components/FilterBlock';
 import { QuestionHeader } from '../../components/QuestionHeader';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { MacroRing } from '../../components/MacroRing';
 import { MacroBar } from '../../components/MacroBar';
+import { HARVEST_GRADIENT, HARVEST_GRADIENT_START, HARVEST_GRADIENT_END } from '../../theme/gradients';
+import { FONTS } from '../../theme/fonts';
 import { useOnboarding } from '../../context/OnboardingContext';
+
+// A deliberate beat before the numbers appear — the math itself is
+// instant (plain client-side arithmetic from the already-collected
+// profile inputs, nothing async), but revealing it immediately reads as
+// nothing happened at all. Held just long enough to feel like a
+// calculation, then the ring/bars/form fade up together with one
+// success haptic — the "ta-da" moment for a number every onboarding
+// flow builds toward.
+const REVEAL_DELAY = 850;
+
+function CalculatingPlaceholder({ colors }) {
+  const pulse = useSharedValue(0.6);
+  useEffect(() => {
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 500, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0.6, { duration: 500, easing: Easing.inOut(Easing.sin) }),
+      ),
+      -1,
+      false,
+    );
+  }, []);
+  const style = useAnimatedStyle(() => ({ opacity: pulse.value, transform: [{ scale: 0.9 + pulse.value * 0.1 }] }));
+
+  return (
+    <View style={{ alignItems: 'center', marginTop: 32, marginBottom: 32, gap: 14 }}>
+      <Animated.View style={[{ width: 64, height: 64, borderRadius: 32, overflow: 'hidden' }, style]}>
+        <LinearGradient colors={HARVEST_GRADIENT} start={HARVEST_GRADIENT_START} end={HARVEST_GRADIENT_END} style={{ flex: 1 }} />
+      </Animated.View>
+      <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.inkMuted }}>Calculating your targets…</Text>
+    </View>
+  );
+}
 
 export function TargetsReviewScreen({ navigation }) {
   const {
@@ -25,6 +63,15 @@ export function TargetsReviewScreen({ navigation }) {
   } = useOnboarding();
   const { colors } = useTheme();
   const common = useCommonStyles();
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setRevealed(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }, REVEAL_DELAY);
+    return () => clearTimeout(timer);
+  }, []);
 
   const calories = parseFloat(caloriesInput) || 0;
   const protein = parseFloat(proteinInput) || 0;
@@ -59,42 +106,48 @@ export function TargetsReviewScreen({ navigation }) {
             </View>
           )}
 
-          <View style={{ alignItems: 'center', marginTop: 20, marginBottom: 8 }}>
-            <MacroRing value={calories} />
-          </View>
+          {!revealed ? (
+            <CalculatingPlaceholder colors={colors} />
+          ) : (
+            <Animated.View entering={FadeInUp.duration(380)}>
+              <View style={{ alignItems: 'center', marginTop: 20, marginBottom: 8 }}>
+                <MacroRing value={calories} />
+              </View>
 
-          <View style={{ marginTop: 12 }}>
-            <MacroBar label="Protein" grams={protein} kcalPerGram={4} totalCalories={calories} color={colors.protein} />
-            <MacroBar label="Carbs" grams={carbs} kcalPerGram={4} totalCalories={calories} color={colors.carbs} />
-            <MacroBar label="Fat" grams={fat} kcalPerGram={9} totalCalories={calories} color={colors.fat} />
-          </View>
+              <View style={{ marginTop: 12 }}>
+                <MacroBar label="Protein" grams={protein} kcalPerGram={4} totalCalories={calories} color={colors.protein} />
+                <MacroBar label="Carbs" grams={carbs} kcalPerGram={4} totalCalories={calories} color={colors.carbs} />
+                <MacroBar label="Fat" grams={fat} kcalPerGram={9} totalCalories={calories} color={colors.fat} />
+              </View>
 
-          <View style={[common.card, { marginTop: 24 }]}>
-            <FilterBlock title="Daily calories">
-              <TextInput style={common.input} keyboardType="number-pad" value={caloriesInput} onChangeText={setCaloriesInput} accessibilityLabel="Daily calories" />
-            </FilterBlock>
-            <FilterBlock title="Protein (g)" style={{ marginTop: 16 }}>
-              <TextInput style={common.input} keyboardType="number-pad" value={proteinInput} onChangeText={setProteinInput} accessibilityLabel="Protein in grams" />
-            </FilterBlock>
-            <FilterBlock title="Carbs (g)" style={{ marginTop: 16 }}>
-              <TextInput style={common.input} keyboardType="number-pad" value={carbsInput} onChangeText={setCarbsInput} accessibilityLabel="Carbs in grams" />
-            </FilterBlock>
-            <FilterBlock title="Fat (g)" style={{ marginTop: 16 }}>
-              <TextInput style={common.input} keyboardType="number-pad" value={fatInput} onChangeText={setFatInput} accessibilityLabel="Fat in grams" />
-            </FilterBlock>
-            <FilterBlock title="Fiber (g)" style={{ marginTop: 16 }}>
-              <TextInput style={common.input} keyboardType="number-pad" value={fiberInput} onChangeText={setFiberInput} accessibilityLabel="Fiber in grams" />
-            </FilterBlock>
-            {isEditingExisting && (
-              <FilterBlock title={`Daily water goal (${waterUnitLabel})`} style={{ marginTop: 16 }}>
-                <TextInput style={common.input} keyboardType="number-pad" value={waterInput} onChangeText={setWaterInput} accessibilityLabel={`Daily water goal in ${waterUnitLabel}`} />
-              </FilterBlock>
-            )}
-          </View>
+              <View style={[common.card, { marginTop: 24 }]}>
+                <FilterBlock title="Daily calories">
+                  <TextInput style={common.input} keyboardType="number-pad" value={caloriesInput} onChangeText={setCaloriesInput} accessibilityLabel="Daily calories" />
+                </FilterBlock>
+                <FilterBlock title="Protein (g)" style={{ marginTop: 16 }}>
+                  <TextInput style={common.input} keyboardType="number-pad" value={proteinInput} onChangeText={setProteinInput} accessibilityLabel="Protein in grams" />
+                </FilterBlock>
+                <FilterBlock title="Carbs (g)" style={{ marginTop: 16 }}>
+                  <TextInput style={common.input} keyboardType="number-pad" value={carbsInput} onChangeText={setCarbsInput} accessibilityLabel="Carbs in grams" />
+                </FilterBlock>
+                <FilterBlock title="Fat (g)" style={{ marginTop: 16 }}>
+                  <TextInput style={common.input} keyboardType="number-pad" value={fatInput} onChangeText={setFatInput} accessibilityLabel="Fat in grams" />
+                </FilterBlock>
+                <FilterBlock title="Fiber (g)" style={{ marginTop: 16 }}>
+                  <TextInput style={common.input} keyboardType="number-pad" value={fiberInput} onChangeText={setFiberInput} accessibilityLabel="Fiber in grams" />
+                </FilterBlock>
+                {isEditingExisting && (
+                  <FilterBlock title={`Daily water goal (${waterUnitLabel})`} style={{ marginTop: 16 }}>
+                    <TextInput style={common.input} keyboardType="number-pad" value={waterInput} onChangeText={setWaterInput} accessibilityLabel={`Daily water goal in ${waterUnitLabel}`} />
+                  </FilterBlock>
+                )}
+              </View>
 
-          <PrimaryButton label={saving ? 'Saving…' : isEditingExisting ? 'Save targets' : 'Save and continue'} onPress={handleSave} disabled={saving} />
+              <PrimaryButton label={saving ? 'Saving…' : isEditingExisting ? 'Save targets' : 'Save and continue'} onPress={handleSave} disabled={saving} />
 
-          {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
+              {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
+            </Animated.View>
+          )}
           {!!saveError && (
             <View style={common.errorBox}><Text style={common.errorText}>{saveError}</Text></View>
           )}
