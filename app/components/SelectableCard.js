@@ -2,7 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  useSharedValue, useAnimatedStyle, withTiming, interpolateColor, runOnJS,
+  useSharedValue, useAnimatedStyle, withTiming, withSpring, interpolateColor, runOnJS,
 } from 'react-native-reanimated';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -10,17 +10,23 @@ import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
 
 const ICON_SETS = { Feather, MaterialCommunityIcons };
+const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
 
 // Large tappable option card — used where a plain chip reads as too small/
-// low-stakes (sex, activity level): icon + label + optional description,
-// bold solid-fill selected state (not a subtle tint) plus a checkmark badge
-// so selection never depends on color alone. Press feedback runs on the UI
-// thread via GestureDetector rather than Pressable's JS-thread callback.
+// low-stakes (sex, activity level): icon + label + optional description.
+// Selected state is a soft tint of the card's own accent color (never a
+// solid saturated fill behind text) — several of the accent colors this
+// takes (fat, destructive) fail WCAG AA as either white-on-fill or
+// ink-on-fill, so the tint keeps the card legible no matter which accent a
+// screen passes, while staying unmistakably "selected" via its border,
+// icon color, and checkmark badge. Label/description text is always ink,
+// never dependent on which accent is active.
 export function SelectableCard({
   icon, iconFamily = 'Feather', label, description, selected, onPress, accentColor,
 }) {
   const { colors } = useTheme();
   const resolvedAccentColor = accentColor || colors.primary;
+  const tintColor = `${resolvedAccentColor}28`;
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const IconComponent = ICON_SETS[iconFamily];
   const pressed = useSharedValue(0);
@@ -31,16 +37,16 @@ export function SelectableCard({
   }, [selected]);
 
   const tap = Gesture.Tap()
-    .onBegin(() => { pressed.set(withTiming(1, { duration: 100 })); })
-    .onFinalize(() => { pressed.set(withTiming(0, { duration: 150 })); })
+    .onBegin(() => { pressed.set(withSpring(1, PRESS_SPRING)); })
+    .onFinalize(() => { pressed.set(withSpring(0, PRESS_SPRING)); })
     .onEnd(() => {
       runOnJS(Haptics.selectionAsync)();
       runOnJS(onPress)();
     });
 
   const cardStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 - pressed.get() * 0.02 }],
-    backgroundColor: interpolateColor(selectedProgress.value, [0, 1], [colors.surface, resolvedAccentColor]),
+    transform: [{ scale: 1 - pressed.get() * 0.04 }],
+    backgroundColor: interpolateColor(selectedProgress.value, [0, 1], [colors.surfaceSoft, tintColor]),
     borderColor: interpolateColor(selectedProgress.value, [0, 1], [colors.hairline, resolvedAccentColor]),
   }));
 
@@ -52,17 +58,17 @@ export function SelectableCard({
         accessibilityState={{ selected }}
         accessibilityLabel={description ? `${label}. ${description}` : label}
       >
-        <View style={[styles.iconBadge, { backgroundColor: selected ? 'rgba(11,15,23,0.16)' : colors.surfaceRaised }]}>
-          <IconComponent name={icon} size={24} color={selected ? colors.onFill : resolvedAccentColor} />
+        <View style={[styles.iconBadge, { backgroundColor: selected ? colors.bg : colors.surfaceAlt }]}>
+          <IconComponent name={icon} size={24} color={resolvedAccentColor} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.label, { color: selected ? colors.onFill : colors.ink }]}>{label}</Text>
+          <Text style={[styles.label, { color: colors.ink }]}>{label}</Text>
           {!!description && (
-            <Text style={[styles.description, { color: selected ? 'rgba(11,15,23,0.7)' : colors.inkMuted }]}>{description}</Text>
+            <Text style={[styles.description, { color: colors.inkMuted }]}>{description}</Text>
           )}
         </View>
         {selected && (
-          <View style={styles.checkBadge}>
+          <View style={[styles.checkBadge, { backgroundColor: colors.bg }]}>
             <Feather name="check" size={14} color={resolvedAccentColor} />
           </View>
         )}
@@ -84,7 +90,7 @@ function makeStyles(colors) { return StyleSheet.create({
   label: { fontFamily: FONTS.displaySemiBold, fontSize: 16 },
   description: { fontFamily: FONTS.bodyRegular, fontSize: 12.5, marginTop: 3, lineHeight: 17 },
   checkBadge: {
-    width: 24, height: 24, borderRadius: 12, backgroundColor: colors.onFill,
+    width: 24, height: 24, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center',
   },
 }); }

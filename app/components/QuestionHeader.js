@@ -1,10 +1,10 @@
 import React, { useEffect } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
 import { useTheme, useCommonStyles } from '../context/ThemeContext';
+import { SpringPressable } from './SpringPressable';
 
 const ICON_SETS = { Feather, MaterialCommunityIcons };
 
@@ -33,15 +33,15 @@ export function QuestionHeader({ step, totalSteps, onBack, title, subtitle, icon
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 16, gap: 14 }}>
         {onBack ? (
-          <Pressable
-            onPress={() => { Haptics.selectionAsync(); onBack(); }}
+          <SpringPressable
+            onPress={onBack}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}
             accessibilityRole="button"
             accessibilityLabel="Back to previous question"
           >
             <Feather name="chevron-left" size={22} color={colors.ink} />
-          </Pressable>
+          </SpringPressable>
         ) : (
           <View style={{ width: 32 }} />
         )}

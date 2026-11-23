@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Pressable,
+  SafeAreaView, ScrollView, View, Text, TextInput,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
@@ -11,6 +11,7 @@ import { FilterBlock } from '../../components/FilterBlock';
 import { ChipRow, MultiChipRow } from '../../components/ChipRow';
 import { RecipeCard } from '../../components/RecipeCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { SpringPressable } from '../../components/SpringPressable';
 import { usePantry } from '../../context/PantryContext';
 import { getAuthHeaders } from '../../lib/supabase';
 import { DIETS, DIET_CONFLICTS, TIMES, SERVINGS, dietLabel } from '../../lib/diets';
@@ -152,11 +153,11 @@ export function RecipesScreen({ navigation, onAssign }) {
                 <Text style={common.h1}>Find something to cook</Text>
                 <Text style={common.tagline}>Set your filters, then find recipes ranked by how little extra shopping they need.</Text>
               </View>
-              <Pressable
+              <SpringPressable
                 onPress={() => navigation.navigate('WeekPlan')}
                 style={{
                   flexDirection: 'row', alignItems: 'center', gap: 10,
-                  backgroundColor: `${colors.success}18`, borderRadius: 16, borderCurve: 'continuous',
+                  backgroundColor: `${colors.success}18`, borderRadius: 18, borderCurve: 'continuous',
                   padding: 14, marginBottom: 20,
                 }}
                 accessibilityRole="button"
@@ -170,7 +171,7 @@ export function RecipesScreen({ navigation, onAssign }) {
                   </Text>
                 </View>
                 <Feather name="chevron-right" size={18} color={colors.inkMuted} />
-              </Pressable>
+              </SpringPressable>
             </>
           )}
 

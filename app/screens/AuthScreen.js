@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Pressable,
+  SafeAreaView, ScrollView, View, Text, TextInput,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -9,6 +9,7 @@ import { passwordResetRedirectUrl } from '../lib/deepLinks';
 import { useTheme, useCommonStyles } from '../context/ThemeContext';
 import { FilterBlock } from '../components/FilterBlock';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { SpringPressable } from '../components/SpringPressable';
 
 // mode: 'signin' | 'signup' | 'forgot'
 export function AuthScreen() {
@@ -129,9 +130,9 @@ export function AuthScreen() {
           </View>
 
           {mode === 'signin' && (
-            <Pressable style={{ marginTop: 12, alignItems: 'flex-end' }} onPress={() => switchMode('forgot')}>
+            <SpringPressable haptic={null} style={{ marginTop: 12, alignItems: 'flex-end' }} onPress={() => switchMode('forgot')}>
               <Text style={common.expandHint}>Forgot password?</Text>
-            </Pressable>
+            </SpringPressable>
           )}
 
           <PrimaryButton label={ctaLabel} onPress={submit} disabled={loading} />
@@ -144,7 +145,8 @@ export function AuthScreen() {
             <View style={common.errorBox}><Text style={common.errorText}>{message}</Text></View>
           )}
 
-          <Pressable
+          <SpringPressable
+            haptic={null}
             style={{ marginTop: 20, alignItems: 'center' }}
             onPress={() => switchMode(mode === 'signup' ? 'signin' : mode === 'forgot' ? 'signin' : 'signup')}
           >
@@ -153,7 +155,7 @@ export function AuthScreen() {
                 : mode === 'forgot' ? '‹ Back to sign in'
                 : "Don't have an account? Create one"}
             </Text>
-          </Pressable>
+          </SpringPressable>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

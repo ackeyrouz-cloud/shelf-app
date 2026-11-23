@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  SafeAreaView, View, Text, Pressable, TextInput, ActivityIndicator, Linking,
+  SafeAreaView, View, Text, TextInput, ActivityIndicator, Linking,
   Platform, KeyboardAvoidingView, ScrollView, StyleSheet,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -10,6 +10,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { FONTS } from '../../theme/fonts';
 import { useTheme } from '../../context/ThemeContext';
 import { lookupOffBarcode } from '../../lib/offLookup';
+import { SpringPressable } from '../../components/SpringPressable';
+import { GradientPressable } from '../../components/GradientPressable';
 
 const BARCODE_TYPES = ['ean13', 'ean8', 'upc_a', 'upc_e'];
 
@@ -31,12 +33,12 @@ function LookupResultCard({ colors, styles, state, onRescan, onSearch }) {
         <Feather name="alert-circle" size={22} color={colors.premium} />
         <Text style={styles.resultText}>That barcode isn't in Open Food Facts' database.</Text>
         <View style={styles.resultActions}>
-          <Pressable onPress={onRescan} style={styles.resultBtn}>
+          <SpringPressable onPress={onRescan} style={styles.resultBtn}>
             <Text style={styles.resultBtnText}>Try again</Text>
-          </Pressable>
-          <Pressable onPress={onSearch} style={[styles.resultBtn, styles.resultBtnPrimary]}>
-            <Text style={[styles.resultBtnText, styles.resultBtnTextPrimary]}>Search instead</Text>
-          </Pressable>
+          </SpringPressable>
+          <GradientPressable onPress={onSearch} style={styles.resultBtn}>
+            <Text style={[styles.resultBtnText, { color: colors.onGradient }]}>Search instead</Text>
+          </GradientPressable>
         </View>
       </View>
     );
@@ -47,9 +49,9 @@ function LookupResultCard({ colors, styles, state, onRescan, onSearch }) {
         <Feather name="wifi-off" size={22} color={colors.destructive} />
         <Text style={styles.resultText}>Couldn't look that up. Check your connection.</Text>
         <View style={styles.resultActions}>
-          <Pressable onPress={onRescan} style={[styles.resultBtn, styles.resultBtnPrimary]}>
-            <Text style={[styles.resultBtnText, styles.resultBtnTextPrimary]}>Try again</Text>
-          </Pressable>
+          <GradientPressable onPress={onRescan} style={styles.resultBtn}>
+            <Text style={[styles.resultBtnText, { color: colors.onGradient }]}>Try again</Text>
+          </GradientPressable>
         </View>
       </View>
     );
@@ -125,9 +127,9 @@ export function BarcodeScannerScreen({ navigation }) {
   if (!permission.granted) {
     return (
       <SafeAreaView style={styles.permissionScreen}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.closeBtn} accessibilityLabel="Close">
+        <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.closeBtn} accessibilityLabel="Close">
           <Feather name="x" size={24} color={colors.ink} />
-        </Pressable>
+        </SpringPressable>
         <View style={styles.permissionBody}>
           <View style={styles.permissionIcon}>
             <Feather name="camera" size={28} color={colors.success} />
@@ -136,22 +138,22 @@ export function BarcodeScannerScreen({ navigation }) {
             <>
               <Text style={styles.permissionTitle}>Camera access needed</Text>
               <Text style={styles.permissionText}>Shelf needs camera access to scan a product's barcode.</Text>
-              <Pressable onPress={requestPermission} style={styles.permissionBtn}>
-                <Text style={styles.permissionBtnText}>Grant access</Text>
-              </Pressable>
+              <GradientPressable onPress={requestPermission} style={styles.permissionBtn}>
+                <Text style={[styles.permissionBtnText, { color: colors.onGradient }]}>Grant access</Text>
+              </GradientPressable>
             </>
           ) : (
             <>
               <Text style={styles.permissionTitle}>Camera access is off</Text>
               <Text style={styles.permissionText}>Enable camera access in Settings to scan barcodes.</Text>
-              <Pressable onPress={() => Linking.openSettings()} style={styles.permissionBtn}>
-                <Text style={styles.permissionBtnText}>Open Settings</Text>
-              </Pressable>
+              <GradientPressable onPress={() => Linking.openSettings()} style={styles.permissionBtn}>
+                <Text style={[styles.permissionBtnText, { color: colors.onGradient }]}>Open Settings</Text>
+              </GradientPressable>
             </>
           )}
-          <Pressable onPress={goToSearch} style={{ marginTop: 16 }}>
+          <SpringPressable onPress={goToSearch} style={{ marginTop: 16 }}>
             <Text style={styles.searchInsteadText}>Search for it instead</Text>
-          </Pressable>
+          </SpringPressable>
         </View>
       </SafeAreaView>
     );
@@ -168,9 +170,9 @@ export function BarcodeScannerScreen({ navigation }) {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={styles.manualScroll} keyboardShouldPersistTaps="handled">
             <View style={styles.manualHeader}>
-              <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
+              <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
                 <Feather name="x" size={24} color={colors.ink} />
-              </Pressable>
+              </SpringPressable>
               <Text style={styles.manualHeaderTitle}>Enter barcode</Text>
             </View>
 
@@ -194,13 +196,13 @@ export function BarcodeScannerScreen({ navigation }) {
                     onSubmitEditing={submitManual}
                     returnKeyType="done"
                   />
-                  <Pressable onPress={submitManual} style={styles.manualSubmit} accessibilityLabel="Look up barcode">
-                    <Feather name="arrow-right" size={18} color={colors.onFill} />
-                  </Pressable>
+                  <GradientPressable onPress={submitManual} borderRadius={14} style={styles.manualSubmit} accessibilityLabel="Look up barcode">
+                    <Feather name="arrow-right" size={18} color={colors.onGradient} />
+                  </GradientPressable>
                 </View>
-                <Pressable onPress={() => setManualMode(false)} style={{ marginTop: 20, alignSelf: 'center' }}>
+                <SpringPressable onPress={() => setManualMode(false)} style={{ marginTop: 20, alignSelf: 'center' }}>
                   <Text style={styles.manualToggleLink}>Use camera instead</Text>
-                </Pressable>
+                </SpringPressable>
               </>
             ) : (
               <LookupResultCard colors={colors} styles={styles} state={lookupState} onRescan={rescan} onSearch={goToSearch} />
@@ -223,9 +225,9 @@ export function BarcodeScannerScreen({ navigation }) {
       )}
 
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.closeBtnOverlay} accessibilityLabel="Close">
+        <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.closeBtnOverlay} accessibilityLabel="Close">
           <Feather name="x" size={24} color="#fff" />
-        </Pressable>
+        </SpringPressable>
 
         {lookupState === 'idle' && (
           <View style={styles.scanArea} pointerEvents="none">
@@ -237,9 +239,9 @@ export function BarcodeScannerScreen({ navigation }) {
         <LookupResultCard colors={colors} styles={styles} state={lookupState} onRescan={rescan} onSearch={goToSearch} />
 
         {lookupState === 'idle' && (
-          <Pressable onPress={() => setManualMode(true)} style={styles.manualToggleWrap}>
+          <SpringPressable onPress={() => setManualMode(true)} style={styles.manualToggleWrap}>
             <Text style={styles.manualToggle}>Enter barcode number manually</Text>
-          </Pressable>
+          </SpringPressable>
         )}
       </SafeAreaView>
     </View>
@@ -286,32 +288,29 @@ function makeStyles(colors) { return StyleSheet.create({
   },
   manualTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 18, color: colors.ink, textAlign: 'center', marginTop: 16 },
   manualSubtitle: { fontFamily: FONTS.bodyRegular, fontSize: 13.5, color: colors.inkMuted, textAlign: 'center', marginTop: 6, lineHeight: 19, paddingHorizontal: 12 },
-  manualToggleLink: { fontFamily: FONTS.bodySemiBold, fontSize: 13.5, color: colors.primary },
+  manualToggleLink: { fontFamily: FONTS.bodySemiBold, fontSize: 13.5, color: colors.ink },
 
   manualRow: { flexDirection: 'row', gap: 8, marginTop: 28 },
   manualInput: {
     flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 16, color: colors.ink,
-    backgroundColor: colors.surfaceRaised, borderRadius: 14, borderCurve: 'continuous',
+    backgroundColor: colors.surfaceAlt, borderRadius: 14, borderCurve: 'continuous',
     paddingHorizontal: 16, minHeight: 48,
   },
   manualSubmit: {
-    width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous',
-    backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
+    width: 48, height: 48, alignItems: 'center', justifyContent: 'center',
   },
 
   resultCard: {
-    alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 20, borderCurve: 'continuous',
+    alignItems: 'center', gap: 10, backgroundColor: colors.bg, borderRadius: 20, borderCurve: 'continuous',
     padding: 22, margin: 16, marginTop: 24,
   },
   resultText: { fontFamily: FONTS.bodySemiBold, fontSize: 14, color: colors.ink, textAlign: 'center' },
   resultActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
   resultBtn: {
     minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous',
-    paddingHorizontal: 16, backgroundColor: colors.surfaceRaised,
+    paddingHorizontal: 16, backgroundColor: colors.surfaceAlt, overflow: 'hidden',
   },
-  resultBtnPrimary: { backgroundColor: colors.primary },
   resultBtnText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.ink },
-  resultBtnTextPrimary: { color: colors.onFill },
   permissionScreen: { flex: 1, backgroundColor: colors.bg },
   permissionBody: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   permissionIcon: {
@@ -321,8 +320,8 @@ function makeStyles(colors) { return StyleSheet.create({
   permissionTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 19, color: colors.ink, textAlign: 'center' },
   permissionText: { fontFamily: FONTS.bodyRegular, fontSize: 14, color: colors.inkMuted, textAlign: 'center', marginTop: 8, lineHeight: 20 },
   permissionBtn: {
-    marginTop: 20, backgroundColor: colors.primary, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 28,
+    marginTop: 20, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 28,
   },
-  permissionBtnText: { fontFamily: FONTS.bodyBold, fontSize: 14.5, color: colors.onFill },
-  searchInsteadText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.primary },
+  permissionBtnText: { fontFamily: FONTS.bodyBold, fontSize: 14.5 },
+  searchInsteadText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.ink },
 }); }

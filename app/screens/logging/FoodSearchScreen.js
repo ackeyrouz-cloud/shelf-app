@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Pressable,
+  SafeAreaView, ScrollView, View, Text, TextInput,
   ActivityIndicator, Platform, KeyboardAvoidingView, StyleSheet,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -10,13 +10,15 @@ import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { searchFoods, foodFromRecentLog } from '../../lib/foodSearch';
 import { getRecentFoods, logMeal } from '../../lib/mealLogs';
+import { SpringPressable } from '../../components/SpringPressable';
+import { GradientPressable } from '../../components/GradientPressable';
 
 const DEBOUNCE_MS = 350;
 
 function ResultRow({ colors, styles, food, onPress }) {
   const isCustom = food.source === 'custom';
   return (
-    <Pressable onPress={() => onPress(food)} style={styles.row}>
+    <SpringPressable haptic={null} onPress={() => onPress(food)} style={styles.row}>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <Text style={styles.rowName} numberOfLines={1}>{food.name}</Text>
@@ -31,14 +33,14 @@ function ResultRow({ colors, styles, food, onPress }) {
         </Text>
       </View>
       <Feather name="chevron-right" size={16} color={colors.inkMuted} />
-    </Pressable>
+    </SpringPressable>
   );
 }
 
 function RecentRow({ colors, styles, log, onPress, busy }) {
   const totalCalories = Math.round(log.calories_per_serving * log.servings_logged);
   return (
-    <Pressable onPress={() => onPress(log)} style={styles.row} disabled={busy}>
+    <SpringPressable onPress={() => onPress(log)} style={styles.row} disabled={busy}>
       <View style={styles.recentIcon}>
         <Feather name="clock" size={14} color={colors.inkMuted} />
       </View>
@@ -47,7 +49,7 @@ function RecentRow({ colors, styles, log, onPress, busy }) {
         <Text style={styles.rowMeta}>{totalCalories} kcal</Text>
       </View>
       {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Feather name="plus-circle" size={20} color={colors.success} />}
-    </Pressable>
+    </SpringPressable>
   );
 }
 
@@ -159,9 +161,9 @@ export function FoodSearchScreen({ navigation }) {
     <SafeAreaView style={common.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 }]}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+          <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
             <Feather name="chevron-left" size={24} color={colors.ink} />
-          </Pressable>
+          </SpringPressable>
           <Text style={[common.h1, { marginTop: 0 }]}>Search foods</Text>
         </View>
 
@@ -207,13 +209,13 @@ export function FoodSearchScreen({ navigation }) {
               {!loading && !error && results.length === 0 && (
                 <View style={{ alignItems: 'center', marginTop: 20 }}>
                   <Text style={styles.emptyNote}>No results for "{query}".</Text>
-                  <Pressable
+                  <GradientPressable
                     onPress={() => navigation.navigate('LogMeal', { createCustom: true, prefillName: query })}
                     style={styles.customCta}
                   >
-                    <Feather name="plus" size={15} color={colors.onFill} />
-                    <Text style={styles.customCtaText}>Create a custom food</Text>
-                  </Pressable>
+                    <Feather name="plus" size={15} color={colors.onGradient} />
+                    <Text style={[styles.customCtaText, { color: colors.onGradient }]}>Create a custom food</Text>
+                  </GradientPressable>
                 </View>
               )}
               {results.length > 0 && (
@@ -241,24 +243,24 @@ export function FoodSearchScreen({ navigation }) {
 function makeStyles(colors) { return StyleSheet.create({
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: colors.surfaceRaised, borderRadius: 14, borderCurve: 'continuous',
+    backgroundColor: colors.surfaceAlt, borderRadius: 14, borderCurve: 'continuous',
     paddingHorizontal: 14, minHeight: 48,
   },
   searchInput: { flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 15, color: colors.ink, paddingVertical: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 8 },
   recentIcon: {
     width: 28, height: 28, borderRadius: 9, borderCurve: 'continuous',
-    backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
   },
   rowName: { fontFamily: FONTS.bodyBold, fontSize: 14.5, color: colors.ink, flexShrink: 1 },
   rowMeta: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: colors.inkMuted, marginTop: 2 },
-  customBadge: { backgroundColor: `${colors.premium}22`, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 7 },
-  customBadgeText: { fontFamily: FONTS.bodyBold, fontSize: 8.5, letterSpacing: 0.5, color: colors.premium },
+  customBadge: { backgroundColor: colors.surfaceAlt, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 7 },
+  customBadgeText: { fontFamily: FONTS.bodyBold, fontSize: 8.5, letterSpacing: 0.5, color: colors.ink },
   emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 6, lineHeight: 19, textAlign: 'center' },
   degradedNote: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 10, textAlign: 'center' },
   customCta: {
     flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 14,
-    backgroundColor: colors.primary, borderRadius: 999, paddingVertical: 11, paddingHorizontal: 18,
+    paddingVertical: 11, paddingHorizontal: 18,
   },
-  customCtaText: { fontFamily: FONTS.bodyBold, fontSize: 13.5, color: colors.onFill },
+  customCtaText: { fontFamily: FONTS.bodyBold, fontSize: 13.5 },
 }); }

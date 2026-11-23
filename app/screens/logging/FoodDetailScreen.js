@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Pressable,
+  SafeAreaView, ScrollView, View, Text, TextInput,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ import { useProfile } from '../../context/ProfileContext';
 import { ChipRow } from '../../components/ChipRow';
 import { MacroBar } from '../../components/MacroBar';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { SpringPressable } from '../../components/SpringPressable';
 import { UNITS, STANDARD_UNIT_ORDER, defaultUnitFor, scaleNutrition, fetchOffNamedServing } from '../../lib/units';
 import { logMeal } from '../../lib/mealLogs';
 
@@ -94,9 +95,9 @@ export function FoodDetailScreen({ navigation, route }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
           <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-            <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+            <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
               <Feather name="chevron-left" size={24} color={colors.ink} />
-            </Pressable>
+            </SpringPressable>
             <View style={{ flex: 1 }}>
               <Text style={[common.h1, { marginTop: 0, fontSize: 22 }]} numberOfLines={2}>{food.name}</Text>
               {!!food.brand && <Text style={common.tagline}>{food.brand}</Text>}
@@ -106,7 +107,7 @@ export function FoodDetailScreen({ navigation, route }) {
                   backgroundColor: `${colors.premium}22`, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10, marginTop: 8,
                 }}>
                   <Feather name="zap" size={10} color={colors.premium} />
-                  <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 10, letterSpacing: 0.5, color: colors.premium }}>ESTIMATED</Text>
+                  <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 10, letterSpacing: 0.5, color: colors.ink }}>ESTIMATED</Text>
                 </View>
               )}
             </View>
@@ -127,9 +128,9 @@ export function FoodDetailScreen({ navigation, route }) {
               <ChipRow options={UNIT_OPTIONS} value={unit} onChange={setUnit} />
             </View>
             {!!namedServing && (
-              <Pressable onPress={applyNamedServing} style={{ marginTop: 12 }}>
+              <SpringPressable onPress={applyNamedServing} style={{ marginTop: 12 }}>
                 <Text style={common.expandHint}>Use serving size: {namedServing.label}</Text>
-              </Pressable>
+              </SpringPressable>
             )}
           </View>
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { SafeAreaView, ScrollView, View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
@@ -7,6 +7,7 @@ import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { usePantry } from '../../context/PantryContext';
+import { SpringPressable } from '../../components/SpringPressable';
 import { parseLocalDate } from '../../lib/mealLogs';
 import { getMealPlansForWeek } from '../../lib/mealPlans';
 import { getShoppingListForWeek, generateShoppingList, toggleShoppingListItem } from '../../lib/shoppingList';
@@ -74,23 +75,23 @@ export function ShoppingListScreen({ navigation, route }) {
     <SafeAreaView style={common.safe}>
       <ScrollView contentContainerStyle={common.wrap}>
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+          <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
             <Feather name="chevron-left" size={24} color={colors.ink} />
-          </Pressable>
+          </SpringPressable>
           <View style={{ flex: 1 }}>
             <Text style={common.eyebrow}>SHOPPING LIST</Text>
             <Text style={[common.h1, { marginTop: 0 }]}>This week</Text>
           </View>
         </View>
 
-        <Pressable onPress={handleGenerate} disabled={generating} style={[styles.generateBtn, generating && { opacity: 0.6 }]}>
+        <SpringPressable haptic={null} onPress={handleGenerate} disabled={generating} style={[styles.generateBtn, generating && { opacity: 0.6 }]}>
           {generating ? <ActivityIndicator color={colors.onFill} /> : (
             <>
               <Feather name="refresh-cw" size={16} color={colors.onFill} />
               <Text style={styles.generateBtnText}>{items.length ? 'Refresh list' : 'Generate list'}</Text>
             </>
           )}
-        </Pressable>
+        </SpringPressable>
         {items.length > 0 && (
           <Text style={[common.tagline, { textAlign: 'center', marginTop: 8 }]}>Regenerating may reset some checked items.</Text>
         )}
@@ -112,8 +113,9 @@ export function ShoppingListScreen({ navigation, route }) {
             <Text style={common.filterTitle}>{uncheckedCount} of {items.length} left</Text>
             <View style={[common.card, { marginTop: 8, paddingVertical: 4 }]}>
               {items.map((item) => (
-                <Pressable
+                <SpringPressable
                   key={item.id}
+                  haptic={null}
                   onPress={() => handleToggle(item)}
                   style={styles.itemRow}
                   accessibilityRole="checkbox"
@@ -127,7 +129,7 @@ export function ShoppingListScreen({ navigation, route }) {
                     <Text style={[styles.itemName, item.checked && styles.itemNameChecked]}>{item.item_name}</Text>
                     {!!item.item_note && <Text style={styles.itemNote}>{item.item_note}</Text>}
                   </View>
-                </Pressable>
+                </SpringPressable>
               ))}
             </View>
           </View>
@@ -147,7 +149,7 @@ function makeStyles(colors) { return StyleSheet.create({
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 6 },
   checkbox: {
     width: 22, height: 22, borderWidth: 1.5, borderColor: colors.hairline, borderRadius: 7, borderCurve: 'continuous',
-    backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
   },
   checkboxActive: { backgroundColor: colors.success, borderColor: colors.success },
   itemName: { fontFamily: FONTS.bodySemiBold, fontSize: 14.5, color: colors.ink },

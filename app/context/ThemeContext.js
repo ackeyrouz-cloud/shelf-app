@@ -55,6 +55,6 @@ export function useTheme() {
 }
 
 export function useCommonStyles() {
-  const { colors } = useTheme();
-  return useMemo(() => makeCommonStyles(colors), [colors]);
+  const { colors, isDark } = useTheme();
+  return useMemo(() => makeCommonStyles(colors, isDark), [colors, isDark]);
 }

@@ -1,13 +1,13 @@
-// Plus Jakarta Sans (display/headings/big numbers) + Nunito Sans (body/labels/
-// data) — rounded, geometric, high small-size legibility, the family MFP/
-// Liftoff-style dashboards use. Replaces the retired Special Elite/JetBrains
-// Mono typewriter-and-stamp system entirely; uppercase now survives only as
-// a deliberate small eyebrow accent, never on headers.
+// Manrope — one bold rounded geometric family for everything, per the
+// "kitchen" redesign (replaces the old Plus Jakarta Sans/Nunito Sans pairing
+// entirely). Titles and big numbers use the 800 weight; buttons and chips
+// use 800 for the same reason labels on a jar do — short, loud, legible at
+// a glance. Body copy stays at 400/600.
 export const FONTS = {
-  displayBold: 'PlusJakartaSans_700Bold',
-  displayExtraBold: 'PlusJakartaSans_800ExtraBold',
-  displaySemiBold: 'PlusJakartaSans_600SemiBold',
-  bodyRegular: 'NunitoSans_400Regular',
-  bodySemiBold: 'NunitoSans_600SemiBold',
-  bodyBold: 'NunitoSans_700Bold',
+  displayBold: 'Manrope_700Bold',
+  displayExtraBold: 'Manrope_800ExtraBold',
+  displaySemiBold: 'Manrope_600SemiBold',
+  bodyRegular: 'Manrope_400Regular',
+  bodySemiBold: 'Manrope_600SemiBold',
+  bodyBold: 'Manrope_700Bold',
 };

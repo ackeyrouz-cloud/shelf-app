@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Pressable,
+  SafeAreaView, ScrollView, View, Text, TextInput,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ChipRow } from '../../components/ChipRow';
 import { FilterBlock } from '../../components/FilterBlock';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { SpringPressable } from '../../components/SpringPressable';
 import { RecipesScreen } from '../recipes/RecipesScreen';
 import { MEAL_SLOT_LABELS, assignGeneratedRecipe, assignManualMeal } from '../../lib/mealPlans';
 
@@ -99,9 +100,9 @@ export function AssignMealScreen({ navigation, route }) {
     <SafeAreaView style={common.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 0 }]}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
+          <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
             <Feather name="x" size={24} color={colors.ink} />
-          </Pressable>
+          </SpringPressable>
           <View style={{ flex: 1 }}>
             <Text style={common.eyebrow}>{(MEAL_SLOT_LABELS[mealSlot] || '').toUpperCase()}</Text>
             <Text style={[common.h1, { marginTop: 0, fontSize: 22 }]}>Assign a meal</Text>

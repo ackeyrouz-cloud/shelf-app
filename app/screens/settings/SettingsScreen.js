@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { SafeAreaView, ScrollView, View, Text, Pressable, Switch, StyleSheet, Linking, ActivityIndicator } from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, Switch, StyleSheet, Linking, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
@@ -9,6 +9,7 @@ import { useProfile } from '../../context/ProfileContext';
 import { supabase } from '../../lib/supabase';
 import { ChipRow } from '../../components/ChipRow';
 import { FilterBlock } from '../../components/FilterBlock';
+import { SpringPressable } from '../../components/SpringPressable';
 import { getNotificationPermissionStatus, requestNotificationPermission } from '../../lib/notifications';
 
 const UNIT_SYSTEM_OPTIONS = [
@@ -18,9 +19,8 @@ const UNIT_SYSTEM_OPTIONS = [
 
 function SettingsRow({ colors, styles, icon, iconColor, label, sublabel, onPress, destructive = false }) {
   const resolvedIconColor = iconColor || colors.primary;
-  const handlePress = () => { Haptics.selectionAsync(); onPress(); };
   return (
-    <Pressable onPress={handlePress} style={styles.row}>
+    <SpringPressable onPress={onPress} style={styles.row}>
       <View style={[styles.rowIcon, { backgroundColor: `${destructive ? colors.destructive : resolvedIconColor}22` }]}>
         <Feather name={icon} size={18} color={destructive ? colors.destructive : resolvedIconColor} />
       </View>
@@ -29,7 +29,7 @@ function SettingsRow({ colors, styles, icon, iconColor, label, sublabel, onPress
         {!!sublabel && <Text style={styles.rowSublabel}>{sublabel}</Text>}
       </View>
       <Feather name="chevron-right" size={18} color={colors.inkMuted} />
-    </Pressable>
+    </SpringPressable>
   );
 }
 
@@ -97,9 +97,9 @@ export function SettingsScreen({ navigation }) {
     <SafeAreaView style={common.safe}>
       <ScrollView contentContainerStyle={common.wrap}>
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+          <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
             <Feather name="chevron-left" size={24} color={colors.ink} />
-          </Pressable>
+          </SpringPressable>
           <Text style={[common.h1, { marginTop: 0 }]}>Settings</Text>
         </View>
 
@@ -149,9 +149,9 @@ export function SettingsScreen({ navigation }) {
             {notifPermission === null ? (
               <ActivityIndicator color={colors.water} />
             ) : notifPermission === 'denied' && !notificationsOn ? (
-              <Pressable onPress={() => Linking.openSettings()} hitSlop={10}>
-                <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.water }}>Open Settings</Text>
-              </Pressable>
+              <SpringPressable onPress={() => Linking.openSettings()} hitSlop={10}>
+                <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.ink }}>Open Settings</Text>
+              </SpringPressable>
             ) : (
               <Switch
                 value={notificationsOn}

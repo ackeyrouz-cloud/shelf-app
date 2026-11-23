@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { SafeAreaView, ScrollView, View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
@@ -7,6 +7,7 @@ import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { useProfile } from '../../context/ProfileContext';
 import { useAuth } from '../../context/AuthContext';
+import { SpringPressable } from '../../components/SpringPressable';
 import { localDateString } from '../../lib/mealLogs';
 import { weekDates, getMealPlansForWeek, MEAL_SLOTS, MEAL_SLOT_LABELS, logPlannedMeal, removePlannedMeal } from '../../lib/mealPlans';
 
@@ -99,14 +100,14 @@ export function WeekPlanScreen({ navigation }) {
     <SafeAreaView style={common.safe}>
       <ScrollView contentContainerStyle={common.wrap}>
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+          <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
             <Feather name="chevron-left" size={24} color={colors.ink} />
-          </Pressable>
+          </SpringPressable>
           <View style={{ flex: 1 }}>
             <Text style={common.eyebrow}>MEAL PLAN</Text>
             <Text style={[common.h1, { marginTop: 0 }]}>This week</Text>
           </View>
-          <Pressable
+          <SpringPressable
             onPress={() => navigation.navigate('ShoppingList', { weekStartDate: localDateString(dates[0]) })}
             hitSlop={10}
             style={styles.shopBtn}
@@ -114,7 +115,7 @@ export function WeekPlanScreen({ navigation }) {
             accessibilityLabel="Shopping list"
           >
             <Feather name="shopping-cart" size={18} color={colors.onFill} />
-          </Pressable>
+          </SpringPressable>
         </View>
 
         {loading ? (
@@ -135,7 +136,7 @@ export function WeekPlanScreen({ navigation }) {
                         <View style={styles.chartTrack}>
                           <View style={[styles.chartFill, { height: `${heightPct * 100}%`, backgroundColor: isToday ? colors.success : `${colors.success}70` }]} />
                         </View>
-                        <Text style={[styles.chartLabel, isToday && { color: colors.success, fontFamily: FONTS.bodyBold }]}>
+                        <Text style={[styles.chartLabel, isToday && { color: colors.ink, fontFamily: FONTS.bodyBold }]}>
                           {dayLabel(d, isToday).slice(0, 3)}
                         </Text>
                       </View>
@@ -175,9 +176,9 @@ export function WeekPlanScreen({ navigation }) {
                                 <Text style={styles.loggedText}>Logged</Text>
                               </View>
                             ) : canLog(plan) ? (
-                              <Pressable onPress={() => handleLog(plan)} disabled={loggingId === plan.id} style={styles.logBtn}>
+                              <SpringPressable onPress={() => handleLog(plan)} disabled={loggingId === plan.id} style={styles.logBtn}>
                                 <Text style={styles.logBtnText}>{loggingId === plan.id ? '…' : 'Log'}</Text>
-                              </Pressable>
+                              </SpringPressable>
                             ) : (
                               // Manual entries can be assigned without macros (a placeholder
                               // like "Mom's chili, Tuesday") — logMeal() requires all four,
@@ -185,15 +186,15 @@ export function WeekPlanScreen({ navigation }) {
                               // convert until it has them.
                               <Text style={styles.noMacrosText}>No nutrition info</Text>
                             )}
-                            <Pressable onPress={() => handleRemove(plan)} hitSlop={10} style={{ marginLeft: 8 }} accessibilityLabel={`Remove ${plan.recipe_title}`}>
+                            <SpringPressable haptic={null} onPress={() => handleRemove(plan)} hitSlop={10} style={{ marginLeft: 8 }} accessibilityLabel={`Remove ${plan.recipe_title}`}>
                               <Feather name="x" size={16} color={colors.inkMuted} />
-                            </Pressable>
+                            </SpringPressable>
                           </View>
                         ) : (
-                          <Pressable onPress={() => handleAssign(date, slot)} style={styles.addSlot} accessibilityLabel={`Add ${MEAL_SLOT_LABELS[slot]}`}>
+                          <SpringPressable haptic={null} onPress={() => handleAssign(date, slot)} style={styles.addSlot} accessibilityLabel={`Add ${MEAL_SLOT_LABELS[slot]}`}>
                             <Feather name="plus" size={14} color={colors.inkMuted} />
                             <Text style={styles.addSlotText}>Add</Text>
-                          </Pressable>
+                          </SpringPressable>
                         )}
                       </View>
                     );
@@ -233,7 +234,7 @@ function makeStyles(colors) { return StyleSheet.create({
   slotTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 13.5, color: colors.ink },
   slotMeta: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 1 },
   loggedBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: `${colors.success}22`, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10 },
-  loggedText: { fontFamily: FONTS.bodyBold, fontSize: 11, color: colors.success },
+  loggedText: { fontFamily: FONTS.bodyBold, fontSize: 11, color: colors.ink },
   logBtn: { backgroundColor: colors.success, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 14 },
   logBtnText: { fontFamily: FONTS.bodyBold, fontSize: 12, color: colors.onFill },
   noMacrosText: { fontFamily: FONTS.bodyRegular, fontSize: 11, color: colors.inkMuted, fontStyle: 'italic' },

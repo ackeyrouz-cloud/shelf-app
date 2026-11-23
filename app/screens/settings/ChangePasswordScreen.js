@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Pressable,
+  SafeAreaView, ScrollView, View, Text, TextInput,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { FilterBlock } from '../../components/FilterBlock';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { SpringPressable } from '../../components/SpringPressable';
 
 export function ChangePasswordScreen({ navigation }) {
   const { colors } = useTheme();
@@ -43,9 +44,9 @@ export function ChangePasswordScreen({ navigation }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
           <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-            <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+            <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
               <Feather name="chevron-left" size={24} color={colors.ink} />
-            </Pressable>
+            </SpringPressable>
             <Text style={[common.h1, { marginTop: 0 }]}>Change Password</Text>
           </View>
 

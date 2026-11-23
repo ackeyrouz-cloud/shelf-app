@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Pressable, Switch,
+  SafeAreaView, ScrollView, View, Text, TextInput, Switch,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -9,6 +9,7 @@ import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { FilterBlock } from '../../components/FilterBlock';
 import { ChipRow } from '../../components/ChipRow';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { SpringPressable } from '../../components/SpringPressable';
 import { useAuth } from '../../context/AuthContext';
 import { logMeal } from '../../lib/mealLogs';
 import { createCustomFood } from '../../lib/customFoods';
@@ -136,9 +137,9 @@ export function LogMealScreen({ navigation, route }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
           <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-            <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+            <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
               <Feather name="chevron-left" size={24} color={colors.ink} />
-            </Pressable>
+            </SpringPressable>
             <Text style={[common.h1, { marginTop: 0 }]}>{initialCreateCustom ? 'Create a custom food' : 'Log a meal'}</Text>
           </View>
           <Text style={common.tagline}>Type in the nutrition info directly — for packaged food, restaurant meals, or anything with a known label.</Text>

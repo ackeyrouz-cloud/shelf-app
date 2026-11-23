@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { SafeAreaView, ScrollView, View, Text, TextInput, Pressable, ActivityIndicator } from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, TextInput, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
-import { PrimaryButton } from '../../components/PrimaryButton';
+import { SpringPressable } from '../../components/SpringPressable';
 import { useAuth } from '../../context/AuthContext';
 import { deleteAccount } from '../../lib/account';
 
@@ -44,9 +44,9 @@ export function DeleteAccountScreen({ navigation }) {
     <SafeAreaView style={common.safe}>
       <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+          <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
             <Feather name="chevron-left" size={24} color={colors.ink} />
-          </Pressable>
+          </SpringPressable>
           <Text style={[common.h1, { marginTop: 0, fontSize: 26 }]}>Delete Account</Text>
         </View>
 
@@ -74,18 +74,19 @@ export function DeleteAccountScreen({ navigation }) {
           />
         </View>
 
-        <Pressable
+        <SpringPressable
           onPress={handleDelete}
+          haptic={null}
           disabled={!canDelete || deleting}
           style={{
             marginTop: 24, borderRadius: 999, minHeight: 52, alignItems: 'center', justifyContent: 'center',
             backgroundColor: colors.destructive, opacity: canDelete && !deleting ? 1 : 0.4,
           }}
         >
-          <Text style={{ fontFamily: FONTS.displayExtraBold, fontSize: 16, color: colors.onFill }}>
+          <Text style={{ fontFamily: FONTS.displayExtraBold, fontSize: 16, color: colors.onDestructive }}>
             {deleting ? 'Deleting…' : 'Permanently Delete My Account'}
           </Text>
-        </Pressable>
+        </SpringPressable>
 
         {deleting && <ActivityIndicator style={{ marginTop: 14 }} color={colors.destructive} />}
         {!!error && (

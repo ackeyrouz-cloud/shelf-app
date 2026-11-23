@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
-import { SafeAreaView, View, Text, Pressable, StyleSheet } from 'react-native';
+import { SafeAreaView, View, Text, StyleSheet } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
+import { SpringPressable } from '../../components/SpringPressable';
 
 const ICON_SETS = { Feather, MaterialCommunityIcons };
 
@@ -11,9 +11,8 @@ const ICON_SETS = { Feather, MaterialCommunityIcons };
 // a Meal, Photo Estimate.
 function MethodRow({ colors, styles, icon, iconFamily = 'Feather', iconColor, label, sublabel, onPress }) {
   const IconComponent = ICON_SETS[iconFamily];
-  const handlePress = () => { Haptics.selectionAsync(); onPress(); };
   return (
-    <Pressable onPress={handlePress} style={styles.row}>
+    <SpringPressable onPress={onPress} style={styles.row}>
       <View style={[styles.rowIcon, { backgroundColor: `${iconColor}22` }]}>
         <IconComponent name={icon} size={20} color={iconColor} />
       </View>
@@ -22,7 +21,7 @@ function MethodRow({ colors, styles, icon, iconFamily = 'Feather', iconColor, la
         <Text style={styles.rowSublabel}>{sublabel}</Text>
       </View>
       <Feather name="chevron-right" size={18} color={colors.inkMuted} />
-    </Pressable>
+    </SpringPressable>
   );
 }
 
@@ -35,9 +34,9 @@ export function LogMealMethodScreen({ navigation }) {
     <SafeAreaView style={common.safe}>
       <View style={[common.wrap, { flex: 1 }]}>
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
+          <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
             <Feather name="x" size={24} color={colors.ink} />
-          </Pressable>
+          </SpringPressable>
           <Text style={[common.h1, { marginTop: 0 }]}>Log a meal</Text>
         </View>
         <Text style={common.tagline}>How do you want to log this?</Text>

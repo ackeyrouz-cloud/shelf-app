@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Pressable, Image,
+  SafeAreaView, ScrollView, View, Text, TextInput, Image,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -10,6 +10,8 @@ import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { FilterBlock } from '../../components/FilterBlock';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { SpringPressable } from '../../components/SpringPressable';
+import { GradientPressable } from '../../components/GradientPressable';
 import { estimateMealPhoto, foodFromPhotoEstimate } from '../../lib/mealEstimate';
 
 // The least reliable of the five logging methods — no portion-size
@@ -84,9 +86,9 @@ export function PhotoMealScreen({ navigation }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
           <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-            <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
+            <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
               <Feather name="x" size={24} color={colors.ink} />
-            </Pressable>
+            </SpringPressable>
             <Text style={[common.h1, { marginTop: 0 }]}>Photo estimate</Text>
           </View>
           <Text style={common.tagline}>
@@ -95,7 +97,7 @@ export function PhotoMealScreen({ navigation }) {
           </Text>
 
           {!photo ? (
-            <Pressable onPress={takePhoto} style={[common.card, { marginTop: 20, alignItems: 'center', paddingVertical: 32 }]}>
+            <SpringPressable onPress={takePhoto} style={[common.card, { marginTop: 20, alignItems: 'center', paddingVertical: 32 }]}>
               <View style={{
                 width: 56, height: 56, borderRadius: 18, borderCurve: 'continuous',
                 backgroundColor: `${colors.carbs}22`, alignItems: 'center', justifyContent: 'center', marginBottom: 14,
@@ -103,13 +105,13 @@ export function PhotoMealScreen({ navigation }) {
                 <Feather name="camera" size={26} color={colors.carbs} />
               </View>
               <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 15, color: colors.ink }}>Take a photo</Text>
-            </Pressable>
+            </SpringPressable>
           ) : (
             <View style={[common.card, { marginTop: 20 }]}>
               <Image source={{ uri: photo.uri }} style={{ width: '100%', height: 200, borderRadius: 14, borderCurve: 'continuous' }} />
-              <Pressable onPress={retake} style={{ marginTop: 10, alignSelf: 'flex-start' }}>
+              <SpringPressable onPress={retake} style={{ marginTop: 10, alignSelf: 'flex-start' }}>
                 <Text style={common.expandHint}>Retake photo</Text>
-              </Pressable>
+              </SpringPressable>
 
               {!failed && (
                 <View style={{ marginTop: 14 }}>
@@ -137,21 +139,21 @@ export function PhotoMealScreen({ navigation }) {
                   : "Couldn't get a clear enough read on that photo to estimate — try a closer, brighter shot."}
               </Text>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-                <Pressable onPress={retake} style={{
+                <SpringPressable onPress={retake} style={{
                   minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous',
-                  paddingHorizontal: 16, backgroundColor: colors.surfaceRaised,
+                  paddingHorizontal: 16, backgroundColor: colors.surfaceAlt,
                 }}>
                   <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.ink }}>Try another photo</Text>
-                </Pressable>
-                <Pressable
+                </SpringPressable>
+                <GradientPressable
                   onPress={() => navigation.replace('DescribeMeal')}
                   style={{
-                    minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous',
-                    paddingHorizontal: 16, backgroundColor: colors.primary,
+                    minHeight: 42, alignItems: 'center', justifyContent: 'center',
+                    paddingHorizontal: 16,
                   }}
                 >
-                  <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.onFill }}>Describe it instead</Text>
-                </Pressable>
+                  <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.onGradient }}>Describe it instead</Text>
+                </GradientPressable>
               </View>
             </View>
           )}

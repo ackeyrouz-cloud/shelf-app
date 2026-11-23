@@ -1,0 +1,80 @@
+import React, { useState } from 'react';
+import { View, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import { HARVEST_GRADIENT, HARVEST_GRADIENT_START, HARVEST_GRADIENT_END } from '../theme/gradients';
+
+const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
+
+// The one shared "this is a primary action" surface — every CTA pill
+// (Find Recipes, Log this meal, Add, Save, Assign to plan, ...) renders
+// through this so the gradient fill, the 0.96 press-spring, the haptic,
+// and the "brightens its glow while pressed" behavior stay identical
+// everywhere instead of each screen re-implementing its own button.
+// `style` supplies the shape (minHeight, paddingVertical/Horizontal,
+// flexDirection, justifyContent, width, ...) — never backgroundColor,
+// the gradient owns that.
+export function GradientPressable({
+  onPress, disabled = false, style, children, borderRadius = 999,
+  haptic = Haptics.ImpactFeedbackStyle.Light, scaleTo = 0.96,
+  accessibilityRole, accessibilityLabel, accessibilityState,
+}) {
+  const [pressed, setPressed] = useState(false);
+  const scale = useSharedValue(1);
+  const glow = useSharedValue(0.4);
+
+  const tap = Gesture.Tap()
+    .enabled(!disabled)
+    .onBegin(() => {
+      scale.set(withSpring(scaleTo, PRESS_SPRING));
+      glow.set(withSpring(0.68, PRESS_SPRING));
+      runOnJS(setPressed)(true);
+    })
+    .onFinalize(() => {
+      scale.set(withSpring(1, PRESS_SPRING));
+      glow.set(withSpring(0.4, PRESS_SPRING));
+      runOnJS(setPressed)(false);
+    })
+    .onEnd(() => {
+      if (haptic) runOnJS(Haptics.impactAsync)(haptic);
+      if (onPress) runOnJS(onPress)();
+    });
+
+  const outerStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.get() }],
+    shadowOpacity: disabled ? 0 : glow.get(),
+  }));
+
+  return (
+    <GestureDetector gesture={tap}>
+      <Animated.View
+        style={[styles.shadowWrap, outerStyle, disabled && { opacity: 0.5 }]}
+        accessibilityRole={accessibilityRole || 'button'}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ ...accessibilityState, disabled }}
+      >
+        <View style={[style, { borderRadius, overflow: 'hidden' }]}>
+          <LinearGradient
+            colors={HARVEST_GRADIENT}
+            start={HARVEST_GRADIENT_START}
+            end={HARVEST_GRADIENT_END}
+            style={StyleSheet.absoluteFillObject}
+          />
+          {typeof children === 'function' ? children({ pressed }) : children}
+        </View>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+const styles = StyleSheet.create({
+  shadowWrap: {
+    shadowColor: '#FF8A4C',
+    shadowOffset: { width: 0, height: 10 },
+    shadowRadius: 28,
+    shadowOpacity: 0.4,
+    elevation: 6,
+  },
+});

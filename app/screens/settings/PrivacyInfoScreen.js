@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react';
-import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
+import { SpringPressable } from '../../components/SpringPressable';
 
 function InfoSection({ styles, colors, icon, iconColor, title, children }) {
   return (
@@ -27,9 +28,9 @@ export function PrivacyInfoScreen({ navigation }) {
     <SafeAreaView style={common.safe}>
       <ScrollView contentContainerStyle={common.wrap}>
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+          <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
             <Feather name="chevron-left" size={24} color={colors.ink} />
-          </Pressable>
+          </SpringPressable>
           <Text style={[common.h1, { marginTop: 0, fontSize: 26 }]}>Privacy & Data</Text>
         </View>
 
@@ -60,7 +61,7 @@ export function PrivacyInfoScreen({ navigation }) {
 
 function makeStyles(colors) { return StyleSheet.create({
   card: {
-    backgroundColor: colors.surface, borderRadius: 18, borderCurve: 'continuous',
+    backgroundColor: colors.surfaceSoft, borderRadius: 18, borderCurve: 'continuous',
     padding: 16, borderWidth: 1, borderColor: colors.hairline,
   },
   icon: { width: 28, height: 28, borderRadius: 9, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },

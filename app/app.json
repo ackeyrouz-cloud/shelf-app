@@ -20,7 +20,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0B0F17"
+        "backgroundColor": "#0B241C"
       },
       "package": "com.yourname.shelf",
       "permissions": [
@@ -43,7 +43,7 @@
           "image": "./assets/splash.png",
           "imageWidth": 428,
           "resizeMode": "contain",
-          "backgroundColor": "#0B0F17"
+          "backgroundColor": "#0B241C"
         }
       ]
     ]

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Pressable,
+  SafeAreaView, ScrollView, View, Text, TextInput,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { SpringPressable } from '../../components/SpringPressable';
 import { estimateMeal, foodFromEstimate } from '../../lib/mealEstimate';
 
 // Fast, single-pass estimation — not a chat. At most one clarifying
@@ -57,9 +58,9 @@ export function DescribeMealScreen({ navigation }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
           <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-            <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
+            <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
               <Feather name="x" size={24} color={colors.ink} />
-            </Pressable>
+            </SpringPressable>
             <Text style={[common.h1, { marginTop: 0 }]}>Describe a meal</Text>
           </View>
 

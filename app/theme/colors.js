@@ -1,72 +1,95 @@
-// "Dashboard" — MyFitnessPal/Liftoff-inspired direction. A real multi-accent
-// palette (not one hue doing every job), rounded pill controls. Two complete,
-// independently-designed token sets — light is not a naive inversion of dark,
-// each accent is deepened/re-hued so it holds contrast on its own background.
-export const DARK_COLORS = {
-  bg: '#0B0F17',            // page background
-  surface: '#151B26',       // cards, recipe cards, tab bar
-  surfaceRaised: '#1E2A3F', // inputs, pantry tags, icon badges — one step lighter than surface
+// "Kitchen" — Shelf's own warm, food-first identity. One signature harvest
+// gradient carries every action/progress signal; ink is tinted deep herb
+// green instead of pure black so every other color feels related to it;
+// surfaces are soft cream, never flat grey. See theme/gradients.js for the
+// gradient stop arrays themselves.
+//
+// Two WCAG-AA fixes against the originally-briefed hex values, both kept
+// in sync with the approved mockup: inkMuted was darkened (#6E8179 ->
+// #55695F — the original failed 4.5:1 for normal-size text on both bg and
+// surfaceSoft) and destructive was darkened for the same reason
+// (#E5484D -> #C23B40 in light mode; dark mode gets its own lighter
+// #FF9494 since the same deepened value fails against dark surfaces).
+//
+// Hard rule carried from the contrast pass: protein/carbs/fat/fiber are
+// used only as dots, bar fills, and ring strokes — never as literal text
+// color or as a solid fill sitting behind text — because several of those
+// pairings fail AA either with ink or white on top. Small stat/status
+// pills instead pair a colored dot with ink/inkSecondary text on a tinted
+// surface. The one deliberate exception is the harvest gradient itself,
+// which keeps ink-colored text at every stop (worst case, the rose end,
+// is still 5.21:1) — confirmed, so gradient buttons never need to switch
+// to white text.
+export const LIGHT_COLORS = {
+  bg: '#FFFFFF',
+  surface: '#FFFFFF',          // alias for bg — used where a plain screen-level surface is wanted (e.g. navigation theme)
+  surfaceSoft: '#FBF7EF',      // cream — most cards
+  surfaceAlt: '#F5F1E8',       // one step deeper — inputs, tags, nested rows
+  hairline: '#ECE6DA',
 
-  ink: '#EEF1F6',           // primary text/foreground
-  inkMuted: '#8B95A8',      // secondary text
-  chipInactiveText: '#C7CEDB', // unselected chip/filter label — brighter than inkMuted since it's interactive
+  ink: '#0E2A22',              // deep herb green, never pure black
+  inkSecondary: '#3F5A50',
+  inkMuted: '#55695F',
 
-  primary: '#3B82F6',       // CTA, links, Shelf tab
-  success: '#34D399',       // "ready to cook", positive states, Recipes tab
-  premium: '#F5B93F',       // secondary/gold accent
+  // Flat single-hue accent — used wherever a literal color (not the
+  // gradient) is needed: icon tints, `${color}NN` opacity tints, borders.
+  // Picked from the harvest gradient's own mid-stop so it still reads as
+  // "the same brand color," just not rendered as a gradient.
+  primary: '#FF8A4C',
 
-  // Macro colors — fixed mapping, used identically everywhere a macro
-  // appears (recipe cards, recipe detail, Profile dashboard). Never swap
-  // these per-screen.
-  protein: '#FB923C',
-  carbs: '#2DD4BF',
-  fat: '#C084FC',           // also the Profile tab's color
-  fiber: '#A3E635',         // lime — distinct from success-green and premium-gold
+  // Text/icon color for anything sitting on the harvest gradient OR on a
+  // flat `primary`/`success` fill — ink passes AA on all of those.
+  onGradient: '#0E2A22',
+  onFill: '#0E2A22',
 
-  destructive: '#F87171',
+  success: '#3DBE7A',
+  protein: '#FF5E7E',
+  carbs: '#FFB020',
+  fat: '#8B6CF0',
+  fiber: '#3DBE7A',
 
-  // Water — sky blue, deliberately distinct from primary's blue (the
-  // calorie ring already uses primary) and from carbs' teal, so water
-  // reads as its own thing next to both on the Profile dashboard.
-  water: '#38BDF8',
+  destructive: '#C23B40',      // deepened from the #E5484D brief for AA — see note above
+  water: '#2E8BC9',            // not in the brief's palette; added to cover the existing `water` token, decorative use only (dot/icon/fill, never text)
+  premium: '#D4920A',          // not in the brief's palette; added to cover the existing `premium` token (streak flame), decorative use only
 
-  // Primary/success/premium/macro fills are all light-ish saturated tones,
-  // so text/icons painted on top of a solid fill need a dark foreground
-  // rather than `ink`, which is light in this theme.
-  onFill: '#0B0F17',
+  // Text for the one deliberate solid-destructive-fill button (Delete
+  // Account) — ink-on-destructive fails AA in light mode (2.91:1) even
+  // though it's the right call in dark mode (destructive is much lighter
+  // there), so this needs its own per-theme value rather than reusing onFill.
+  onDestructive: '#FFFFFF',
 
-  hairline: 'rgba(238,241,246,0.10)',
-  errorBg: 'rgba(248,113,113,0.14)',
-  errorText: '#FCA5A5',
+  errorBg: 'rgba(194,59,64,0.08)',
+  errorText: '#C23B40',
 };
 
-export const LIGHT_COLORS = {
-  bg: '#F7F8FC',            // soft cool off-white, not stark white
-  surface: '#FFFFFF',
-  surfaceRaised: '#EEF1FA',
+export const DARK_COLORS = {
+  bg: '#0B241C',
+  surface: '#0B241C',
+  surfaceSoft: '#123B2E',
+  surfaceAlt: '#1A4A3A',
+  hairline: 'rgba(255,255,255,0.10)',
 
-  ink: '#151B26',
-  inkMuted: '#6B7280',
-  chipInactiveText: '#3F4757', // unselected chip/filter label — darker than inkMuted since it's interactive
+  ink: '#FFFFFF',
+  inkSecondary: 'rgba(255,255,255,0.82)',
+  inkMuted: 'rgba(255,255,255,0.68)',
 
-  primary: '#2563EB',
-  success: '#059669',
-  premium: '#D97706',
+  primary: '#FF9D66',
 
-  protein: '#EA580C',
-  carbs: '#0D9488',
-  fat: '#9333EA',
-  fiber: '#65A30D',
+  onGradient: '#0E2A22',        // the gradient's own stops are unchanged in dark mode, so ink-on-gradient still passes the same way
+  onFill: '#0E2A22',
 
-  destructive: '#DC2626',
+  success: '#3DBE7A',
+  protein: '#FF5E7E',
+  carbs: '#FFB020',
+  fat: '#8B6CF0',
+  fiber: '#3DBE7A',
 
-  water: '#0284C7',
+  destructive: '#FF9494',       // dark mode needs its own lighter value — the light-mode #C23B40 fails AA against these dark surfaces
+  water: '#5FBBEE',
+  premium: '#FFCB66',
 
-  // Fills are now the darker, saturated element, so foreground text/icons
-  // painted on top need to be white rather than `ink`.
-  onFill: '#FFFFFF',
+  onDestructive: '#0E2A22',      // ink, not white — dark mode's destructive is light enough that ink passes here (7.22:1) while white would not
 
-  hairline: 'rgba(21,27,38,0.08)',
-  errorBg: 'rgba(220,38,38,0.08)',
-  errorText: '#B91C1C',
+  errorBg: 'rgba(255,148,148,0.12)',
+  errorText: '#FF9494',
 };
