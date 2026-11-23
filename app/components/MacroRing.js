@@ -5,6 +5,7 @@ import Animated, { useSharedValue, useAnimatedProps, useAnimatedStyle, withTimin
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
 import { HARVEST_GRADIENT } from '../theme/gradients';
+import { useCountUp } from '../hooks/useCountUp';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -42,6 +43,7 @@ export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'K
   const animatedProps = useAnimatedProps(() => ({
     strokeDashoffset: circumference * (1 - animatedFraction.value),
   }));
+  const displayValue = useCountUp(value);
 
   const glow = useSharedValue(0);
   useEffect(() => {
@@ -79,7 +81,7 @@ export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'K
         />
       </Svg>
       <View style={styles.center} pointerEvents="none">
-        <Text style={[styles.value, { fontSize: valueFontSize }]}>{Math.round(value)}</Text>
+        <Text style={[styles.value, { fontSize: valueFontSize }]}>{displayValue}</Text>
         {target > 0 ? (
           <Text style={[styles.label, { fontSize: labelFontSize }]}>/ {Math.round(target)} {unit}</Text>
         ) : (

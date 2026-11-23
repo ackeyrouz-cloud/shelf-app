@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
+import { useCountUp } from '../hooks/useCountUp';
 
 // Labeled proportional bar — grams + share of daily calories from this
 // macro. Bars (not another ring/donut) for macro breakdown specifically:
@@ -21,12 +22,13 @@ export function MacroBar({ label, grams, kcalPerGram, totalCalories, color }) {
 
   // Animate transform, not width — GPU-only, no per-frame layout pass.
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
+  const displayGrams = useCountUp(grams, { duration: 260 });
 
   return (
     <View style={styles.row}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{label}</Text>
-        <Text style={styles.grams}>{Math.round(grams)}g</Text>
+        <Text style={styles.grams}>{displayGrams}g</Text>
       </View>
       <View style={styles.track}>
         <Animated.View style={[styles.fill, fillStyle, { backgroundColor: color }]} />

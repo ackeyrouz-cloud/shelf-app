@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SafeAreaView, ScrollView, View, Text, TextInput, Alert, ActivityIndicator, StyleSheet, RefreshControl } from 'react-native';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
@@ -14,6 +14,7 @@ import { MealLogEntry } from '../../components/MealLogEntry';
 import { FilterBlock } from '../../components/FilterBlock';
 import { ChipRow } from '../../components/ChipRow';
 import { FloatingChip } from '../../components/FloatingChip';
+import { StreakFlame } from '../../components/StreakFlame';
 import { SpringPressable } from '../../components/SpringPressable';
 import { GradientPressable } from '../../components/GradientPressable';
 import { useAuth } from '../../context/AuthContext';
@@ -262,7 +263,7 @@ export function ProfileScreen({ navigation }) {
           <Text style={common.tagline}>What you've logged against your daily targets.</Text>
           {streak > 0 && (
             <View style={dateNavStyles.streakPill}>
-              <MaterialCommunityIcons name="fire" size={14} color={colors.premium} />
+              <StreakFlame size={14} color={colors.premium} />
               <Text style={dateNavStyles.streakPillText}>{streak}-day streak</Text>
             </View>
           )}

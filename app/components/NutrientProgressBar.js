@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
+import { useCountUp } from '../hooks/useCountUp';
 
 // Consumed-vs-target progress bar — distinct from MacroBar (which shows a
 // macro's share of total calories, a composition view used when setting
@@ -22,13 +23,14 @@ export function NutrientProgressBar({ label, consumed, target, unit = 'g', color
   }, [fraction]);
 
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
+  const displayConsumed = useCountUp(consumed, { duration: 300 });
 
   return (
     <View style={styles.row}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{label}</Text>
         <Text style={styles.value}>
-          {Math.round(consumed)}<Text style={styles.valueMuted}> / {Math.round(target)}{unit}</Text>
+          {displayConsumed}<Text style={styles.valueMuted}> / {Math.round(target)}{unit}</Text>
         </Text>
       </View>
       <View style={styles.track}>
