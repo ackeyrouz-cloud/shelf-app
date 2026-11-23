@@ -64,10 +64,14 @@ export function ShoppingListScreen({ navigation, route }) {
     setItems(data);
   };
 
-  const handleToggle = (item) => {
+  const handleToggle = async (item) => {
     Haptics.selectionAsync();
     setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, checked: !i.checked } : i)));
-    toggleShoppingListItem(item.id, !item.checked);
+    const { error: toggleError } = await toggleShoppingListItem(item.id, !item.checked);
+    if (toggleError) {
+      setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, checked: item.checked } : i)));
+      setError("Couldn't save that check — check your connection and try again.");
+    }
   };
 
   const uncheckedCount = items.filter((i) => !i.checked).length;

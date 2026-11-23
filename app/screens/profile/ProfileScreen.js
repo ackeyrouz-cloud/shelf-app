@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SafeAreaView, ScrollView, View, Text, TextInput, Alert, ActivityIndicator, StyleSheet, RefreshControl } from 'react-native';
+import {
+  SafeAreaView, ScrollView, View, Text, TextInput, Alert, ActivityIndicator, StyleSheet, RefreshControl,
+  Platform, KeyboardAvoidingView,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInUp } from 'react-native-reanimated';
@@ -238,9 +241,14 @@ export function ProfileScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             setWaterBusy(true);
-            await resetWaterForDate(selectedDate);
-            setWaterMl(0);
+            const { error } = await resetWaterForDate(selectedDate);
             setWaterBusy(false);
+            if (error) {
+              if (__DEV__) console.error('[water]', error);
+              Alert.alert("Couldn't reset that", 'Check your connection and try again.');
+              return;
+            }
+            setWaterMl(0);
           },
         },
       ],
@@ -295,12 +303,13 @@ export function ProfileScreen({ navigation }) {
 
   return (
     <SafeAreaView style={common.safe}>
-      <ScrollView
-        contentContainerStyle={common.wrap}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} colors={[colors.primary]} />
-        }
-      >
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={common.wrap}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+          }
+        >
         <View style={common.header}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={dateNavStyles.headerRow}>
@@ -486,6 +495,7 @@ export function ProfileScreen({ navigation }) {
                   onPress={() => navigation.navigate('LogMealMethod')}
                   borderRadius={12}
                   style={dateNavStyles.addBtn}
+                  hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel="Log a meal"
                 >
@@ -521,7 +531,8 @@ export function ProfileScreen({ navigation }) {
             </View>
           </View>
         </Animated.View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
