@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  useSharedValue, useAnimatedStyle, withTiming, withDelay, Easing, LinearTransition, FadeIn, FadeOut,
+  useSharedValue, useAnimatedStyle, withTiming, withSpring, withDelay, runOnJS, Easing, LinearTransition, FadeIn, FadeOut,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
@@ -15,11 +16,12 @@ import { LogMealButton } from './LogMealButton';
 import { GradientPressable } from './GradientPressable';
 import { SpringPressable } from './SpringPressable';
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 // Shared by every recipe card, not recreated per instance — a fresh builder
 // per card would still animate correctly, but wastes allocations across a
 // list of 5 cards for identical timing.
 const CARD_LAYOUT_TRANSITION = LinearTransition.duration(260).easing(Easing.out(Easing.cubic));
+const SWIPE_REVEAL = 96;
+const SWIPE_SPRING = { damping: 18, stiffness: 260, mass: 0.7 };
 
 // onAssign switches the card into meal-planning picker mode: the log button
 // is replaced with a single-tap "Assign to plan" action (no inline
@@ -88,142 +90,215 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
   }, [fraction]);
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
 
+  // Swipe-to-log: dragging the card left (without this being mistaken for
+  // the ScrollView's own vertical scroll — the Pan only activates once the
+  // drag has moved meaningfully more horizontally than vertically, and
+  // fails immediately otherwise, handing the touch straight to the scroll
+  // view) reveals a "Log" shortcut behind it. Tapping that shortcut jumps
+  // straight to the card's own existing expand-and-log flow (onAssign's
+  // assign flow in picker mode) — it's a second, faster gesture path to an
+  // action that already exists, never a new way to mutate data.
+  const swipeX = useSharedValue(0);
+  const swipeStartX = useSharedValue(0);
+  const pressVisual = useSharedValue(0);
+  const openRef = useSharedValue(open);
+  useEffect(() => { openRef.value = open; }, [open]);
+
+  const closeSwipe = () => { swipeX.value = withSpring(0, SWIPE_SPRING); };
+  const runSwipeAction = () => {
+    Haptics.selectionAsync();
+    if (!openRef.value) onToggle();
+  };
+
+  const pan = Gesture.Pan()
+    .activeOffsetX([-16, 16])
+    .failOffsetY([-14, 14])
+    .onStart(() => { swipeStartX.value = swipeX.value; })
+    .onUpdate((e) => {
+      swipeX.value = Math.min(0, Math.max(-SWIPE_REVEAL, swipeStartX.value + e.translationX));
+    })
+    .onEnd(() => {
+      if (swipeX.value < -SWIPE_REVEAL / 2) {
+        swipeX.value = withSpring(-SWIPE_REVEAL, SWIPE_SPRING);
+      } else {
+        swipeX.value = withSpring(0, SWIPE_SPRING);
+      }
+    });
+
+  const tap = Gesture.Tap()
+    .maxDistance(10)
+    .onBegin(() => { pressVisual.set(withTiming(1, { duration: 80 })); })
+    .onFinalize(() => { pressVisual.set(withTiming(0, { duration: 150 })); })
+    .onEnd(() => {
+      if (swipeX.get() < -4) {
+        swipeX.set(withSpring(0, SWIPE_SPRING));
+        return;
+      }
+      runOnJS(handleToggle)();
+    });
+
+  const composedGesture = Gesture.Exclusive(pan, tap);
+
+  const cardAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: swipeX.value }],
+    opacity: 1 - pressVisual.value * 0.06,
+  }));
+  const actionStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, -swipeX.value / (SWIPE_REVEAL * 0.6)),
+  }));
+
   return (
-    <AnimatedPressable
-      layout={CARD_LAYOUT_TRANSITION}
-      onPress={handleToggle}
-      style={({ pressed }) => [styles.recipe, { borderLeftColor: matchColor }, pressed && { opacity: 0.94 }]}
-    >
-      <View style={styles.recipeTop}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.recipeTitle}>{recipe.title}</Text>
-          <Text style={styles.recipeMeta}>{recipe.time} · {recipe.difficulty} · Serves {servings}</Text>
-        </View>
-        {ready ? <ReadyBadge colors={colors} /> : (
-          <View style={[sharedStyles.badgeWrap, { backgroundColor: `${colors.carbs}22` }]}>
-            <Text style={[sharedStyles.matchBadgeText, { color: colors.ink }]}>Needs {missing.length} item{missing.length > 1 ? 's' : ''}</Text>
-          </View>
-        )}
-      </View>
+    <View style={styles.swipeWrap}>
+      <Animated.View style={[styles.swipeAction, actionStyle]} pointerEvents="box-none">
+        <SpringPressable
+          onPress={() => { runSwipeAction(); closeSwipe(); }}
+          haptic={null}
+          style={styles.swipeActionBtn}
+          accessibilityLabel="Log this meal"
+        >
+          <LinearGradient colors={HARVEST_GRADIENT} start={HARVEST_GRADIENT_START} end={HARVEST_GRADIENT_END} style={StyleSheet.absoluteFillObject} />
+          <Feather name="zap" size={18} color={colors.onGradient} />
+          <Text style={[styles.swipeActionText, { color: colors.onGradient }]}>Log</Text>
+        </SpringPressable>
+      </Animated.View>
 
-      {totalRelevant > 0 && (
-        <View style={styles.usesBlock}>
-          <View style={styles.usesLabelRow}>
-            <Text style={styles.usesNumber}>
-              {usesFromShelf.length}<Text style={styles.usesNumberMuted}> / {totalRelevant} ingredients you have</Text>
-            </Text>
-          </View>
-          <View style={styles.usesTrack}>
-            <Animated.View style={[styles.usesFill, fillStyle, { backgroundColor: matchColor }]} />
-          </View>
-        </View>
-      )}
-
-      {!ready && (
-        <Text style={styles.missingLine}>Pick up: <Text style={{ fontFamily: FONTS.bodyBold, color: colors.ink }}>{missing.join(', ')}</Text></Text>
-      )}
-
-      {/* Collapsed compact macro view — hidden once expanded, where the
-          fuller ring+bars section below covers the same data. */}
-      {!open && recipe.calories != null && (
-        <View style={styles.macroChips}>
-          <View style={styles.macroChip}>
-            <Text style={styles.macroChipLabel}>KCAL</Text>
-            <Text style={styles.macroChipValue}>{Math.round(recipe.calories)}</Text>
-          </View>
-          {recipe.proteinG != null && (
-            <View style={styles.macroChip}>
-              <View style={[styles.macroDot, { backgroundColor: colors.protein }]} />
-              <Text style={styles.macroChipLabel}>PROTEIN</Text>
-              <Text style={styles.macroChipValue}>{Math.round(recipe.proteinG)}g</Text>
+      <GestureDetector gesture={composedGesture}>
+        <Animated.View
+          layout={CARD_LAYOUT_TRANSITION}
+          style={[styles.recipe, { borderLeftColor: matchColor }, cardAnimatedStyle]}
+        >
+          <View style={styles.recipeTop}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.recipeTitle}>{recipe.title}</Text>
+              <Text style={styles.recipeMeta}>{recipe.time} · {recipe.difficulty} · Serves {servings}</Text>
             </View>
-          )}
-          {recipe.carbsG != null && (
-            <View style={styles.macroChip}>
-              <View style={[styles.macroDot, { backgroundColor: colors.carbs }]} />
-              <Text style={styles.macroChipLabel}>CARBS</Text>
-              <Text style={styles.macroChipValue}>{Math.round(recipe.carbsG)}g</Text>
-            </View>
-          )}
-          {recipe.fatG != null && (
-            <View style={styles.macroChip}>
-              <View style={[styles.macroDot, { backgroundColor: colors.fat }]} />
-              <Text style={styles.macroChipLabel}>FAT</Text>
-              <Text style={styles.macroChipValue}>{Math.round(recipe.fatG)}g</Text>
-            </View>
-          )}
-          {recipe.fiberG != null && (
-            <View style={styles.macroChip}>
-              <View style={[styles.macroDot, { backgroundColor: colors.fiber }]} />
-              <Text style={styles.macroChipLabel}>FIBER</Text>
-              <Text style={styles.macroChipValue}>{Math.round(recipe.fiberG)}g</Text>
-            </View>
-          )}
-        </View>
-      )}
-
-      {!open && (onAssign
-        ? <AssignButton recipe={recipe} onAssign={onAssign} colors={colors} />
-        : <LogMealButton recipe={recipe} />)}
-
-      <View style={styles.expandRow}>
-        <Text style={common.expandHint}>{open ? 'Tap to collapse' : 'Tap for full recipe'}</Text>
-        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={14} color={colors.inkMuted} />
-      </View>
-
-      {open && (
-        <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={styles.recipeDetail}>
-          {recipe.calories != null && (
-            <View style={styles.fullMacros}>
-              <View style={{ alignItems: 'center', marginBottom: 16 }}>
-                <MacroRing value={recipe.calories} size={104} label="KCAL / SERVING" />
+            {ready ? <ReadyBadge colors={colors} /> : (
+              <View style={[sharedStyles.badgeWrap, { backgroundColor: `${colors.carbs}22` }]}>
+                <Text style={[sharedStyles.matchBadgeText, { color: colors.ink }]}>Needs {missing.length} item{missing.length > 1 ? 's' : ''}</Text>
               </View>
-              {recipe.proteinG != null && <MacroBar label="Protein" grams={recipe.proteinG} kcalPerGram={4} totalCalories={recipe.calories} color={colors.protein} />}
-              {recipe.carbsG != null && <MacroBar label="Carbs" grams={recipe.carbsG} kcalPerGram={4} totalCalories={recipe.calories} color={colors.carbs} />}
-              {recipe.fatG != null && <MacroBar label="Fat" grams={recipe.fatG} kcalPerGram={9} totalCalories={recipe.calories} color={colors.fat} />}
-              {/* Fiber has no separate calorie share to fill a composition
-                  bar with (it's already counted inside carbs) — a plain
-                  stat is the honest treatment here, not a bar stuck at 0%. */}
-              {recipe.fiberG != null && (
-                <View style={styles.fiberStat}>
-                  <View style={[styles.macroDot, { backgroundColor: colors.fiber, marginBottom: 0 }]} />
-                  <Text style={styles.fiberStatLabel}>FIBER</Text>
-                  <Text style={styles.fiberStatValue}>{Math.round(recipe.fiberG)}g</Text>
+            )}
+          </View>
+
+          {totalRelevant > 0 && (
+            <View style={styles.usesBlock}>
+              <View style={styles.usesLabelRow}>
+                <Text style={styles.usesNumber}>
+                  {usesFromShelf.length}<Text style={styles.usesNumberMuted}> / {totalRelevant} ingredients you have</Text>
+                </Text>
+              </View>
+              <View style={styles.usesTrack}>
+                <Animated.View style={[styles.usesFill, fillStyle, { backgroundColor: matchColor }]} />
+              </View>
+            </View>
+          )}
+
+          {!ready && (
+            <Text style={styles.missingLine}>Pick up: <Text style={{ fontFamily: FONTS.bodyBold, color: colors.ink }}>{missing.join(', ')}</Text></Text>
+          )}
+
+          {/* Collapsed compact macro view — hidden once expanded, where the
+              fuller ring+bars section below covers the same data. */}
+          {!open && recipe.calories != null && (
+            <View style={styles.macroChips}>
+              <View style={styles.macroChip}>
+                <Text style={styles.macroChipLabel}>KCAL</Text>
+                <Text style={styles.macroChipValue}>{Math.round(recipe.calories)}</Text>
+              </View>
+              {recipe.proteinG != null && (
+                <View style={styles.macroChip}>
+                  <View style={[styles.macroDot, { backgroundColor: colors.protein }]} />
+                  <Text style={styles.macroChipLabel}>PROTEIN</Text>
+                  <Text style={styles.macroChipValue}>{Math.round(recipe.proteinG)}g</Text>
                 </View>
               )}
-              {onAssign
-                ? <AssignButton recipe={recipe} onAssign={onAssign} colors={colors} />
-                : <LogMealButton recipe={recipe} />}
+              {recipe.carbsG != null && (
+                <View style={styles.macroChip}>
+                  <View style={[styles.macroDot, { backgroundColor: colors.carbs }]} />
+                  <Text style={styles.macroChipLabel}>CARBS</Text>
+                  <Text style={styles.macroChipValue}>{Math.round(recipe.carbsG)}g</Text>
+                </View>
+              )}
+              {recipe.fatG != null && (
+                <View style={styles.macroChip}>
+                  <View style={[styles.macroDot, { backgroundColor: colors.fat }]} />
+                  <Text style={styles.macroChipLabel}>FAT</Text>
+                  <Text style={styles.macroChipValue}>{Math.round(recipe.fatG)}g</Text>
+                </View>
+              )}
+              {recipe.fiberG != null && (
+                <View style={styles.macroChip}>
+                  <View style={[styles.macroDot, { backgroundColor: colors.fiber }]} />
+                  <Text style={styles.macroChipLabel}>FIBER</Text>
+                  <Text style={styles.macroChipValue}>{Math.round(recipe.fiberG)}g</Text>
+                </View>
+              )}
             </View>
           )}
 
-          <Text style={styles.detailHeading}>Ingredients</Text>
-          {(recipe.ingredients || []).map((ing, i) => (
-            <SpringPressable
-              key={i}
-              style={styles.ingredientRow}
-              onPress={() => toggleIngredient(i)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: !!checked[i] }}
-              accessibilityLabel={ing}
-            >
-              <View style={[styles.ingredientCheck, checked[i] && styles.ingredientCheckActive]}>
-                {!!checked[i] && <Feather name="check" size={11} color={colors.onFill} />}
-              </View>
-              <Text style={[styles.ingredientText, checked[i] && styles.ingredientTextChecked]}>{ing}</Text>
-            </SpringPressable>
-          ))}
+          {!open && (onAssign
+            ? <AssignButton recipe={recipe} onAssign={onAssign} colors={colors} />
+            : <LogMealButton recipe={recipe} />)}
 
-          <Text style={[styles.detailHeading, { marginTop: 18 }]}>Steps</Text>
-          {(recipe.steps || []).map((s, i) => (
-            <View key={i} style={styles.stepRow}>
-              <View style={styles.stepNumber}><Text style={styles.stepNumberText}>{i + 1}</Text></View>
-              <Text style={styles.stepText}>{s}</Text>
-            </View>
-          ))}
+          <View style={styles.expandRow}>
+            <Text style={common.expandHint}>{open ? 'Tap to collapse' : 'Tap for full recipe, or swipe to log'}</Text>
+            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={14} color={colors.inkMuted} />
+          </View>
+
+          {open && (
+            <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={styles.recipeDetail}>
+              {recipe.calories != null && (
+                <View style={styles.fullMacros}>
+                  <View style={{ alignItems: 'center', marginBottom: 16 }}>
+                    <MacroRing value={recipe.calories} size={104} label="KCAL / SERVING" />
+                  </View>
+                  {recipe.proteinG != null && <MacroBar label="Protein" grams={recipe.proteinG} kcalPerGram={4} totalCalories={recipe.calories} color={colors.protein} />}
+                  {recipe.carbsG != null && <MacroBar label="Carbs" grams={recipe.carbsG} kcalPerGram={4} totalCalories={recipe.calories} color={colors.carbs} />}
+                  {recipe.fatG != null && <MacroBar label="Fat" grams={recipe.fatG} kcalPerGram={9} totalCalories={recipe.calories} color={colors.fat} />}
+                  {/* Fiber has no separate calorie share to fill a composition
+                      bar with (it's already counted inside carbs) — a plain
+                      stat is the honest treatment here, not a bar stuck at 0%. */}
+                  {recipe.fiberG != null && (
+                    <View style={styles.fiberStat}>
+                      <View style={[styles.macroDot, { backgroundColor: colors.fiber, marginBottom: 0 }]} />
+                      <Text style={styles.fiberStatLabel}>FIBER</Text>
+                      <Text style={styles.fiberStatValue}>{Math.round(recipe.fiberG)}g</Text>
+                    </View>
+                  )}
+                  {onAssign
+                    ? <AssignButton recipe={recipe} onAssign={onAssign} colors={colors} />
+                    : <LogMealButton recipe={recipe} />}
+                </View>
+              )}
+
+              <Text style={styles.detailHeading}>Ingredients</Text>
+              {(recipe.ingredients || []).map((ing, i) => (
+                <SpringPressable
+                  key={i}
+                  style={styles.ingredientRow}
+                  onPress={() => toggleIngredient(i)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: !!checked[i] }}
+                  accessibilityLabel={ing}
+                >
+                  <View style={[styles.ingredientCheck, checked[i] && styles.ingredientCheckActive]}>
+                    {!!checked[i] && <Feather name="check" size={11} color={colors.onFill} />}
+                  </View>
+                  <Text style={[styles.ingredientText, checked[i] && styles.ingredientTextChecked]}>{ing}</Text>
+                </SpringPressable>
+              ))}
+
+              <Text style={[styles.detailHeading, { marginTop: 18 }]}>Steps</Text>
+              {(recipe.steps || []).map((s, i) => (
+                <View key={i} style={styles.stepRow}>
+                  <View style={styles.stepNumber}><Text style={styles.stepNumberText}>{i + 1}</Text></View>
+                  <Text style={styles.stepText}>{s}</Text>
+                </View>
+              ))}
+            </Animated.View>
+          )}
         </Animated.View>
-      )}
-    </AnimatedPressable>
+      </GestureDetector>
+    </View>
   );
 }
 
@@ -244,10 +319,21 @@ const sharedStyles = StyleSheet.create({
 });
 
 function makeStyles(colors) { return StyleSheet.create({
+  swipeWrap: { marginBottom: 16 },
+  swipeAction: {
+    position: 'absolute', top: 0, bottom: 0, right: 0, width: 96,
+    alignItems: 'center', justifyContent: 'center', paddingRight: 4,
+  },
+  swipeActionBtn: {
+    width: 72, height: 72, borderRadius: 20, borderCurve: 'continuous',
+    alignItems: 'center', justifyContent: 'center', gap: 2, overflow: 'hidden',
+  },
+  swipeActionText: { fontFamily: FONTS.bodyBold, fontSize: 11 },
+
   recipe: {
     backgroundColor: colors.bg, borderLeftWidth: 4, borderRadius: 18, borderCurve: 'continuous',
     borderWidth: 1, borderColor: colors.hairline,
-    padding: 16, marginBottom: 14, boxShadow: '0 10px 24px -10px rgba(61,42,20,0.14)',
+    padding: 16, boxShadow: '0 10px 24px -10px rgba(61,42,20,0.14)',
   },
   recipeTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   recipeTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 17, color: colors.ink, letterSpacing: -0.2 },
