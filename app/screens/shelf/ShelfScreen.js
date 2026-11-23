@@ -11,6 +11,7 @@ import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { usePantry } from '../../context/PantryContext';
 import { GradientPressable } from '../../components/GradientPressable';
 import { SpringPressable } from '../../components/SpringPressable';
+import { PantryTag } from '../../components/PantryTag';
 
 export function ShelfScreen() {
   const { pantry, pantryLoading, pantryBusy, pantryError, photoLoading, photoError, addFromText, removeItem, clearAll, pickPhoto, reloadPantry } = usePantry();
@@ -19,11 +20,13 @@ export function ShelfScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [inputText, setInputText] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const handleRefresh = async () => {
     setRefreshing(true);
     await reloadPantry();
     setRefreshing(false);
+    setRefreshKey((k) => k + 1);
   };
 
   const submitText = () => {
@@ -37,8 +40,9 @@ export function ShelfScreen() {
     pickPhoto();
   };
 
+  // No haptic fired here — PantryTag's own gesture (swipe-flick or the ×)
+  // already fires one on removal, whichever path got used.
   const handleRemove = (id) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     removeItem(id);
   };
 
@@ -85,7 +89,7 @@ export function ShelfScreen() {
             <Text style={common.tagline}>Tell it what's in your fridge and pantry. It finds recipes that need the least extra shopping.</Text>
           </View>
 
-          <Animated.View entering={FadeInUp.duration(320)}>
+          <Animated.View key={refreshKey} entering={FadeInUp.duration(320)}>
             <View style={common.card}>
               {pantry.length > 0 && !pantryLoading && (
                 <SpringPressable onPress={handleClearAll} haptic={null} disabled={pantryBusy} style={styles.clearAllRow}>
@@ -127,23 +131,17 @@ export function ShelfScreen() {
                 <>
                   <View style={styles.tags}>
                     {pantry.map((item) => (
-                      <View key={item.id} style={styles.tag}>
-                        <View style={styles.tagDot} />
-                        <Text style={styles.tagText}>{item.name}</Text>
-                        <SpringPressable
-                          onPress={() => handleRemove(item.id)}
-                          haptic={null}
-                          disabled={pantryBusy}
-                          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                          style={styles.tagRemoveHit}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Remove ${item.name}`}
-                        >
-                          <Feather name="x" size={13} color={colors.inkMuted} />
-                        </SpringPressable>
-                      </View>
+                      <PantryTag
+                        key={item.id}
+                        name={item.name}
+                        disabled={pantryBusy}
+                        onRemove={() => handleRemove(item.id)}
+                      />
                     ))}
                   </View>
+                  {pantry.length > 0 && (
+                    <Text style={styles.swipeHint}>Flick an item away to remove it, or tap its ×.</Text>
+                  )}
                   {pantry.length === 0 && <Text style={styles.emptyNote}>Nothing added yet — start typing above.</Text>}
                 </>
               )}
@@ -183,12 +181,6 @@ function makeStyles(colors) { return StyleSheet.create({
   addBtnText: { fontFamily: FONTS.bodyBold, fontSize: 15 },
 
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
-  tag: {
-    flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colors.surfaceAlt,
-    borderRadius: 999, paddingVertical: 8, paddingHorizontal: 13,
-  },
-  tagDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
-  tagText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.ink },
-  tagRemoveHit: { minWidth: 20, minHeight: 20, alignItems: 'center', justifyContent: 'center' },
+  swipeHint: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 10, textAlign: 'center' },
   emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 16 },
 }); }

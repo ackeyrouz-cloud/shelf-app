@@ -1,0 +1,88 @@
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS, interpolate, Extrapolation,
+} from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import { FONTS } from '../theme/fonts';
+import { useTheme } from '../context/ThemeContext';
+
+const DELETE_THRESHOLD = 56;
+const SPRING = { damping: 16, stiffness: 300, mass: 0.6 };
+
+// A pantry item you can flick away in either direction, like pulling a
+// token off a string, instead of only ever hunting for the small × —
+// that stays as the accessible fallback for anyone who doesn't drag.
+// Crossing the threshold mid-drag gives one light haptic (not repeated),
+// then the chip flies the rest of the way off and fades before the
+// actual removal fires, so the list never cuts the item away mid-motion.
+export function PantryTag({ name, onRemove, disabled }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const translateX = useSharedValue(0);
+  const gone = useSharedValue(0);
+  const crossedRef = useSharedValue(false);
+
+  const triggerRemove = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    onRemove();
+  };
+
+  const pan = Gesture.Pan()
+    .enabled(!disabled)
+    .onUpdate((e) => {
+      translateX.value = e.translationX;
+      const past = Math.abs(e.translationX) > DELETE_THRESHOLD;
+      if (past && !crossedRef.value) {
+        crossedRef.value = true;
+        runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Light);
+      } else if (!past && crossedRef.value) {
+        crossedRef.value = false;
+      }
+    })
+    .onEnd((e) => {
+      if (Math.abs(e.translationX) > DELETE_THRESHOLD) {
+        const direction = e.translationX > 0 ? 1 : -1;
+        translateX.value = withTiming(direction * 260, { duration: 180 });
+        gone.value = withTiming(1, { duration: 180 }, (finished) => {
+          if (finished) runOnJS(triggerRemove)();
+        });
+      } else {
+        translateX.value = withSpring(0, SPRING);
+        crossedRef.value = false;
+      }
+    });
+
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }, { scale: interpolate(gone.value, [0, 1], [1, 0.8], Extrapolation.CLAMP) }],
+    opacity: interpolate(gone.value, [0, 1], [1, 0]),
+  }));
+
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View style={[styles.tag, style]}>
+        <View style={styles.tagDot} />
+        <Text style={styles.tagText}>{name}</Text>
+        <Feather
+          name="x"
+          size={13}
+          color={colors.inkMuted}
+          onPress={!disabled ? triggerRemove : undefined}
+          suppressHighlighting
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        />
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+function makeStyles(colors) { return StyleSheet.create({
+  tag: {
+    flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colors.surfaceAlt,
+    borderRadius: 999, paddingVertical: 8, paddingHorizontal: 13,
+  },
+  tagDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
+  tagText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.ink },
+}); }

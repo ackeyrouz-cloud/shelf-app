@@ -141,6 +141,9 @@ export function ProfileScreen({ navigation }) {
     setRefreshing(true);
     await Promise.all([fetchLogs(), fetchWater(), fetchStreak(), fetchTrainingType()]);
     setRefreshing(false);
+    // The reward for pulling: replay the staggered card entrance and the
+    // ring/bar count-up, not just a silent data swap underneath.
+    setFocusKey((k) => k + 1);
   };
 
   // Tapping the already-active chip clears it back to "not set" rather than
