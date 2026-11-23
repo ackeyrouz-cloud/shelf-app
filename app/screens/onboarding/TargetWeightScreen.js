@@ -6,20 +6,19 @@ import { useOnboarding } from '../../context/OnboardingContext';
 import { kgToLb, lbToKg } from '../../lib/measurements';
 
 export function TargetWeightScreen({ navigation }) {
-  const { targetWeight, setTargetWeight, unitSystem } = useOnboarding();
+  const { targetWeight, setTargetWeight, unitSystem, totalSteps } = useOnboarding();
   const { colors } = useTheme();
   const isImperial = unitSystem === 'imperial';
 
   return (
     <QuestionScreenLayout
-      step={6}
-      totalSteps={8}
+      step={8}
+      totalSteps={totalSteps}
       title="What's your target weight?"
-      subtitle="Set it equal to your current weight if you're aiming to maintain."
       icon="target"
       iconColor={colors.premium}
       onBack={() => navigation.goBack()}
-      onContinue={() => navigation.navigate('Timeframe')}
+      onContinue={() => navigation.navigate('Pace')}
     >
       <NumberWheelPicker
         value={isImperial ? kgToLb(targetWeight) : targetWeight}

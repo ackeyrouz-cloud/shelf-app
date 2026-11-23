@@ -6,14 +6,14 @@ import { useOnboarding } from '../../context/OnboardingContext';
 import { kgToLb, lbToKg } from '../../lib/measurements';
 
 export function WeightScreen({ navigation }) {
-  const { weight, setWeight, unitSystem } = useOnboarding();
+  const { weight, setWeight, unitSystem, totalSteps } = useOnboarding();
   const { colors } = useTheme();
   const isImperial = unitSystem === 'imperial';
 
   return (
     <QuestionScreenLayout
-      step={4}
-      totalSteps={8}
+      step={5}
+      totalSteps={totalSteps}
       title="What's your current weight?"
       icon="scale-bathroom"
       iconFamily="MaterialCommunityIcons"

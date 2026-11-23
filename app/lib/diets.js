@@ -11,6 +11,7 @@ export const DIETS = [
   { v: 'paleo', label: 'Paleo' },
   { v: 'high-protein', label: 'High-protein' },
   { v: 'halal', label: 'Halal' },
+  { v: 'kosher', label: 'Kosher' },
 ];
 // Diets that are logically incompatible — e.g. pescatarian (eats fish) directly
 // contradicts vegan/vegetarian (no fish). Not an exhaustive nutrition-logic matrix —

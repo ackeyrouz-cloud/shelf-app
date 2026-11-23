@@ -13,6 +13,7 @@ import { RecipeCard } from '../../components/RecipeCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { SpringPressable } from '../../components/SpringPressable';
 import { usePantry } from '../../context/PantryContext';
+import { useProfile } from '../../context/ProfileContext';
 import { getAuthHeaders } from '../../lib/supabase';
 import { DIETS, DIET_CONFLICTS, TIMES, SERVINGS, dietLabel } from '../../lib/diets';
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, TIMEOUT_MESSAGE, OVERLOADED_MESSAGE } from '../../lib/config';
@@ -24,10 +25,22 @@ import { getTrainingContextForDate } from '../../lib/trainingDay';
 // reused directly inside AssignMealScreen's "Generate recipes" path.
 export function RecipesScreen({ navigation, onAssign }) {
   const { pantry } = usePantry();
+  const { profile } = useProfile();
   const { colors } = useTheme();
   const common = useCommonStyles();
 
   const [diets, setDiets] = useState(['none']);
+  // Seeds the diet filter from the user's onboarding preferences exactly
+  // once, the first time the profile is actually available — never
+  // overwrites a filter the user has since changed by hand.
+  const dietsSeededRef = useRef(false);
+  useEffect(() => {
+    if (dietsSeededRef.current || !profile) return;
+    dietsSeededRef.current = true;
+    if (Array.isArray(profile.diet_tags) && profile.diet_tags.length > 0) {
+      setDiets(profile.diet_tags);
+    }
+  }, [profile]);
   const [time, setTime] = useState('any');
   const [servings, setServings] = useState('2');
   const [mood, setMood] = useState('');
@@ -103,6 +116,7 @@ export function RecipesScreen({ navigation, onAssign }) {
         headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({
           pantry: pantry.map(p => p.name), diets, time, mood, servings,
+          allergies: Array.isArray(profile?.allergies) ? profile.allergies : [],
           trainingType: trainingContext.type?.slug || null,
           trainingLabel: trainingContext.type && !trainingContext.type.slug ? trainingContext.type.name : null,
           intensity: trainingContext.type ? trainingContext.intensity : null,
@@ -118,7 +132,9 @@ export function RecipesScreen({ navigation, onAssign }) {
         setRecipes(data.recipes);
         setRecipeServings(servings);
         if (data.recipes.length === 0) {
-          if (data.dietMismatch) {
+          if (data.allergyMismatch) {
+            setError("Everything generated conflicted with an allergy you've listed. Try adding a few more pantry ingredients and search again.");
+          } else if (data.dietMismatch) {
             const activeDietLabels = diets.filter(d => d !== 'none').map(dietLabel).join(', ');
             setError(`Your pantry doesn't have much that fits ${activeDietLabels}. Try adding more compatible ingredients or loosening your diet filter.`);
           } else if (data.generationFailed) {

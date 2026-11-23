@@ -20,18 +20,18 @@ function activityOptions(colors) {
 }
 
 export function ActivityScreen({ navigation }) {
-  const { activityLevel, setActivityLevel } = useOnboarding();
+  const { activityLevel, setActivityLevel, totalSteps } = useOnboarding();
   const { colors } = useTheme();
   const ACTIVITY_OPTIONS = activityOptions(colors);
 
   return (
     <QuestionScreenLayout
-      step={5}
-      totalSteps={8}
+      step={6}
+      totalSteps={totalSteps}
       title="How active are you day-to-day?"
       subtitle="Outside of dedicated workouts — desk job vs. on-your-feet, that kind of thing."
       onBack={() => navigation.goBack()}
-      onContinue={() => navigation.navigate('TargetWeight')}
+      onContinue={() => navigation.navigate('Diet')}
       continueDisabled={!activityLevel}
     >
       <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: '100%' }}>

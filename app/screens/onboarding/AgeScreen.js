@@ -5,13 +5,13 @@ import { useTheme } from '../../context/ThemeContext';
 import { useOnboarding } from '../../context/OnboardingContext';
 
 export function AgeScreen({ navigation }) {
-  const { age, setAge } = useOnboarding();
+  const { age, setAge, totalSteps } = useOnboarding();
   const { colors } = useTheme();
 
   return (
     <QuestionScreenLayout
-      step={2}
-      totalSteps={8}
+      step={3}
+      totalSteps={totalSteps}
       title="How old are you?"
       icon="calendar"
       iconColor={colors.carbs}

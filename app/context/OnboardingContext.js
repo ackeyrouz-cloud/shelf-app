@@ -39,6 +39,22 @@ export function OnboardingProvider({ children }) {
   const [targetWeight, setTargetWeight] = useState(() => profile?.target_weight ?? 70);
   const [targetTimeframeWeeks, setTargetTimeframeWeeks] = useState(() => profile?.target_timeframe_weeks ?? 12);
 
+  // "Lose fat" / "Maintain" / "Build muscle" / "Eat healthier" — asked up
+  // front so the rest of the flow (whether TargetWeight/Pace even need to
+  // be shown) can branch off it, and so goal-specific copy ("why protein
+  // is higher while losing") has something to key off. 'healthier' is
+  // framed as maintenance with lower-pressure copy, not a different
+  // calculation — this is a tracking app; the framing is what changes.
+  const [goal, setGoal] = useState(() => profile?.goal ?? '');
+  const needsPace = goal === 'lose' || goal === 'gain';
+  const [pace, setPace] = useState('steady');
+  const [dietTags, setDietTags] = useState(() => profile?.diet_tags ?? []);
+  const [allergies, setAllergies] = useState(() => profile?.allergies ?? []);
+  // Full path: Goal, Sex, Age, Height, Weight, Activity, Diet,
+  // TargetWeight, Pace, TrainingSetup, Review = 11. Maintain/healthier
+  // skips TargetWeight + Pace (target auto-set to current weight) = 9.
+  const totalSteps = needsPace ? 11 : 9;
+
   // Editable target overrides — undefined until the review screen seeds them
   // from the calculated baseline, matching the original "adjust before saving" behavior.
   const [caloriesInput, setCaloriesInput] = useState('');
@@ -63,6 +79,37 @@ export function OnboardingProvider({ children }) {
     }
     return calculateTargets({ weight, height, age, sex, activityLevel, targetWeight, targetTimeframeWeeks });
   }, [sex, age, height, weight, activityLevel, targetWeight, targetTimeframeWeeks]);
+
+  // Weekly rate each pace tier implies — loss scales with bodyweight
+  // (a flat kg/week rate doesn't make sense across very different
+  // starting weights), gain uses a flat kg/week since lean-gain rates
+  // don't scale with bodyweight the same way. Both stay inside
+  // calculateTargets' own safety caps (1% bodyweight/week loss, 250-500
+  // kcal surplus for gain) regardless of what this implies — this just
+  // picks WHERE within the safe range the user lands.
+  const PACE_LOSS_PCT_PER_WEEK = { gentle: 0.0025, steady: 0.005, aggressive: 0.0075 };
+  const PACE_GAIN_KG_PER_WEEK = { gentle: 0.1, steady: 0.2, aggressive: 0.35 };
+
+  const weeklyRateForPace = (paceKey, atWeight = weight, atTargetWeight = targetWeight) => (
+    atTargetWeight < atWeight ? atWeight * PACE_LOSS_PCT_PER_WEEK[paceKey] : PACE_GAIN_KG_PER_WEEK[paceKey]
+  );
+
+  const applyPace = (paceKey) => {
+    setPace(paceKey);
+    const diffKg = Math.abs(targetWeight - weight);
+    if (!(diffKg > 0)) return;
+    const weeks = Math.max(1, Math.round(diffKg / weeklyRateForPace(paceKey)));
+    setTargetTimeframeWeeks(weeks);
+  };
+
+  // Maintain/healthier never ask for a target weight or pace — target
+  // defaults to current weight (weeklyGoalRateKg resolves to 0, so
+  // calculateTargets' goal-adjustment math is a no-op) with a filler
+  // timeframe that's never actually used in that case.
+  const applyMaintainTarget = () => {
+    setTargetWeight(weight);
+    setTargetTimeframeWeeks(12);
+  };
 
   const seedInputsFromCalculated = () => {
     if (!calculated) return;
@@ -103,6 +150,9 @@ export function OnboardingProvider({ children }) {
         age,
         sex,
         activity_level: activityLevel,
+        goal: goal || null,
+        diet_tags: dietTags,
+        allergies,
         target_weight: targetWeight,
         target_timeframe_weeks: targetTimeframeWeeks,
         weekly_goal_rate: calculated.weeklyGoalRateKg,
@@ -133,6 +183,9 @@ export function OnboardingProvider({ children }) {
     height, setHeight,
     weight, setWeight,
     activityLevel, setActivityLevel,
+    goal, setGoal, needsPace, totalSteps,
+    pace, applyPace, applyMaintainTarget, weeklyRateForPace,
+    dietTags, setDietTags, allergies, setAllergies,
     targetWeight, setTargetWeight,
     targetTimeframeWeeks, setTargetTimeframeWeeks,
     calculated,

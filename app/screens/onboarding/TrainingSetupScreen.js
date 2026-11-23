@@ -1,0 +1,97 @@
+import React, { useEffect, useState } from 'react';
+import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { FONTS } from '../../theme/fonts';
+import { QuestionScreenLayout } from '../../components/QuestionScreenLayout';
+import { SpringPressable } from '../../components/SpringPressable';
+import { useTheme, useCommonStyles } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import { useOnboarding } from '../../context/OnboardingContext';
+import { getTrainingTypes } from '../../lib/trainingTypes';
+import { QUICK_SETUP_PRESETS, buildPresetPlan } from '../../lib/trainingPresets';
+import { trainingWeekStart, trainingWeekDates, setTrainingDayForDate, clearTrainingDayForDate } from '../../lib/trainingDay';
+
+// "How do you train?" as an onboarding step — same presets Quick setup
+// uses on the Training screen, so picking one here and picking one later
+// do exactly the same thing. Entirely skippable: training is the one
+// piece of this app nobody is required to use.
+export function TrainingSetupScreen({ navigation }) {
+  const { userId } = useAuth();
+  const { colors } = useTheme();
+  const common = useCommonStyles();
+  const { totalSteps, needsPace } = useOnboarding();
+  const [types, setTypes] = useState([]);
+  const [applyingKey, setApplyingKey] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => { getTrainingTypes().then(({ data }) => setTypes(data)); }, []);
+
+  const applyPreset = async (presetKey) => {
+    if (presetKey === 'none') { navigation.navigate('Review'); return; }
+    setApplyingKey(presetKey);
+    setError('');
+    const { plan } = await buildPresetPlan(presetKey, types);
+    const weekStart = trainingWeekStart(new Date());
+    const weekDates = trainingWeekDates(weekStart);
+    const writes = plan.map((entry, i) => (entry
+      ? setTrainingDayForDate(userId, entry, weekDates[i])
+      : clearTrainingDayForDate(weekDates[i])));
+    const results = await Promise.all(writes);
+    setApplyingKey(null);
+    if (results.some((r) => r.error)) {
+      setError("Couldn't save that — check your connection and try again, or skip for now.");
+      return;
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    navigation.navigate('Review');
+  };
+
+  return (
+    <QuestionScreenLayout
+      step={needsPace ? 10 : 8}
+      totalSteps={totalSteps}
+      title="How do you train?"
+      subtitle="One tap fills in a sensible week — change any day later from Profile or Training."
+      icon="activity"
+      onContinue={() => navigation.navigate('Review')}
+      continueLabel="Skip for now"
+      error={error}
+    >
+      <View style={{ gap: 10 }}>
+        {QUICK_SETUP_PRESETS.filter((p) => p.key !== 'none').map((preset) => (
+          <SpringPressable
+            key={preset.key}
+            onPress={() => applyPreset(preset.key)}
+            haptic={null}
+            disabled={applyingKey != null}
+            style={styles.card(colors)}
+          >
+            {applyingKey === preset.key ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Text style={{ fontSize: 22 }}>{preset.emoji}</Text>
+            )}
+            <Text style={[common.ghostButtonText, { fontSize: 15 }]}>{preset.label}</Text>
+          </SpringPressable>
+        ))}
+        <SpringPressable
+          onPress={() => navigation.navigate('TrainingAIBuilder')}
+          haptic={null}
+          disabled={applyingKey != null}
+          style={[styles.card(colors), { borderStyle: 'dashed' }]}
+        >
+          <Text style={{ fontSize: 22 }}>✨</Text>
+          <Text style={[common.ghostButtonText, { fontSize: 15 }]}>Build with AI</Text>
+        </SpringPressable>
+      </View>
+    </QuestionScreenLayout>
+  );
+}
+
+const styles = {
+  card: (colors) => ({
+    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56,
+    backgroundColor: colors.surfaceSoft, borderRadius: 16, borderCurve: 'continuous',
+    borderWidth: 1, borderColor: colors.hairline, paddingHorizontal: 16,
+  }),
+};

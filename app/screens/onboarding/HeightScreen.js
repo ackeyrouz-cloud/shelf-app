@@ -9,14 +9,14 @@ import { cmToIn, inToCm } from '../../lib/measurements';
 // separate feet+inches picker — less polished, but a fundamentally
 // different widget wasn't worth building for a Settings-level toggle.
 export function HeightScreen({ navigation }) {
-  const { height, setHeight, unitSystem } = useOnboarding();
+  const { height, setHeight, unitSystem, totalSteps } = useOnboarding();
   const { colors } = useTheme();
   const isImperial = unitSystem === 'imperial';
 
   return (
     <QuestionScreenLayout
-      step={3}
-      totalSteps={8}
+      step={4}
+      totalSteps={totalSteps}
       title="How tall are you?"
       icon="human-male-height"
       iconFamily="MaterialCommunityIcons"

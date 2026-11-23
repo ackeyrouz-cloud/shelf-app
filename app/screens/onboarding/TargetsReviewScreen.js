@@ -59,7 +59,7 @@ export function TargetsReviewScreen({ navigation }) {
     fatInput, setFatInput,
     fiberInput, setFiberInput,
     waterInput, setWaterInput, waterUnitLabel,
-    saving, saveError, save,
+    saving, saveError, save, totalSteps,
   } = useOnboarding();
   const { colors } = useTheme();
   const common = useCommonStyles();
@@ -93,8 +93,8 @@ export function TargetsReviewScreen({ navigation }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <QuestionHeader
-            step={8}
-            totalSteps={8}
+            step={totalSteps}
+            totalSteps={totalSteps}
             onBack={() => navigation.goBack()}
             title="Your daily targets"
             subtitle={`Based on an estimated maintenance of ${calculated ? calculated.tdee : '—'} kcal/day. Adjust any number below before saving.`}
@@ -124,18 +124,27 @@ export function TargetsReviewScreen({ navigation }) {
                 <FilterBlock title="Daily calories">
                   <TextInput style={common.input} keyboardType="number-pad" value={caloriesInput} onChangeText={setCaloriesInput} accessibilityLabel="Daily calories" />
                 </FilterBlock>
+                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 6, marginLeft: 2 }}>Your maintenance level, adjusted for your goal and pace.</Text>
+
                 <FilterBlock title="Protein (g)" style={{ marginTop: 16 }}>
                   <TextInput style={common.input} keyboardType="number-pad" value={proteinInput} onChangeText={setProteinInput} accessibilityLabel="Protein in grams" />
                 </FilterBlock>
+                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 6, marginLeft: 2 }}>Keeps muscle while your weight changes — scaled to your goal.</Text>
+
                 <FilterBlock title="Carbs (g)" style={{ marginTop: 16 }}>
                   <TextInput style={common.input} keyboardType="number-pad" value={carbsInput} onChangeText={setCarbsInput} accessibilityLabel="Carbs in grams" />
                 </FilterBlock>
+                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 6, marginLeft: 2 }}>Fills what's left after protein and fat — goes up on training days.</Text>
+
                 <FilterBlock title="Fat (g)" style={{ marginTop: 16 }}>
                   <TextInput style={common.input} keyboardType="number-pad" value={fatInput} onChangeText={setFatInput} accessibilityLabel="Fat in grams" />
                 </FilterBlock>
+                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 6, marginLeft: 2 }}>At least 25% of calories — needed for hormone health.</Text>
+
                 <FilterBlock title="Fiber (g)" style={{ marginTop: 16 }}>
                   <TextInput style={common.input} keyboardType="number-pad" value={fiberInput} onChangeText={setFiberInput} accessibilityLabel="Fiber in grams" />
                 </FilterBlock>
+                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 6, marginLeft: 2 }}>14g per 1,000 calories, the standard dietary guideline.</Text>
                 {isEditingExisting && (
                   <FilterBlock title={`Daily water goal (${waterUnitLabel})`} style={{ marginTop: 16 }}>
                     <TextInput style={common.input} keyboardType="number-pad" value={waterInput} onChangeText={setWaterInput} accessibilityLabel={`Daily water goal in ${waterUnitLabel}`} />
