@@ -227,6 +227,22 @@ export function SettingsScreen({ navigation }) {
             />
           </View>
         </View>
+
+        {__DEV__ && (
+          <View style={{ marginTop: 24 }}>
+            <Text style={common.filterTitle}>Dev</Text>
+            <View style={[common.card, { paddingVertical: 4 }]}>
+              <SettingsRow
+                colors={colors}
+                styles={styles}
+                icon="activity"
+                label="Gradient render test"
+                sublabel="Temporary — confirms LinearGradient actually paints on this device"
+                onPress={() => navigation.navigate('GradientTest')}
+              />
+            </View>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

@@ -4,6 +4,7 @@ import { MainTabs } from './MainTabs';
 import { OnboardingNavigator } from './OnboardingNavigator';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import { TrainingScreen } from '../screens/training/TrainingScreen';
+import { TrainingAIBuilderScreen } from '../screens/training/TrainingAIBuilderScreen';
 import { ChangePasswordScreen } from '../screens/settings/ChangePasswordScreen';
 import { DeleteAccountScreen } from '../screens/settings/DeleteAccountScreen';
 import { PrivacyInfoScreen } from '../screens/settings/PrivacyInfoScreen';
@@ -17,6 +18,7 @@ import { PhotoMealScreen } from '../screens/logging/PhotoMealScreen';
 import { WeekPlanScreen } from '../screens/planning/WeekPlanScreen';
 import { AssignMealScreen } from '../screens/planning/AssignMealScreen';
 import { ShoppingListScreen } from '../screens/planning/ShoppingListScreen';
+import { GradientTestScreen } from '../screens/GradientTestScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -29,6 +31,7 @@ export function MainStackNavigator() {
       <Stack.Screen name="Tabs" component={MainTabs} />
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="Training" component={TrainingScreen} />
+      <Stack.Screen name="TrainingAIBuilder" component={TrainingAIBuilderScreen} />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
       <Stack.Screen name="PrivacyInfo" component={PrivacyInfoScreen} />
@@ -60,6 +63,8 @@ export function MainStackNavigator() {
         options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
       />
       <Stack.Screen name="ShoppingList" component={ShoppingListScreen} />
+      {/* TEMPORARY — gradient rendering diagnostic, see screens/GradientTestScreen.js */}
+      <Stack.Screen name="GradientTest" component={GradientTestScreen} />
     </Stack.Navigator>
   );
 }
