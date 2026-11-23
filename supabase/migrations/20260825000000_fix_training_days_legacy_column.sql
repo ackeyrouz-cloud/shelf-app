@@ -1,0 +1,14 @@
+-- Shelf: fix training_days writes broken by the training_types migration.
+--
+-- 20260824000000 added type_id/intensity to training_days and moved all
+-- app code onto them, but left training_days.training_type as NOT NULL
+-- with no default. Every insert/upsert from the app only sets type_id —
+-- never training_type — so every write has been failing with 23502 ("null
+-- value in column training_type violates not-null constraint") since that
+-- migration ran. Confirmed live via a real signup + REST round trip: the
+-- exact insert the app sends fails with 23502; adding training_type makes
+-- it succeed. Dropping NOT NULL is safe — training_type's CHECK constraint
+-- already allows NULL (a CHECK only rejects a value that evaluates to
+-- false; NULL IN (...) evaluates to NULL, which passes). Run this in the
+-- Supabase dashboard: Project > SQL Editor > New query > paste > Run.
+alter table public.training_days alter column training_type drop not null;

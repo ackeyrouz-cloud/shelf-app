@@ -83,7 +83,7 @@ export async function buildPresetPlan(presetKey, types, userId) {
       if (!customCache[day.custom]) {
         const def = CUSTOM_TYPE_DEFS[day.custom];
         const { data, error } = await findOrCreateTrainingType(types, { userId, name: def.name, emoji: def.emoji, intensity: def.intensity });
-        if (error) return { plan: null, error };
+        if (error) return { plan: null, error, errorTypeName: def.name };
         customCache[day.custom] = data;
       }
       plan.push({ typeId: customCache[day.custom].id, intensity: day.intensity });

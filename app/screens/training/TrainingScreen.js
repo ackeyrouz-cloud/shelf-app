@@ -22,7 +22,7 @@ import { useProfile } from '../../context/ProfileContext';
 import { localDateString } from '../../lib/mealLogs';
 import {
   trainingWeekStart, trainingWeekDates, getTrainingDaysForWeek,
-  setTrainingDayForDate, clearTrainingDayForDate, copyLastWeek,
+  setTrainingDayForDate, clearTrainingDayForDate, copyLastWeek, describeTrainingDayError,
 } from '../../lib/trainingDay';
 import {
   getTrainingTypes, createTrainingType, deleteTrainingType, describeTrainingTypeError, INTENSITY_LEVELS,
@@ -101,10 +101,7 @@ function DayRow({ index, date, entry, types, onOpenPicker, onDragSwap }) {
             </View>
           </>
         ) : (
-          <>
-            <View style={styles.plusBadge}><Feather name="plus" size={11} color={colors.inkMuted} /></View>
-            <Text style={styles.rowChoiceMuted}>Rest / not planned</Text>
-          </>
+          <Text style={styles.rowChoiceMuted}>Rest / not planned</Text>
         )}
       </SpringPressable>
 
@@ -202,7 +199,7 @@ export function TrainingScreen({ navigation }) {
       : await clearTrainingDayForDate(date);
     if (error) {
       setWeekMap((prev) => ({ ...prev, [key]: previous }));
-      toastRef.current?.show({ text: "Couldn't save that — check your connection.", haptic: Haptics.NotificationFeedbackType.Error });
+      toastRef.current?.show({ text: describeTrainingDayError(error), haptic: Haptics.NotificationFeedbackType.Error });
     }
     return { previous, error };
   };
@@ -269,7 +266,7 @@ export function TrainingScreen({ navigation }) {
     const [a, b] = await Promise.all([writeFor(fromDate, toEntry), writeFor(toDate, fromEntry)]);
     if (a.error || b.error) {
       setWeekMap((prev) => ({ ...prev, [fromKey]: fromEntry, [toKey]: toEntry }));
-      toastRef.current?.show({ text: "Couldn't swap those days — check your connection.", haptic: Haptics.NotificationFeedbackType.Error });
+      toastRef.current?.show({ text: describeTrainingDayError(a.error || b.error), haptic: Haptics.NotificationFeedbackType.Error });
     }
   };
 
@@ -277,29 +274,44 @@ export function TrainingScreen({ navigation }) {
     setCopying(true);
     const { error, copiedCount } = await copyLastWeek(userId, weekStart);
     setCopying(false);
+    await fetchAll();
     if (error) {
-      toastRef.current?.show({ text: "Couldn't copy last week.", haptic: Haptics.NotificationFeedbackType.Error });
+      toastRef.current?.show({ text: describeTrainingDayError(error), haptic: Haptics.NotificationFeedbackType.Error });
       return;
     }
-    fetchAll();
     toastRef.current?.show({ text: `Copied ${copiedCount} day${copiedCount === 1 ? '' : 's'} from last week` });
   };
 
+  // Every write's error is checked before claiming success — a toast that
+  // says "set up" when some (or all) of the 7 writes actually failed is
+  // worse than no toast at all, since it tells the user to stop looking
+  // for the problem. fetchAll() always runs afterward so the week reflects
+  // whatever really did make it to the database, partial failure included.
   const applyQuickSetup = async (presetKey) => {
     setQuickSetupApplying(true);
-    const { plan, error } = await buildPresetPlan(presetKey, types, userId);
+    const { plan, error, errorTypeName } = await buildPresetPlan(presetKey, types, userId);
     if (error) {
       setQuickSetupApplying(false);
-      toastRef.current?.show({ text: "Couldn't set that up — check your connection.", haptic: Haptics.NotificationFeedbackType.Error });
+      toastRef.current?.show({ text: describeTrainingTypeError(error, errorTypeName || 'that type'), haptic: Haptics.NotificationFeedbackType.Error });
       return;
     }
     const writes = plan.map((entry, i) => (entry
       ? setTrainingDayForDate(userId, entry, weekDates[i])
       : clearTrainingDayForDate(weekDates[i])));
-    await Promise.all(writes);
+    const results = await Promise.all(writes);
+    const failures = results.filter((r) => r.error);
     setQuickSetupApplying(false);
     setQuickSetupVisible(false);
     await fetchAll();
+    if (failures.length > 0) {
+      toastRef.current?.show({
+        text: failures.length === results.length
+          ? describeTrainingDayError(failures[0].error)
+          : `Only ${results.length - failures.length} of ${results.length} days saved — ${describeTrainingDayError(failures[0].error)}`,
+        haptic: Haptics.NotificationFeedbackType.Error,
+      });
+      return;
+    }
     toastRef.current?.show({ text: 'Your week is set up', haptic: Haptics.NotificationFeedbackType.Success });
   };
 
@@ -535,10 +547,6 @@ function makeRowStyles(colors) { return StyleSheet.create({
   rowEmoji: { fontSize: 18 },
   rowChoiceText: { flex: 1, fontFamily: FONTS.bodySemiBold, fontSize: 14, color: colors.ink },
   rowChoiceMuted: { flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 13.5, color: colors.inkMuted },
-  plusBadge: {
-    width: 20, height: 20, borderRadius: 10, backgroundColor: colors.surfaceAlt,
-    alignItems: 'center', justifyContent: 'center',
-  },
   intensityPill: { backgroundColor: colors.surfaceAlt, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 9 },
   intensityPillText: { fontFamily: FONTS.bodyBold, fontSize: 10, color: colors.inkSecondary },
   dragHandle: {

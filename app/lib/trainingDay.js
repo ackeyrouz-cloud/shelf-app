@@ -5,6 +5,23 @@ function addDays(date, delta) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
 }
 
+// Logs the real error in dev and turns it into a message worth showing a
+// user — a schema problem (missing table/column, a stale NOT NULL on a
+// column the app no longer writes) tells them something actionable
+// instead of a blanket "check your connection" that sends them chasing
+// their wifi for a bug that was never going to go away on retry.
+export function describeTrainingDayError(error) {
+  if (__DEV__) console.error('[trainingDay]', error);
+  if (!error) return '';
+  if (['42P01', '42703', '23502'].includes(error.code) || /does not exist|violates not-null/i.test(error.message || '')) {
+    return "Your app's database schema is out of date — ask your developer to run the latest migration.";
+  }
+  if (error.code === '42501' || /row-level security/i.test(error.message || '')) {
+    return "Couldn't save that — you don't have permission to. Try signing out and back in.";
+  }
+  return "Couldn't save that. Check your connection and try again.";
+}
+
 // Monday-start week containing `date` — a real calendar week (for the
 // week strip's M T W T F S S), not mealPlans.js's rolling-from-today
 // window, which is a different concept used for a different screen.

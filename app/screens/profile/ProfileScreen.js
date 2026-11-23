@@ -25,7 +25,7 @@ import {
   getWaterForDate, addWater, resetWaterForDate,
 } from '../../lib/water';
 import {
-  trainingWeekStart, getTrainingDaysForWeek, setTrainingDayForDate, clearTrainingDayForDate,
+  trainingWeekStart, getTrainingDaysForWeek, setTrainingDayForDate, clearTrainingDayForDate, describeTrainingDayError,
 } from '../../lib/trainingDay';
 import { getTrainingTypes } from '../../lib/trainingTypes';
 import { applyTrainingDayAdjustment } from '../../lib/targets';
@@ -182,7 +182,7 @@ export function ProfileScreen({ navigation }) {
       const { error } = await clearTrainingDayForDate(selectedDate);
       if (error) {
         setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: previous }));
-        Alert.alert("Couldn't save that", 'Check your connection and try again.');
+        Alert.alert("Couldn't save that", describeTrainingDayError(error));
       }
       return;
     }
@@ -192,7 +192,7 @@ export function ProfileScreen({ navigation }) {
     const { error } = await setTrainingDayForDate(userId, { typeId, intensity }, selectedDate);
     if (error) {
       setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: previous || { typeId: null, intensity: 'moderate' } }));
-      Alert.alert("Couldn't save that", 'Check your connection and try again.');
+      Alert.alert("Couldn't save that", describeTrainingDayError(error));
     }
   };
 
@@ -203,7 +203,7 @@ export function ProfileScreen({ navigation }) {
     const { error } = await setTrainingDayForDate(userId, { typeId: previous.typeId, intensity }, selectedDate);
     if (error) {
       setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: previous }));
-      Alert.alert("Couldn't save that", 'Check your connection and try again.');
+      Alert.alert("Couldn't save that", describeTrainingDayError(error));
     }
   };
 
