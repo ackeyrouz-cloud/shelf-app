@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Appearance } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DARK_COLORS, LIGHT_COLORS } from '../theme/colors';
 import { makeCommonStyles } from '../theme/common';
 
@@ -56,5 +57,6 @@ export function useTheme() {
 
 export function useCommonStyles() {
   const { colors, isDark } = useTheme();
-  return useMemo(() => makeCommonStyles(colors, isDark), [colors, isDark]);
+  const insets = useSafeAreaInsets();
+  return useMemo(() => makeCommonStyles(colors, isDark, insets.bottom), [colors, isDark, insets.bottom]);
 }

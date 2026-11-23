@@ -15,6 +15,7 @@ import { MacroRing } from '../../components/MacroRing';
 import { NutrientProgressBar } from '../../components/NutrientProgressBar';
 import { MealLogEntry } from '../../components/MealLogEntry';
 import { TrainingCard } from '../../components/TrainingCard';
+import { PreferencesPrompt } from '../../components/PreferencesPrompt';
 import { FloatingChip } from '../../components/FloatingChip';
 import { StreakFlame } from '../../components/StreakFlame';
 import { Skeleton } from '../../components/Skeleton';
@@ -305,7 +306,7 @@ export function ProfileScreen({ navigation }) {
     <SafeAreaView style={common.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={common.wrap}
+          contentContainerStyle={common.tabScreenWrap}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} colors={[colors.primary]} />
           }
@@ -348,6 +349,8 @@ export function ProfileScreen({ navigation }) {
           </SpringPressable>
         </View>
 
+        <PreferencesPrompt visible={!!profile && !profile.goal} onOpen={() => navigation.navigate('EditTargets')} />
+
         {hasTargets && (
           <>
             <Animated.View key={`training-${focusKey}`} entering={FadeInUp.duration(320)} style={{ marginTop: 4 }}>
@@ -381,7 +384,13 @@ export function ProfileScreen({ navigation }) {
                 {streak > 0 && (
                   <FloatingChip emoji="🔥" label={`${streak}-day streak`} delay={0} style={dateNavStyles.floatChip1} />
                 )}
-                <FloatingChip emoji="💧" label={`${formatWaterAmount(waterMl, unitSystem)} today`} delay={450} style={dateNavStyles.floatChip2} />
+                <FloatingChip
+                  emoji="💧"
+                  label={waterMl > 0 ? `${formatWaterAmount(waterMl, unitSystem)} today` : 'Log water'}
+                  delay={450}
+                  style={dateNavStyles.floatChip2}
+                  onPress={waterMl > 0 ? undefined : () => applyWaterAdd(waterQuickAdds[0]?.ml ?? 250)}
+                />
               </View>
             </Animated.View>
 

@@ -9,14 +9,21 @@ import { FONTS } from './fonts';
 // A factory rather than a static StyleSheet.create export — colors (and
 // now isDark, for the hero's dark-mode glow halo) must be read at render
 // time via useCommonStyles() so styles pick up the active theme.
-export function makeCommonStyles(colors, isDark = false) {
+export function makeCommonStyles(colors, isDark = false, tabBarInsetBottom = 0) {
+  // The floating pill tab bar (MainTabs): paddingTop 10 + paddingBottom 8
+  // + each tab's own minHeight 44, plus its own marginBottom 10 lifting
+  // it off the screen edge — the real, measured clearance a tab screen's
+  // scroll content needs above the safe-area inset, not a guessed flat
+  // number. A plain stack-pushed screen (no tab bar at all) uses `wrap`
+  // and gets a much smaller, fixed padding instead.
+  const TAB_BAR_CLEARANCE = 10 + 8 + 44 + 10 + 20; // + 20px gutter so content doesn't sit flush against it
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
-    // 100, not a tighter 60 — the floating pill tab bar (MainTabs) is
-    // taller than a plain edge-to-edge bar and sits inset from the bottom
-    // with its own margin, so scrollable content needs more clearance to
-    // never settle underneath it.
-    wrap: { paddingHorizontal: 16, paddingBottom: 100 },
+    wrap: { paddingHorizontal: 16, paddingBottom: 40 },
+    // Only MainTabs' own 3 screens (Shelf, Recipes, Profile) use this —
+    // every other screen is stack-pushed with no floating tab bar
+    // beneath it and doesn't need this much clearance.
+    tabScreenWrap: { paddingHorizontal: 16, paddingBottom: TAB_BAR_CLEARANCE + tabBarInsetBottom },
     header: { paddingTop: 24, paddingBottom: 12 },
 
     // Screen-identifying label (PROFILE / RECIPES / SHELF / ...) — always

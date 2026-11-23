@@ -29,6 +29,11 @@ export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'K
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors, onHero), [colors, onHero]);
   const stroke = Math.max(6, Math.round(size * 0.08));
+  // The empty track reads as a thin, faint guide — the gradient progress
+  // arc is the only thing meant to look substantial. Same radius as the
+  // progress stroke (so they sit concentric, not nested circles of
+  // different sizes) just a thinner, lower-opacity line.
+  const trackStroke = Math.max(2, Math.round(stroke * 0.35));
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const fraction = target > 0 ? Math.max(0, Math.min(1, value / target)) : DECORATIVE_ARC_FRACTION;
@@ -68,7 +73,7 @@ export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'K
         </Defs>
         <Circle
           cx={size / 2} cy={size / 2} r={radius}
-          stroke={colors.hairline} strokeWidth={stroke} fill="none"
+          stroke={colors.hairline} strokeWidth={trackStroke} strokeOpacity={0.6} fill="none"
         />
         <AnimatedCircle
           cx={size / 2} cy={size / 2} r={radius}

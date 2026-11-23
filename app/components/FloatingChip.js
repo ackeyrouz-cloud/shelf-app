@@ -3,6 +3,7 @@ import { Text, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withDelay, withRepeat, withSequence, withTiming, Easing } from 'react-native-reanimated';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
+import { SpringPressable } from './SpringPressable';
 
 // A small floating stat pill around the hero calorie ring — emoji only
 // (no colored dot, the emoji already carries its own color/identity),
@@ -10,8 +11,12 @@ import { useTheme } from '../context/ThemeContext';
 // Positioning is always a POSITIVE inset from its wrapping hero card's own
 // edges (never a negative left/right offset) so it can float above or
 // beside the ring without ever being able to extend past the screen edge,
-// regardless of device width.
-export function FloatingChip({ emoji, label, style, delay = 0 }) {
+// regardless of device width. A chip showing a real 0 value reads as
+// broken, not informative — callers either hide it entirely at 0 or (see
+// Profile's water chip) pass `onPress` and swap the label for an action,
+// which is what makes this pressable at all; without it, it's purely
+// decorative.
+export function FloatingChip({ emoji, label, style, delay = 0, onPress }) {
   const { colors, isDark } = useTheme();
   const bob = useSharedValue(0);
 
@@ -24,16 +29,19 @@ export function FloatingChip({ emoji, label, style, delay = 0 }) {
 
   const bobStyle = useAnimatedStyle(() => ({ transform: [{ translateY: bob.value }] }));
 
+  const chipStyle = [
+    styles.chip,
+    { backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderColor: isDark ? colors.hairline : 'transparent', borderWidth: isDark ? 1 : 0 },
+  ];
+  const text = <Text style={[styles.text, { color: colors.ink }]}>{emoji} {label}</Text>;
+
   return (
-    <Animated.View
-      style={[
-        styles.chip,
-        { backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderColor: isDark ? colors.hairline : 'transparent', borderWidth: isDark ? 1 : 0 },
-        bobStyle,
-        style,
-      ]}
-    >
-      <Text style={[styles.text, { color: colors.ink }]}>{emoji} {label}</Text>
+    <Animated.View style={[bobStyle, style]}>
+      {onPress ? (
+        <SpringPressable onPress={onPress} haptic={null} style={chipStyle}>{text}</SpringPressable>
+      ) : (
+        <Animated.View style={chipStyle}>{text}</Animated.View>
+      )}
     </Animated.View>
   );
 }

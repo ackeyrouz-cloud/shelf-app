@@ -165,7 +165,7 @@ export function RecipesScreen({ navigation, onAssign }) {
   // that point, so wrapping again here would nest both. The plain Recipes
   // tab usage (no onAssign) is completely unchanged below.
   const content = (
-    <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={common.tabScreenWrap} keyboardShouldPersistTaps="handled">
 
           {!onAssign && (
             <>
