@@ -1,4 +1,4 @@
-import { INTENSITY_SCALARS } from './trainingTypes';
+import { INTENSITY_SCALARS } from './trainingConstants';
 
 export const SEX_OPTIONS = [
   { v: 'male', label: 'Male' },
@@ -15,13 +15,38 @@ const ACTIVITY_MULTIPLIERS = {
 // weekly weight-change goal into a daily calorie adjustment.
 const KCAL_PER_KG_FAT = 7700;
 
-// Mifflin-St Jeor BMR -> activity-scaled TDEE -> calorie target adjusted for the
-// weekly rate implied by (targetWeight - weight) / targetTimeframeWeeks, floored at
-// BMR so it never recommends eating below resting energy needs. Macros: protein by
-// g/kg bodyweight (scaled by goal direction), fat as a % of calories with a g/kg
-// floor, carbs fill the remainder with a floor, fiber per the USDA 14g/1000kcal
-// guideline with a floor. When a floor overrides the pure math, the macros' calories
-// can sum to slightly more than target_calories - that's intentional, not a bug.
+// Safe, sustainable bounds on the goal-driven calorie adjustment —
+// applied regardless of what a user's own target-weight/timeframe
+// inputs would imply, so "lose 15kg in 4 weeks" produces a safe plan
+// instead of a crash diet. `showWarning` (below) still fires off the
+// RAW requested rate, so the UI can tell the user their timeframe
+// itself is unrealistic even though the number they're shown is capped.
+const MAX_WEEKLY_LOSS_PCT_BODYWEIGHT = 0.01; // 1% bodyweight/week ceiling
+const MIN_SURPLUS_KCAL = 250;
+const MAX_SURPLUS_KCAL = 500;
+const MIN_CALORIES_KCAL = { male: 1500, female: 1200 };
+const MIN_FIBER_G = 25;
+const MAX_FIBER_G = 40;
+const MIN_CARBS_G = 50;
+// BMI threshold above which protein is scaled off an estimated lean body
+// mass instead of total weight — 30 (not 25/"overweight") to match
+// clinical obesity, since BMI alone can't separate fat mass from a
+// simply heavier-but-not-obese frame.
+const OBESITY_BMI_THRESHOLD = 30;
+
+// Mifflin-St Jeor BMR -> activity-scaled TDEE -> calorie target adjusted
+// for the weekly rate implied by (targetWeight - weight) /
+// targetTimeframeWeeks, capped to a safe range either direction and
+// floored at a sex-specific safe minimum. Protein scales off lean mass
+// for BMI >= 30 (not total weight — see OBESITY_BMI_THRESHOLD); fat is
+// at least 0.6 g/kg AND at least 25% of calories; carbs fill whatever's
+// left down to a 50g floor; fiber is 14g/1000kcal clamped to 25-40g.
+// Calories are always the LAST thing computed — derived from the final,
+// rounded macros rather than kept as the earlier TDEE estimate — so the
+// displayed calorie target and what the macro bars actually sum to can
+// never drift apart, even when a macro floor overrides the pure TDEE
+// math. See lib/__tests__/targets.test.mjs for the invariant check
+// (protein×4 + carbs×4 + fat×9 ≈ calories) across 10 profiles.
 export function calculateTargets({ weight, height, age, sex, activityLevel, targetWeight, targetTimeframeWeeks }) {
   const bmr = sex === 'male'
     ? 10 * weight + 6.25 * height - 5 * age + 5
@@ -30,31 +55,50 @@ export function calculateTargets({ weight, height, age, sex, activityLevel, targ
   const tdee = bmr * (ACTIVITY_MULTIPLIERS[activityLevel] || ACTIVITY_MULTIPLIERS.sedentary);
 
   const weeklyGoalRateKg = (targetWeight - weight) / targetTimeframeWeeks;
-  const dailyAdjustment = (weeklyGoalRateKg * KCAL_PER_KG_FAT) / 7;
+  const rawDailyAdjustment = (weeklyGoalRateKg * KCAL_PER_KG_FAT) / 7;
 
-  const calories = Math.max(tdee + dailyAdjustment, bmr);
+  const maxDailyDeficit = (weight * MAX_WEEKLY_LOSS_PCT_BODYWEIGHT * KCAL_PER_KG_FAT) / 7;
+  let dailyAdjustment = 0;
+  if (rawDailyAdjustment < 0) {
+    dailyAdjustment = Math.max(rawDailyAdjustment, -maxDailyDeficit);
+  } else if (rawDailyAdjustment > 0) {
+    dailyAdjustment = Math.min(Math.max(rawDailyAdjustment, MIN_SURPLUS_KCAL), MAX_SURPLUS_KCAL);
+  }
+
+  const calorieFloor = Math.max(bmr, MIN_CALORIES_KCAL[sex] ?? MIN_CALORIES_KCAL.female);
+  const estimatedCalories = Math.max(tdee + dailyAdjustment, calorieFloor);
+
+  const bmi = weight / ((height / 100) ** 2);
+  // Boer formula lean body mass — the standard estimate used here since
+  // profile data has no directly-measured body-fat%.
+  const leanMassEstimate = sex === 'male'
+    ? 0.407 * weight + 0.267 * height - 19.2
+    : 0.252 * weight + 0.473 * height - 48.3;
+  const referenceWeight = bmi >= OBESITY_BMI_THRESHOLD ? Math.min(leanMassEstimate, weight) : weight;
 
   const proteinPerKg = weeklyGoalRateKg < 0 ? 2.0 : weeklyGoalRateKg > 0 ? 1.8 : 1.6;
-  const proteinG = weight * proteinPerKg;
+  const proteinG = Math.round(referenceWeight * proteinPerKg);
 
-  const fatG = Math.max((calories * 0.25) / 9, weight * 0.5);
+  const fatG = Math.round(Math.max((estimatedCalories * 0.25) / 9, weight * 0.6));
 
-  const carbsG = Math.max((calories - proteinG * 4 - fatG * 9) / 4, 50);
+  const carbsG = Math.round(Math.max((estimatedCalories - proteinG * 4 - fatG * 9) / 4, MIN_CARBS_G));
 
-  const fiberG = Math.max((calories / 1000) * 14, 20);
+  const calories = Math.round((proteinG * 4 + carbsG * 4 + fatG * 9) / 10) * 10;
 
-  const warningThreshold = weight * 0.01;
+  const fiberG = Math.round(Math.min(Math.max((calories / 1000) * 14, MIN_FIBER_G), MAX_FIBER_G));
+
+  const warningThreshold = weight * MAX_WEEKLY_LOSS_PCT_BODYWEIGHT;
   const showWarning = Math.abs(weeklyGoalRateKg) > warningThreshold;
 
   return {
     bmr: Math.round(bmr),
     tdee: Math.round(tdee),
     weeklyGoalRateKg,
-    calories: Math.round(calories / 10) * 10,
-    proteinG: Math.round(proteinG),
-    carbsG: Math.round(carbsG),
-    fatG: Math.round(fatG),
-    fiberG: Math.round(fiberG),
+    calories,
+    proteinG,
+    carbsG,
+    fatG,
+    fiberG,
     showWarning,
   };
 }
@@ -70,10 +114,12 @@ export function calculateTargets({ weight, height, age, sex, activityLevel, targ
 // Two independent axes combine multiplicatively: the chosen type's own
 // carb_multiplier (a muscle-group/activity baseline, e.g. Legs runs higher
 // than Push) times that specific day's intensity scalar (see
-// lib/trainingTypes.js's INTENSITY_SCALARS — "Rest" intensity pulls the
+// lib/trainingConstants.js's INTENSITY_SCALARS — "Rest" intensity pulls the
 // result back down toward a true rest day even if a muscle-group type is
 // still selected; "Hard" pushes it up further). Neither axis alone decides
-// the outcome.
+// the outcome, and this always multiplies against the caller's BASE
+// targets — never against an already-adjusted value — so switching types
+// several times in a row for the same day can't compound.
 
 // `type` is a training_types row (or null/undefined for "not set"); returns
 // 1 (no adjustment) when there's no type. Exposed separately from
