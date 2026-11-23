@@ -11,7 +11,7 @@ import { QUICK_SETUP_PRESETS } from '../lib/trainingPresets';
 // weekly list exactly like anything picked by hand. Shown automatically
 // the first time Training opens with nothing planned yet, and reachable
 // any time after via its own button for anyone who skipped it.
-export function QuickSetupSheet({ visible, onClose, onPick, applying }) {
+export function QuickSetupSheet({ visible, onClose, onPick, applying, onOpenAIBuilder }) {
   const { colors } = useTheme();
   const [pickedKey, setPickedKey] = useState(null);
 
@@ -43,6 +43,17 @@ export function QuickSetupSheet({ visible, onClose, onPick, applying }) {
             <Text style={[styles.cardLabel, { color: colors.ink }]}>{preset.label}</Text>
           </SpringPressable>
         ))}
+        {!!onOpenAIBuilder && (
+          <SpringPressable
+            onPress={onOpenAIBuilder}
+            haptic={null}
+            disabled={applying}
+            style={[styles.card, styles.aiCard, { borderColor: colors.primary }]}
+          >
+            <Text style={styles.cardEmoji}>✨</Text>
+            <Text style={[styles.cardLabel, { color: colors.ink }]}>Build with AI</Text>
+          </SpringPressable>
+        )}
       </View>
     </BottomSheet>
   );
@@ -56,6 +67,7 @@ const styles = StyleSheet.create({
     width: '47%', minHeight: 72, borderRadius: 16, borderCurve: 'continuous', borderWidth: 1,
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14,
   },
+  aiCard: { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed' },
   cardEmoji: { fontSize: 24 },
   cardLabel: { flex: 1, fontFamily: FONTS.bodyBold, fontSize: 13 },
 });

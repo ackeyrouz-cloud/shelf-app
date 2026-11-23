@@ -360,11 +360,14 @@ export function ProfileScreen({ navigation }) {
                 selectedTypeId={selectedDayEntry.typeId}
                 selectedIntensity={selectedDayEntry.intensity}
                 baseTargets={baseTargets}
+                userId={userId}
                 onSelectDate={handleSelectTrainingDate}
                 onChangeWeek={handleChangeTrainingWeek}
                 onChangeType={handleChangeTrainingType}
                 onChangeIntensity={handleChangeTrainingIntensity}
                 onOpenTraining={() => navigation.navigate('Training')}
+                onOpenAIBuilder={() => navigation.navigate('TrainingAIBuilder')}
+                onTypeCreated={(type) => setTrainingTypes((prev) => [...prev, type])}
               />
             </Animated.View>
 

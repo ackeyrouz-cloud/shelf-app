@@ -289,10 +289,13 @@ export function TrainingScreen({ navigation }) {
   // whatever really did make it to the database, partial failure included.
   const applyQuickSetup = async (presetKey) => {
     setQuickSetupApplying(true);
-    const { plan, error, errorTypeName } = await buildPresetPlan(presetKey, types, userId);
-    if (error) {
+    const { plan } = await buildPresetPlan(presetKey, types);
+    if (presetKey !== 'none' && plan.every((entry) => entry == null)) {
       setQuickSetupApplying(false);
-      toastRef.current?.show({ text: describeTrainingTypeError(error, errorTypeName || 'that type'), haptic: Haptics.NotificationFeedbackType.Error });
+      toastRef.current?.show({
+        text: "This preset needs the latest training-types migration — ask your developer to run it, then try again.",
+        haptic: Haptics.NotificationFeedbackType.Error,
+      });
       return;
     }
     const writes = plan.map((entry, i) => (entry
@@ -416,10 +419,15 @@ export function TrainingScreen({ navigation }) {
             )}
           </View>
 
-          <SpringPressable onPress={() => setQuickSetupVisible(true)} haptic={null} style={styles.quickSetupLink}>
-            <Feather name="zap" size={13} color={colors.primary} />
-            <Text style={styles.quickSetupLinkText}>Quick setup</Text>
-          </SpringPressable>
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            <SpringPressable onPress={() => setQuickSetupVisible(true)} haptic={null} style={styles.quickSetupLink}>
+              <Feather name="zap" size={13} color={colors.primary} />
+              <Text style={styles.quickSetupLinkText}>Quick setup</Text>
+            </SpringPressable>
+            <SpringPressable onPress={() => navigation.navigate('TrainingAIBuilder')} haptic={null} style={styles.quickSetupLink}>
+              <Text style={styles.quickSetupLinkText}>✨ Build with AI</Text>
+            </SpringPressable>
+          </View>
 
           {weekLoading ? (
             <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
@@ -499,6 +507,7 @@ export function TrainingScreen({ navigation }) {
         onClose={() => setQuickSetupVisible(false)}
         onPick={applyQuickSetup}
         applying={quickSetupApplying}
+        onOpenAIBuilder={() => { setQuickSetupVisible(false); navigation.navigate('TrainingAIBuilder'); }}
       />
 
       <Toast ref={toastRef} />
