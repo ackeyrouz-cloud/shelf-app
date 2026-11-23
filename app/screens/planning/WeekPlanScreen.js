@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { SafeAreaView, ScrollView, View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
@@ -8,6 +8,7 @@ import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { useProfile } from '../../context/ProfileContext';
 import { useAuth } from '../../context/AuthContext';
 import { SpringPressable } from '../../components/SpringPressable';
+import { Skeleton } from '../../components/Skeleton';
 import { localDateString } from '../../lib/mealLogs';
 import { weekDates, getMealPlansForWeek, MEAL_SLOTS, MEAL_SLOT_LABELS, logPlannedMeal, removePlannedMeal } from '../../lib/mealPlans';
 
@@ -119,7 +120,19 @@ export function WeekPlanScreen({ navigation }) {
         </View>
 
         {loading ? (
-          <ActivityIndicator style={{ marginTop: 24 }} color={colors.success} />
+          <View style={{ gap: 14 }}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={common.card}>
+                <Skeleton width={90} height={14} style={{ marginBottom: 12 }} />
+                {[0, 1].map((j) => (
+                  <View key={j} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 }}>
+                    <Skeleton width={50} height={10} />
+                    <Skeleton width="55%" height={13} />
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
         ) : (
           <>
             {!!target && (

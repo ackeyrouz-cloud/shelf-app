@@ -12,6 +12,7 @@ import { usePantry } from '../../context/PantryContext';
 import { GradientPressable } from '../../components/GradientPressable';
 import { SpringPressable } from '../../components/SpringPressable';
 import { PantryTag } from '../../components/PantryTag';
+import { Skeleton } from '../../components/Skeleton';
 
 export function ShelfScreen() {
   const { pantry, pantryLoading, pantryBusy, pantryError, photoLoading, photoError, addFromText, removeItem, clearAll, pickPhoto, reloadPantry } = usePantry();
@@ -126,7 +127,11 @@ export function ShelfScreen() {
               </SpringPressable>
 
               {pantryLoading ? (
-                <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
+                <View style={styles.tags}>
+                  {[72, 96, 64, 108, 80].map((w, i) => (
+                    <Skeleton key={i} width={w} height={32} radius={999} />
+                  ))}
+                </View>
               ) : (
                 <>
                   <View style={styles.tags}>
@@ -142,7 +147,13 @@ export function ShelfScreen() {
                   {pantry.length > 0 && (
                     <Text style={styles.swipeHint}>Flick an item away to remove it, or tap its ×.</Text>
                   )}
-                  {pantry.length === 0 && <Text style={styles.emptyNote}>Nothing added yet — start typing above.</Text>}
+                  {pantry.length === 0 && (
+                    <View style={styles.emptyPanel}>
+                      <Feather name="shopping-bag" size={22} color={colors.inkMuted} />
+                      <Text style={styles.emptyTitle}>Your shelf is empty</Text>
+                      <Text style={styles.emptyNote}>Start typing above, or snap a photo and we'll read it for you.</Text>
+                    </View>
+                  )}
                 </>
               )}
               {!!pantryError && (
@@ -182,5 +193,10 @@ function makeStyles(colors) { return StyleSheet.create({
 
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   swipeHint: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 10, textAlign: 'center' },
-  emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 16 },
+  emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 6, lineHeight: 19, textAlign: 'center' },
+  emptyPanel: {
+    alignItems: 'center', gap: 8, backgroundColor: colors.surfaceSoft, borderRadius: 18, borderCurve: 'continuous',
+    borderWidth: 1, borderColor: colors.hairline, paddingVertical: 28, paddingHorizontal: 20, marginTop: 16,
+  },
+  emptyTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
 }); }

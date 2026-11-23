@@ -15,6 +15,7 @@ import { FilterBlock } from '../../components/FilterBlock';
 import { ChipRow } from '../../components/ChipRow';
 import { FloatingChip } from '../../components/FloatingChip';
 import { StreakFlame } from '../../components/StreakFlame';
+import { Skeleton } from '../../components/Skeleton';
 import { SpringPressable } from '../../components/SpringPressable';
 import { GradientPressable } from '../../components/GradientPressable';
 import { useAuth } from '../../context/AuthContext';
@@ -345,7 +346,10 @@ export function ProfileScreen({ navigation }) {
             </View>
 
             {waterLoading ? (
-              <ActivityIndicator style={{ marginTop: 16 }} color={colors.water} />
+              <View style={{ marginTop: 12, gap: 8 }}>
+                <Skeleton width="100%" height={9} radius={999} />
+                <Skeleton width="60%" height={11} />
+              </View>
             ) : (
               <>
                 <View style={{ marginTop: 4 }}>
@@ -431,9 +435,23 @@ export function ProfileScreen({ navigation }) {
             </View>
             <View style={{ marginTop: 8 }}>
               {logsLoading ? (
-                <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
+                <View style={{ gap: 8 }}>
+                  {[0, 1].map((i) => (
+                    <View key={i} style={dateNavStyles.skeletonRow}>
+                      <View style={{ flex: 1, gap: 6 }}>
+                        <Skeleton width="55%" height={13} />
+                        <Skeleton width="35%" height={11} />
+                      </View>
+                      <Skeleton width={44} height={13} />
+                    </View>
+                  ))}
+                </View>
               ) : logs.length === 0 ? (
-                <Text style={dateNavStyles.emptyNote}>Nothing logged {isToday ? 'yet today' : 'this day'} — log a meal from a recipe's "Log this meal" button, or search or type one in with the + above.</Text>
+                <View style={dateNavStyles.emptyPanel}>
+                  <Feather name="coffee" size={22} color={colors.inkMuted} />
+                  <Text style={dateNavStyles.emptyTitle}>Nothing logged {isToday ? 'yet' : 'this day'}</Text>
+                  <Text style={dateNavStyles.emptyNote}>Log a meal from a recipe's "Log this meal" button, or search or type one in with the + above.</Text>
+                </View>
               ) : (
                 logs.map((log) => <MealLogEntry key={log.id} log={log} onChanged={fetchLogs} />)
               )}
@@ -461,7 +479,16 @@ function makeDateNavStyles(colors) { return StyleSheet.create({
   },
   chevron: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink, minWidth: 90, textAlign: 'center' },
-  emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 6, lineHeight: 19 },
+  emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 6, lineHeight: 19, textAlign: 'center' },
+  emptyPanel: {
+    alignItems: 'center', gap: 8, backgroundColor: colors.surfaceSoft, borderRadius: 18, borderCurve: 'continuous',
+    borderWidth: 1, borderColor: colors.hairline, paddingVertical: 28, paddingHorizontal: 20, marginTop: 8,
+  },
+  emptyTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
+  skeletonRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    backgroundColor: colors.surfaceAlt, borderRadius: 14, borderCurve: 'continuous', padding: 12,
+  },
   countPill: {
     flexDirection: 'row', alignItems: 'baseline', gap: 4,
     backgroundColor: colors.surfaceAlt, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 11,

@@ -8,6 +8,7 @@ import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { usePantry } from '../../context/PantryContext';
 import { SpringPressable } from '../../components/SpringPressable';
+import { Skeleton } from '../../components/Skeleton';
 import { parseLocalDate } from '../../lib/mealLogs';
 import { getMealPlansForWeek } from '../../lib/mealPlans';
 import { getShoppingListForWeek, generateShoppingList, toggleShoppingListItem } from '../../lib/shoppingList';
@@ -101,13 +102,24 @@ export function ShoppingListScreen({ navigation, route }) {
         )}
 
         {loading ? (
-          <ActivityIndicator style={{ marginTop: 24 }} color={colors.success} />
+          <View style={[common.card, { marginTop: 20, paddingVertical: 4 }]}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={styles.itemRow}>
+                <Skeleton width={22} height={22} radius={7} />
+                <Skeleton width={`${50 + (i % 3) * 15}%`} height={13} />
+              </View>
+            ))}
+          </View>
         ) : items.length === 0 ? (
-          <Text style={[common.tagline, { textAlign: 'center', marginTop: 24 }]}>
-            {hasGeneratedBefore
-              ? 'No shopping list yet — generate one from this week\'s planned recipes.'
-              : "This week doesn't have any generated recipes planned yet — assign some from Plan my week, then come back to build a list."}
-          </Text>
+          <View style={styles.emptyPanel}>
+            <Feather name="shopping-bag" size={22} color={colors.inkMuted} />
+            <Text style={styles.emptyTitle}>No list yet</Text>
+            <Text style={[common.tagline, { textAlign: 'center', marginTop: 0 }]}>
+              {hasGeneratedBefore
+                ? "Generate one from this week's planned recipes."
+                : "This week doesn't have any generated recipes planned yet — assign some from Plan my week, then come back to build a list."}
+            </Text>
+          </View>
         ) : (
           <View style={{ marginTop: 20 }}>
             <Text style={common.filterTitle}>{uncheckedCount} of {items.length} left</Text>
@@ -147,6 +159,11 @@ function makeStyles(colors) { return StyleSheet.create({
   generateBtnText: { fontFamily: FONTS.bodyBold, fontSize: 14, color: colors.onFill },
 
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 6 },
+  emptyPanel: {
+    alignItems: 'center', gap: 8, backgroundColor: colors.surfaceSoft, borderRadius: 18, borderCurve: 'continuous',
+    borderWidth: 1, borderColor: colors.hairline, paddingVertical: 28, paddingHorizontal: 20, marginTop: 20,
+  },
+  emptyTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
   checkbox: {
     width: 22, height: 22, borderWidth: 1.5, borderColor: colors.hairline, borderRadius: 7, borderCurve: 'continuous',
     backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',

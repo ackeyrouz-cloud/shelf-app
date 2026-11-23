@@ -12,6 +12,7 @@ import { searchFoods, foodFromRecentLog } from '../../lib/foodSearch';
 import { getRecentFoods, logMeal } from '../../lib/mealLogs';
 import { SpringPressable } from '../../components/SpringPressable';
 import { GradientPressable } from '../../components/GradientPressable';
+import { Skeleton } from '../../components/Skeleton';
 
 const DEBOUNCE_MS = 350;
 
@@ -190,7 +191,17 @@ export function FoodSearchScreen({ navigation }) {
             <View style={{ marginTop: 20 }}>
               <Text style={common.filterTitle}>Recent</Text>
               {recentLoading ? (
-                <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
+                <View style={[common.card, { paddingVertical: 10, marginTop: 8, gap: 12 }]}>
+                  {[0, 1, 2].map((i) => (
+                    <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Skeleton width={28} height={28} radius={9} />
+                      <View style={{ flex: 1, gap: 6 }}>
+                        <Skeleton width="60%" height={12} />
+                        <Skeleton width="30%" height={10} />
+                      </View>
+                    </View>
+                  ))}
+                </View>
               ) : recent.length === 0 ? (
                 <Text style={styles.emptyNote}>Foods you log outside of a recipe will show up here for quick re-logging.</Text>
               ) : (
