@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, View, StyleSheet } from 'react-native';
+import { Modal, Pressable, View, StyleSheet, Platform, KeyboardAvoidingView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, Easing } from 'react-native-reanimated';
 import { useTheme } from '../context/ThemeContext';
@@ -56,7 +56,9 @@ export function BottomSheet({ visible, onClose, children }) {
         ]}
       >
         <View style={[styles.grabber, { backgroundColor: colors.hairline }]} />
-        {children}
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          {children}
+        </KeyboardAvoidingView>
       </Animated.View>
     </Modal>
   );
