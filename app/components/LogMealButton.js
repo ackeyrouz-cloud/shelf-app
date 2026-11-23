@@ -140,8 +140,8 @@ function makeStyles(colors) { return StyleSheet.create({
   error: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.errorText, textAlign: 'center', marginTop: 8 },
 
   actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  cancelBtn: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous', borderWidth: 1.5, borderColor: colors.hairline },
+  cancelBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous', borderWidth: 1.5, borderColor: colors.hairline },
   cancelText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.inkMuted },
-  confirmBtn: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  confirmBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   confirmText: { fontFamily: FONTS.bodyBold, fontSize: 13 },
 }); }

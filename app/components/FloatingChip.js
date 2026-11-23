@@ -28,12 +28,12 @@ export function FloatingChip({ emoji, label, style, delay = 0 }) {
     <Animated.View
       style={[
         styles.chip,
-        { backgroundColor: isDark ? colors.surfaceAlt : '#FFFFFF', borderColor: isDark ? colors.hairline : 'transparent', borderWidth: isDark ? 1 : 0 },
+        { backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderColor: isDark ? colors.hairline : 'transparent', borderWidth: isDark ? 1 : 0 },
         bobStyle,
         style,
       ]}
     >
-      <Text style={[styles.text, { color: isDark ? colors.ink : '#0E2A22' }]}>{emoji} {label}</Text>
+      <Text style={[styles.text, { color: colors.ink }]}>{emoji} {label}</Text>
     </Animated.View>
   );
 }

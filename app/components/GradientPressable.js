@@ -18,7 +18,7 @@ const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
 // the gradient owns that.
 export function GradientPressable({
   onPress, disabled = false, style, children, borderRadius = 999,
-  haptic = Haptics.ImpactFeedbackStyle.Light, scaleTo = 0.96,
+  haptic = Haptics.ImpactFeedbackStyle.Light, scaleTo = 0.96, hitSlop,
   accessibilityRole, accessibilityLabel, accessibilityState,
 }) {
   const [pressed, setPressed] = useState(false);
@@ -51,6 +51,7 @@ export function GradientPressable({
     <GestureDetector gesture={tap}>
       <Animated.View
         style={[styles.shadowWrap, outerStyle, disabled && { opacity: 0.5 }]}
+        hitSlop={hitSlop}
         accessibilityRole={accessibilityRole || 'button'}
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ ...accessibilityState, disabled }}

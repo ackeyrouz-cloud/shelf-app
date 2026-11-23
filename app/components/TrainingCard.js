@@ -108,7 +108,7 @@ export function TrainingCard({
 }
 
 function makeStyles(colors) { return StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerIcon: {
     width: 26, height: 26, borderRadius: 9, borderCurve: 'continuous',

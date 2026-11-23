@@ -363,7 +363,7 @@ function makeStyles(colors) { return StyleSheet.create({
   fullMacros: { marginBottom: 20 },
   detailHeading: { fontFamily: FONTS.bodyBold, fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.6, color: colors.inkMuted, marginBottom: 8 },
 
-  ingredientRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4, marginBottom: 6 },
+  ingredientRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 4, marginBottom: 6 },
   ingredientCheck: {
     width: 20, height: 20, borderWidth: 1.5, borderColor: colors.hairline, borderRadius: 6, borderCurve: 'continuous',
     backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',

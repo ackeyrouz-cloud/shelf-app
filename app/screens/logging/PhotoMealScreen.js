@@ -140,7 +140,7 @@ export function PhotoMealScreen({ navigation }) {
               </Text>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
                 <SpringPressable onPress={retake} style={{
-                  minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous',
+                  minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous',
                   paddingHorizontal: 16, backgroundColor: colors.surfaceAlt,
                 }}>
                   <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.ink }}>Try another photo</Text>
@@ -148,7 +148,7 @@ export function PhotoMealScreen({ navigation }) {
                 <GradientPressable
                   onPress={() => navigation.replace('DescribeMeal')}
                   style={{
-                    minHeight: 42, alignItems: 'center', justifyContent: 'center',
+                    minHeight: 44, alignItems: 'center', justifyContent: 'center',
                     paddingHorizontal: 16,
                   }}
                 >

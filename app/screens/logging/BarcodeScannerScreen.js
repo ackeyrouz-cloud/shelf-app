@@ -307,7 +307,7 @@ function makeStyles(colors) { return StyleSheet.create({
   resultText: { fontFamily: FONTS.bodySemiBold, fontSize: 14, color: colors.ink, textAlign: 'center' },
   resultActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
   resultBtn: {
-    minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous',
+    minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous',
     paddingHorizontal: 16, backgroundColor: colors.surfaceAlt, overflow: 'hidden',
   },
   resultBtnText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.ink },

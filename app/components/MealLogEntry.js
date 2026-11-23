@@ -127,10 +127,10 @@ function makeStyles(colors) { return StyleSheet.create({
 
   actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
   deleteBtn: {
-    flex: 1, flexDirection: 'row', gap: 6, minHeight: 38, alignItems: 'center', justifyContent: 'center',
+    flex: 1, flexDirection: 'row', gap: 6, minHeight: 44, alignItems: 'center', justifyContent: 'center',
     borderRadius: 999, borderCurve: 'continuous', borderWidth: 1.5, borderColor: `${colors.destructive}40`,
   },
   deleteText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.destructive },
-  saveBtn: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center' },
+  saveBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   saveText: { fontFamily: FONTS.bodyBold, fontSize: 12.5 },
 }); }

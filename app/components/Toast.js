@@ -81,6 +81,6 @@ const styles = StyleSheet.create({
     boxShadow: '0 10px 24px -6px rgba(0,0,0,0.35)',
   },
   text: { flex: 1, fontFamily: FONTS.bodySemiBold, fontSize: 13.5 },
-  actionBtn: { minHeight: 32, paddingHorizontal: 6, justifyContent: 'center' },
+  actionBtn: { minHeight: 44, paddingHorizontal: 6, justifyContent: 'center' },
   actionText: { fontFamily: FONTS.bodyBold, fontSize: 13.5 },
 });
