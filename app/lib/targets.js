@@ -1,3 +1,5 @@
+import { INTENSITY_SCALARS } from './trainingTypes';
+
 export const SEX_OPTIONS = [
   { v: 'male', label: 'Male' },
   { v: 'female', label: 'Female' },
@@ -57,26 +59,42 @@ export function calculateTargets({ weight, height, age, sex, activityLevel, targ
   };
 }
 
-// Training-day carb multipliers — the one axis this adjusts. Protein and fat
-// targets stay put (short-term training type doesn't meaningfully change
-// those the way it does glycogen/carb needs); calories are re-derived from
-// the adjusted macros via the same Atwater-factor idiom already used for the
+// Training-day carb adjustment — the one axis this touches. Protein and fat
+// targets stay put (a day's training doesn't meaningfully change those the
+// way it does glycogen/carb needs); calories are re-derived from the
+// adjusted macros via the same Atwater-factor idiom already used for the
 // nutrition cross-check in server/index.js's /find-recipes prompt, so the
-// displayed calorie target always matches what the macro bars actually sum to.
-export const TRAINING_CARB_MULTIPLIERS = {
-  rest: 0.85,
-  push: 1.15,
-  pull: 1.15,
-  legs: 1.25,
-  cardio: 1.20,
-};
+// displayed calorie target always matches what the macro bars actually sum
+// to.
+//
+// Two independent axes combine multiplicatively: the chosen type's own
+// carb_multiplier (a muscle-group/activity baseline, e.g. Legs runs higher
+// than Push) times that specific day's intensity scalar (see
+// lib/trainingTypes.js's INTENSITY_SCALARS — "Rest" intensity pulls the
+// result back down toward a true rest day even if a muscle-group type is
+// still selected; "Hard" pushes it up further). Neither axis alone decides
+// the outcome.
+
+// `type` is a training_types row (or null/undefined for "not set"); returns
+// 1 (no adjustment) when there's no type. Exposed separately from
+// applyTrainingDayAdjustment so callers that only need the percentage (the
+// Training card's "carbs +25%" summary line) don't have to re-derive it
+// from a full targets object.
+export function trainingCarbMultiplier(type, intensity) {
+  if (!type) return 1;
+  const resolvedIntensity = intensity || type.intensity || 'moderate';
+  return Number(type.carb_multiplier) * (INTENSITY_SCALARS[resolvedIntensity] ?? 1);
+}
 
 // baseTargets = { calories, proteinG, carbsG, fatG, fiberG } — the same shape
-// calculateTargets() returns. trainingType may be null/undefined ("not set"),
-// in which case baseTargets is returned unchanged.
-export function applyTrainingDayAdjustment(baseTargets, trainingType) {
-  const multiplier = trainingType && TRAINING_CARB_MULTIPLIERS[trainingType];
-  if (!multiplier) return baseTargets;
+// calculateTargets() returns. `type` is a training_types row (or null/
+// undefined for "not set", in which case baseTargets is returned
+// unchanged); `intensity` is the day's own dial, defaulting to the type's
+// own suggested intensity when the caller doesn't have a more specific
+// value yet.
+export function applyTrainingDayAdjustment(baseTargets, type, intensity) {
+  const multiplier = trainingCarbMultiplier(type, intensity);
+  if (multiplier === 1) return baseTargets;
   const carbsG = Math.round(baseTargets.carbsG * multiplier);
   const calories = Math.round((baseTargets.proteinG * 4 + carbsG * 4 + baseTargets.fatG * 9) / 10) * 10;
   return { ...baseTargets, carbsG, calories };

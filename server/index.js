@@ -301,11 +301,23 @@ const TRAINING_GUIDANCE = {
   legs: 'Today is a leg training day — favor higher-carb meals to replenish glycogen, alongside solid protein.',
   cardio: 'Today involves cardio training — favor higher-carb, easily digestible meals to fuel and replenish energy.',
 };
+// trainingLabel covers a user-created custom training type, which has no
+// entry above (there's no fixed set of possible names to write bespoke
+// guidance for) — a short generic sentence naming it is better than
+// silently dropping the context a custom type was created to carry.
+function buildTrainingGuidance(trainingType, trainingLabel, intensity) {
+  const base = TRAINING_GUIDANCE[trainingType]
+    || (trainingLabel ? `Today's training: ${String(trainingLabel).slice(0, 80)}. Favor meals with balanced protein and carbs appropriate for that effort.` : '');
+  if (!base) return '';
+  if (intensity === 'hard') return `${base} This was an especially hard session — lean toward the higher end of what's reasonable for carbs.`;
+  if (intensity === 'rest') return `${base} Treat today gently regardless of the training type above — keep it light.`;
+  return base;
+}
 
-// POST /find-recipes  { pantry: [], diets: [], time, mood, servings, trainingType }
+// POST /find-recipes  { pantry: [], diets: [], time, mood, servings, trainingType, trainingLabel, intensity }
 app.post('/find-recipes', requireAuth, costLimiter(10), async (req, res) => {
   try {
-    const { pantry, diets, time, mood, servings, trainingType } = req.body;
+    const { pantry, diets, time, mood, servings, trainingType, trainingLabel, intensity } = req.body;
     if (!Array.isArray(pantry) || pantry.length === 0) {
       return res.status(400).json({ error: 'Pantry list is required' });
     }
@@ -324,7 +336,7 @@ app.post('/find-recipes', requireAuth, costLimiter(10), async (req, res) => {
     const timeLimit = time && time !== 'any' ? parseInt(time, 10) : null;
     const timeText = timeLimit ? `under ${timeLimit} minutes` : 'no time limit';
     const serveText = servings === '6+' ? '6 or more' : (servings || '2');
-    const trainingGuidance = TRAINING_GUIDANCE[trainingType] || '';
+    const trainingGuidance = buildTrainingGuidance(trainingType, trainingLabel, intensity);
     const dietCritical = dietList.length
       ? `\nCRITICAL: the diets listed above are non-negotiable dietary and religious restrictions. Under no circumstances suggest a recipe containing any ingredient that violates ANY selected diet, even if that ingredient is in the user's pantry. If an ingredient like pork, alcohol, or shellfish conflicts with a selected diet (e.g. Halal, vegetarian, vegan), you must exclude it entirely from every suggested recipe — do not list it in "ingredients", "usesFromShelf", or "missing", and do not suggest it as something to pick up either. When in doubt about whether an ingredient is compliant, leave it out.\n`
       : '';
