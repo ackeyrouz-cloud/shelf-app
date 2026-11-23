@@ -11,8 +11,7 @@ import { HERO_GRADIENT, HERO_GRADIENT_START, HERO_GRADIENT_END } from '../../the
 import { MacroRing } from '../../components/MacroRing';
 import { NutrientProgressBar } from '../../components/NutrientProgressBar';
 import { MealLogEntry } from '../../components/MealLogEntry';
-import { FilterBlock } from '../../components/FilterBlock';
-import { ChipRow } from '../../components/ChipRow';
+import { TrainingCard } from '../../components/TrainingCard';
 import { FloatingChip } from '../../components/FloatingChip';
 import { StreakFlame } from '../../components/StreakFlame';
 import { Skeleton } from '../../components/Skeleton';
@@ -26,8 +25,9 @@ import {
   getWaterForDate, addWater, resetWaterForDate,
 } from '../../lib/water';
 import {
-  TRAINING_TYPES, getTrainingTypeForDate, setTrainingTypeForDate, clearTrainingTypeForDate,
+  trainingWeekStart, getTrainingDaysForWeek, setTrainingDayForDate, clearTrainingDayForDate,
 } from '../../lib/trainingDay';
+import { getTrainingTypes } from '../../lib/trainingTypes';
 import { applyTrainingDayAdjustment } from '../../lib/targets';
 import { getLoggingStreak } from '../../lib/streak';
 
@@ -60,8 +60,22 @@ export function ProfileScreen({ navigation }) {
   const [customWaterOpen, setCustomWaterOpen] = useState(false);
   const [customWaterText, setCustomWaterText] = useState('');
 
-  // null = not set for this day — baseline profile targets apply unchanged.
-  const [trainingType, setTrainingType] = useState(null);
+  // Training types (built-in + this user's custom ones) rarely change —
+  // fetched once and refreshed on focus so a type created on the full
+  // Training screen shows up here without a manual reload. trainingWeekMap
+  // holds the currently-displayed week's 7 days as { 'YYYY-MM-DD': {
+  // typeId, intensity } } — absence of an entry (or a null typeId) means
+  // "not set for this day," baseline profile targets apply unchanged.
+  const [trainingTypes, setTrainingTypes] = useState([]);
+  const [trainingWeekMap, setTrainingWeekMap] = useState({});
+  const todayKey = localDateString(new Date());
+  const trainingWeekStartDate = useMemo(() => trainingWeekStart(selectedDate), [selectedDate.getTime()]);
+  const selectedDayKey = localDateString(selectedDate);
+  const selectedDayEntry = trainingWeekMap[selectedDayKey] || { typeId: null, intensity: 'moderate' };
+  const selectedTrainingType = useMemo(
+    () => trainingTypes.find((t) => t.id === selectedDayEntry.typeId) || null,
+    [trainingTypes, selectedDayEntry.typeId],
+  );
 
   const [streak, setStreak] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -109,11 +123,16 @@ export function ProfileScreen({ navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate.getTime()]);
 
-  const fetchTrainingType = useCallback(async () => {
-    const { trainingType: value } = await getTrainingTypeForDate(selectedDate);
-    setTrainingType(value);
+  const fetchTrainingTypes = useCallback(async () => {
+    const { data } = await getTrainingTypes();
+    setTrainingTypes(data);
+  }, []);
+
+  const fetchTrainingWeek = useCallback(async () => {
+    const { data } = await getTrainingDaysForWeek(trainingWeekStartDate);
+    setTrainingWeekMap(data);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDate.getTime()]);
+  }, [trainingWeekStartDate.getTime()]);
 
   // The streak reflects real-world "today", not whichever day is currently
   // selected in the date-nav — refetched on focus only, not on date change.
@@ -133,31 +152,57 @@ export function ProfileScreen({ navigation }) {
       fetchLogs();
       fetchWater();
       fetchStreak();
-      fetchTrainingType();
+      fetchTrainingTypes();
+      fetchTrainingWeek();
       setFocusKey((k) => k + 1);
-    }, [fetchLogs, fetchWater, fetchStreak, fetchTrainingType]),
+    }, [fetchLogs, fetchWater, fetchStreak, fetchTrainingTypes, fetchTrainingWeek]),
   );
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchLogs(), fetchWater(), fetchStreak(), fetchTrainingType()]);
+    await Promise.all([fetchLogs(), fetchWater(), fetchStreak(), fetchTrainingTypes(), fetchTrainingWeek()]);
     setRefreshing(false);
     // The reward for pulling: replay the staggered card entrance and the
     // ring/bar count-up, not just a silent data swap underneath.
     setFocusKey((k) => k + 1);
   };
 
-  // Tapping the already-active chip clears it back to "not set" rather than
-  // re-setting the same value — ChipRow itself has no notion of "toggle off".
-  const handleSelectTrainingType = async (v) => {
-    const previous = trainingType;
-    const next = trainingType === v ? null : v;
-    setTrainingType(next);
-    const { error } = next
-      ? await setTrainingTypeForDate(userId, next, selectedDate)
-      : await clearTrainingTypeForDate(selectedDate);
+  const handleChangeTrainingWeek = (direction) => setSelectedDate((d) => addDays(d, direction * 7));
+  const handleSelectTrainingDate = (date) => setSelectedDate(date);
+
+  // TrainingCard already resolves "tap the already-active chip" to null
+  // itself, so this just persists whatever final typeId it hands back.
+  // A brand-new type for this day picks up that type's own suggested
+  // intensity; swapping types on a day that already had one keeps
+  // whatever the user had already dialed in rather than resetting it.
+  const handleChangeTrainingType = async (typeId) => {
+    const previous = trainingWeekMap[selectedDayKey];
+    if (typeId == null) {
+      setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: { typeId: null, intensity: 'moderate' } }));
+      const { error } = await clearTrainingDayForDate(selectedDate);
+      if (error) {
+        setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: previous }));
+        Alert.alert("Couldn't save that", 'Check your connection and try again.');
+      }
+      return;
+    }
+    const newType = trainingTypes.find((t) => t.id === typeId);
+    const intensity = previous?.typeId ? previous.intensity : (newType?.intensity || 'moderate');
+    setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: { typeId, intensity } }));
+    const { error } = await setTrainingDayForDate(userId, { typeId, intensity }, selectedDate);
     if (error) {
-      setTrainingType(previous);
+      setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: previous || { typeId: null, intensity: 'moderate' } }));
+      Alert.alert("Couldn't save that", 'Check your connection and try again.');
+    }
+  };
+
+  const handleChangeTrainingIntensity = async (intensity) => {
+    const previous = trainingWeekMap[selectedDayKey];
+    if (!previous?.typeId) return;
+    setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: { ...previous, intensity } }));
+    const { error } = await setTrainingDayForDate(userId, { typeId: previous.typeId, intensity }, selectedDate);
+    if (error) {
+      setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: previous }));
       Alert.alert("Couldn't save that", 'Check your connection and try again.');
     }
   };
@@ -202,13 +247,18 @@ export function ProfileScreen({ navigation }) {
     );
   };
 
-  const adjustedTargets = useMemo(() => applyTrainingDayAdjustment({
+  const baseTargets = useMemo(() => ({
     calories: profile?.target_calories,
     proteinG: profile?.target_protein_g,
     carbsG: profile?.target_carbs_g,
     fatG: profile?.target_fat_g,
     fiberG: profile?.target_fiber_g,
-  }, trainingType), [profile?.target_calories, profile?.target_protein_g, profile?.target_carbs_g, profile?.target_fat_g, profile?.target_fiber_g, trainingType]);
+  }), [profile?.target_calories, profile?.target_protein_g, profile?.target_carbs_g, profile?.target_fat_g, profile?.target_fiber_g]);
+
+  const adjustedTargets = useMemo(
+    () => applyTrainingDayAdjustment(baseTargets, selectedTrainingType, selectedDayEntry.intensity),
+    [baseTargets, selectedTrainingType, selectedDayEntry.intensity],
+  );
 
   const totals = useMemo(() => logs.reduce((acc, log) => {
     const s = log.servings_logged;
@@ -291,12 +341,22 @@ export function ProfileScreen({ navigation }) {
 
         {hasTargets && (
           <>
-            <Animated.View key={`training-${focusKey}`} entering={FadeInUp.duration(320)}>
-              <View style={[common.card, { marginTop: 4 }]}>
-                <FilterBlock title="Training day">
-                  <ChipRow options={TRAINING_TYPES} value={trainingType} onChange={handleSelectTrainingType} />
-                </FilterBlock>
-              </View>
+            <Animated.View key={`training-${focusKey}`} entering={FadeInUp.duration(320)} style={{ marginTop: 4 }}>
+              <TrainingCard
+                weekStart={trainingWeekStartDate}
+                selectedDate={selectedDate}
+                todayKey={todayKey}
+                trainingMap={trainingWeekMap}
+                types={trainingTypes}
+                selectedTypeId={selectedDayEntry.typeId}
+                selectedIntensity={selectedDayEntry.intensity}
+                baseTargets={baseTargets}
+                onSelectDate={handleSelectTrainingDate}
+                onChangeWeek={handleChangeTrainingWeek}
+                onChangeType={handleChangeTrainingType}
+                onChangeIntensity={handleChangeTrainingIntensity}
+                onOpenTraining={() => navigation.navigate('Training')}
+              />
             </Animated.View>
 
             <Animated.View key={`hero-${focusKey}`} entering={FadeInUp.delay(70).duration(320)}>

@@ -24,13 +24,14 @@ export function NutrientProgressBar({ label, consumed, target, unit = 'g', color
 
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
   const displayConsumed = useCountUp(consumed, { duration: 300 });
+  const displayTarget = useCountUp(target > 0 ? target : 0, { duration: 300 });
 
   return (
     <View style={styles.row}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{label}</Text>
         <Text style={styles.value}>
-          {displayConsumed}<Text style={styles.valueMuted}> / {Math.round(target)}{unit}</Text>
+          {displayConsumed}<Text style={styles.valueMuted}> / {displayTarget}{unit}</Text>
         </Text>
       </View>
       <View style={styles.track}>

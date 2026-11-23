@@ -44,6 +44,7 @@ export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'K
     strokeDashoffset: circumference * (1 - animatedFraction.value),
   }));
   const displayValue = useCountUp(value);
+  const displayTarget = useCountUp(target > 0 ? target : 0);
 
   const glow = useSharedValue(0);
   useEffect(() => {
@@ -83,7 +84,7 @@ export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'K
       <View style={styles.center} pointerEvents="none">
         <Text style={[styles.value, { fontSize: valueFontSize }]}>{displayValue}</Text>
         {target > 0 ? (
-          <Text style={[styles.label, { fontSize: labelFontSize }]}>/ {Math.round(target)} {unit}</Text>
+          <Text style={[styles.label, { fontSize: labelFontSize }]}>/ {displayTarget} {unit}</Text>
         ) : (
           <Text style={[styles.label, { fontSize: labelFontSize }]}>{label}</Text>
         )}
