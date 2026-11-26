@@ -12,7 +12,7 @@
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.yourname.shelf",
+      "bundleIdentifier": "com.anthonykeyrouz.shelf",
       "infoPlist": {
         "NSCameraUsageDescription": "Shelf uses your camera to identify ingredients on your shelf and to scan product barcodes, so you don't have to type them."
       }
@@ -22,7 +22,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B241C"
       },
-      "package": "com.yourname.shelf",
+      "package": "com.anthonykeyrouz.shelf",
       "permissions": [
         "CAMERA"
       ]
