@@ -49,9 +49,7 @@ export function ShelfScreen() {
 
   // No haptic fired here — PantryTag's own gesture (swipe-flick or the ×)
   // already fires one on removal, whichever path got used.
-  const handleRemove = (id) => {
-    removeItem(id);
-  };
+  const handleRemove = (id) => removeItem(id);
 
   const handleClearAll = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);

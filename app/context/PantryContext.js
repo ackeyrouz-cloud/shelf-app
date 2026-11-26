@@ -84,8 +84,9 @@ export function PantryProvider({ children }) {
     setPantryBusy(false);
   };
 
+  // Resolves false when nothing was removed, so the tag can slide back.
   const removeItem = async (id) => {
-    if (pantryBusy) return;
+    if (pantryBusy) return false;
     setPantryError('');
     setPantryBusy(true);
     const { error: deleteError } = await supabase.from('pantry_items').delete().eq('id', id);
@@ -95,6 +96,7 @@ export function PantryProvider({ children }) {
       setPantry(prev => prev.filter(p => p.id !== id));
     }
     setPantryBusy(false);
+    return !deleteError;
   };
 
   const clearAll = async () => {

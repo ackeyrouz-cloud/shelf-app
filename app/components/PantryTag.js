@@ -45,9 +45,15 @@ export function PantryTag({ name, onRemove, disabled, drop = false, dropDelay = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const triggerRemove = () => {
+  const triggerRemove = async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onRemove();
+    const removed = await onRemove();
+    if (removed === false) {
+      // Still on the shelf — bring the tag back instead of leaving it invisible.
+      crossedRef.value = false;
+      gone.value = withTiming(0, { duration: 180 });
+      translateX.value = withSpring(0, SPRING);
+    }
   };
 
   const pan = Gesture.Pan()
