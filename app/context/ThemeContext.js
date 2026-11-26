@@ -28,7 +28,12 @@ export function ThemeProvider({ children }) {
   // setting — app.json's userInterfaceStyle is left as "automatic" so this
   // runtime override isn't fighting a hardcoded native declaration.
   useEffect(() => {
-    Appearance.setColorScheme(mode);
+    // react-native-web's Appearance shim doesn't implement this — guard
+    // rather than crash the whole app on web; native (iOS/Android) always
+    // has it, so this is a no-op difference there.
+    if (typeof Appearance.setColorScheme === 'function') {
+      Appearance.setColorScheme(mode);
+    }
   }, [mode]);
 
   const setThemeMode = (next) => {
