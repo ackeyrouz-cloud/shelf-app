@@ -10,4 +10,4 @@ export const FONTS = {
   bodyRegular: 'Manrope_400Regular',
   bodySemiBold: 'Manrope_600SemiBold',
   bodyBold: 'Manrope_700Bold',
-};
+} as const;

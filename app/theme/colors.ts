@@ -62,7 +62,9 @@ export const LIGHT_COLORS = {
   errorText: '#C23B40',
 };
 
-export const DARK_COLORS = {
+export type ThemeColors = Record<keyof typeof LIGHT_COLORS, string>;
+
+export const DARK_COLORS: ThemeColors = {
   bg: '#0B241C',
   surface: '#0B241C',
   surfaceSoft: '#123B2E',
