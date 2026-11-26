@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   SafeAreaView, ScrollView, View, Text, TextInput,
   ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { FilterBlock } from '../../components/FilterBlock';
@@ -53,13 +54,17 @@ export function RecipesScreen({ navigation, onAssign }) {
   const loadingTimers = useRef([]);
 
   // Recipe search has no date concept of its own — it's always "right
-  // now" — so this reads today's training context once on mount as
+  // now" — so this reads today's training context on every focus as
   // ambient context, rather than exposing a duplicate control here.
   // trainingContext.type stays null when nothing's set for today = no bias.
   const [trainingContext, setTrainingContext] = useState({ type: null, intensity: 'moderate' });
-  useEffect(() => {
-    getTrainingContextForDate(new Date()).then(({ type, intensity }) => setTrainingContext({ type, intensity }));
-  }, []);
+  useFocusEffect(useCallback(() => {
+    let cancelled = false;
+    getTrainingContextForDate(new Date()).then(({ type, intensity, error: trainingError }) => {
+      if (!cancelled && !trainingError) setTrainingContext({ type, intensity });
+    });
+    return () => { cancelled = true; };
+  }, []));
 
   useEffect(() => () => loadingTimers.current.forEach(clearTimeout), []);
 
