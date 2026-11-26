@@ -1,10 +1,45 @@
-import { INTENSITY_SCALARS } from './trainingConstants';
+import { INTENSITY_SCALARS, type Intensity } from './trainingConstants';
 
-export const SEX_OPTIONS = [
+export type Sex = 'male' | 'female';
+export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
+
+export interface TargetInputs {
+  weight: number; // kg
+  height: number; // cm
+  age: number;
+  sex: Sex;
+  activityLevel: ActivityLevel;
+  targetWeight: number; // kg
+  targetTimeframeWeeks: number;
+}
+
+export interface MacroTargets {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG?: number | null;
+}
+
+export interface CalculatedTargets extends MacroTargets {
+  bmr: number;
+  tdee: number;
+  weeklyGoalRateKg: number;
+  fiberG: number;
+  showWarning: boolean;
+}
+
+/** The fields of a training_types row the math needs. */
+export interface TrainingTypeLike {
+  carb_multiplier: number | string;
+  intensity?: Intensity | null;
+}
+
+export const SEX_OPTIONS: { v: Sex; label: string }[] = [
   { v: 'male', label: 'Male' },
   { v: 'female', label: 'Female' },
 ];
-const ACTIVITY_MULTIPLIERS = {
+const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
   sedentary: 1.2,
   light: 1.375,
   moderate: 1.55,
@@ -24,7 +59,7 @@ const KCAL_PER_KG_FAT = 7700;
 const MAX_WEEKLY_LOSS_PCT_BODYWEIGHT = 0.01; // 1% bodyweight/week ceiling
 const MIN_SURPLUS_KCAL = 250;
 const MAX_SURPLUS_KCAL = 500;
-const MIN_CALORIES_KCAL = { male: 1500, female: 1200 };
+const MIN_CALORIES_KCAL: Record<Sex, number> = { male: 1500, female: 1200 };
 const MIN_FIBER_G = 25;
 const MAX_FIBER_G = 40;
 const MIN_CARBS_G = 50;
@@ -47,7 +82,15 @@ const OBESITY_BMI_THRESHOLD = 30;
 // never drift apart, even when a macro floor overrides the pure TDEE
 // math. See lib/__tests__/targets.test.mjs for the invariant check
 // (protein×4 + carbs×4 + fat×9 ≈ calories) across 10 profiles.
-export function calculateTargets({ weight, height, age, sex, activityLevel, targetWeight, targetTimeframeWeeks }) {
+export function calculateTargets({
+  weight,
+  height,
+  age,
+  sex,
+  activityLevel,
+  targetWeight,
+  targetTimeframeWeeks,
+}: TargetInputs): CalculatedTargets {
   const bmr = sex === 'male' ? 10 * weight + 6.25 * height - 5 * age + 5 : 10 * weight + 6.25 * height - 5 * age - 161;
 
   const tdee = bmr * (ACTIVITY_MULTIPLIERS[activityLevel] || ACTIVITY_MULTIPLIERS.sedentary);
@@ -123,7 +166,7 @@ export function calculateTargets({ weight, height, age, sex, activityLevel, targ
 // applyTrainingDayAdjustment so callers that only need the percentage (the
 // Training card's "carbs +25%" summary line) don't have to re-derive it
 // from a full targets object.
-export function trainingCarbMultiplier(type, intensity) {
+export function trainingCarbMultiplier(type: TrainingTypeLike | null | undefined, intensity?: Intensity | null): number {
   if (!type) return 1;
   const resolvedIntensity = intensity || type.intensity || 'moderate';
   return Number(type.carb_multiplier) * (INTENSITY_SCALARS[resolvedIntensity] ?? 1);
@@ -135,7 +178,11 @@ export function trainingCarbMultiplier(type, intensity) {
 // unchanged); `intensity` is the day's own dial, defaulting to the type's
 // own suggested intensity when the caller doesn't have a more specific
 // value yet.
-export function applyTrainingDayAdjustment(baseTargets, type, intensity) {
+export function applyTrainingDayAdjustment<T extends MacroTargets>(
+  baseTargets: T,
+  type: TrainingTypeLike | null | undefined,
+  intensity?: Intensity | null,
+): T {
   const multiplier = trainingCarbMultiplier(type, intensity);
   if (multiplier === 1) return baseTargets;
   const carbsG = Math.round(baseTargets.carbsG * multiplier);

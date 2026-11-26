@@ -1,9 +1,11 @@
 // Pure data, zero imports — deliberately split out of trainingTypes.js
 // (which pulls in the Supabase client) so anything that only needs these
-// constants, including targets.js's plain-arithmetic macro math and its
+// constants, including targets.ts's plain-arithmetic macro math and its
 // plain-Node unit test, never has to load a React Native module just to
 // read a lookup table.
-export const INTENSITY_LEVELS = [
+export type Intensity = 'rest' | 'light' | 'moderate' | 'hard';
+
+export const INTENSITY_LEVELS: { v: Intensity; label: string }[] = [
   { v: 'rest', label: 'Rest' },
   { v: 'light', label: 'Light' },
   { v: 'moderate', label: 'Moderate' },
@@ -16,7 +18,7 @@ export const INTENSITY_LEVELS = [
 // type intensity is paired with); this is just a rough mental model for
 // "what does Hard generally mean" while choosing, before a type is even
 // picked.
-export const INTENSITY_INFO = {
+export const INTENSITY_INFO: Record<Intensity, { description: string; effect: string }> = {
   rest: { description: 'Recovery day', effect: '−15%' },
   light: { description: 'Walk, yoga, easy session under 45 min', effect: '0%' },
   moderate: { description: 'Normal workout or run', effect: '+10%' },
@@ -29,4 +31,4 @@ export const INTENSITY_INFO = {
 // true rest day's adjustment even if a muscle-group type is still
 // selected (picked Legs but it was an easy session), rather than the
 // type alone deciding the outcome.
-export const INTENSITY_SCALARS = { rest: 0.7, light: 0.9, moderate: 1.0, hard: 1.15 };
+export const INTENSITY_SCALARS: Record<Intensity, number> = { rest: 0.7, light: 0.9, moderate: 1.0, hard: 1.15 };

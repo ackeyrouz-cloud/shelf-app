@@ -7,7 +7,7 @@
 // this file imports it directly, unmodified.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateTargets, applyTrainingDayAdjustment } from '../targets.js';
+import { calculateTargets, applyTrainingDayAdjustment } from '../targets.ts';
 
 const INTENSITIES = ['rest', 'light', 'moderate', 'hard'];
 // A representative muscle-group type (Push's real carb_multiplier) used
