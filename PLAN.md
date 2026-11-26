@@ -19,9 +19,7 @@ Stack: Expo SDK 58 · Reanimated 4 + Skia · Supabase · Express on Render · An
 - Migrations 20261126000000 (hardening) + 20261126010000 (slug built-in only) run by owner
 
 ## In progress
-- C) Mockup approved with 8 owner changes (https://claude.ai/artifact/DXspyMUTNaxfbXKqtk2nyg). Profile v2 published (date pill, fiber 2×2, scroll padding frame, training sheet light+dark, radial glow) — NOT yet self-checked (scroll offset -280 in Main.dc.html is an estimate; local render tool needs to skip wrapper files).
-  Left: Shelf (pinned "Cook with these 14 →" pill above tab bar + fade, explain/drop green dot), Recipes (labelled macros P/C/F, dish tile with ingredient tint + line icon, saved diet pre-selected), docs/ART_NEEDED.md, re-run self-check, show owner, then implement Profile first.
-  Mockup source: scratchpad canvas/project (session-local) — the published artifact is the durable copy.
+- C) Mockup v2 published with all 8 owner changes and self-check passed (https://claude.ai/artifact/DXspyMUTNaxfbXKqtk2nyg). Waiting for owner OK, then implement Profile → Shelf → Recipes.
 
 ## Next
 1. C) owner OK on mockup → implement screen by screen
