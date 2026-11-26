@@ -154,7 +154,7 @@ export function calculateTargets({
 // Two independent axes combine multiplicatively: the chosen type's own
 // carb_multiplier (a muscle-group/activity baseline, e.g. Legs runs higher
 // than Push) times that specific day's intensity scalar (see
-// lib/trainingConstants.js's INTENSITY_SCALARS — "Rest" intensity pulls the
+// lib/trainingConstants.ts's INTENSITY_SCALARS — "Rest" intensity pulls the
 // result back down toward a true rest day even if a muscle-group type is
 // still selected; "Hard" pushes it up further). Neither axis alone decides
 // the outcome, and this always multiplies against the caller's BASE

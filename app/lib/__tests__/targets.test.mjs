@@ -3,7 +3,7 @@
 // Run with: node --test app/lib/__tests__/targets.test.mjs
 //
 // .mjs (not .js) so Node treats this as ESM regardless of this package's
-// own CommonJS default — targets.js is written as ESM for Metro, and
+// own CommonJS default — targets.ts is written as ESM for Metro, and
 // this file imports it directly, unmodified.
 import test from 'node:test';
 import assert from 'node:assert/strict';

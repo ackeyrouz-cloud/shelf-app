@@ -1,8 +1,8 @@
 import { supabase } from './supabase';
 
 // Re-exported for every existing caller that imports these from here —
-// the constants themselves now live in trainingConstants.js (no
-// Supabase import) so targets.js and its unit test can use them without
+// the constants themselves now live in trainingConstants.ts (no
+// Supabase import) so targets.ts and its unit test can use them without
 // pulling in a React Native module.
 export { INTENSITY_LEVELS, INTENSITY_INFO, INTENSITY_SCALARS } from './trainingConstants';
 

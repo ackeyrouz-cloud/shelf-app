@@ -26,7 +26,7 @@ export const INTENSITY_INFO: Record<Intensity, { description: string; effect: st
 };
 
 // Multiplies on top of a type's own carb_multiplier for the specific
-// day's dial — see applyTrainingDayAdjustment in targets.js for how the
+// day's dial — see applyTrainingDayAdjustment in targets.ts for how the
 // two combine. "Rest" intensity deliberately pulls a day back toward a
 // true rest day's adjustment even if a muscle-group type is still
 // selected (picked Legs but it was an easy session), rather than the

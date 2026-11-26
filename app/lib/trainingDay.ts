@@ -1,7 +1,18 @@
 import { supabase } from './supabase';
 import { localDateString } from './mealLogs';
+import type { Intensity } from './trainingConstants';
 
-function addDays(date, delta) {
+type DbError = { code?: string; message?: string } | null | undefined;
+
+export interface TrainingDayEntry {
+  typeId: string | null;
+  intensity: Intensity;
+}
+
+/** 'YYYY-MM-DD' -> that day's entry. */
+export type TrainingWeekMap = Record<string, TrainingDayEntry>;
+
+function addDays(date: Date, delta: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
 }
 
@@ -10,11 +21,11 @@ function addDays(date, delta) {
 // column the app no longer writes) tells them something actionable
 // instead of a blanket "check your connection" that sends them chasing
 // their wifi for a bug that was never going to go away on retry.
-export function describeTrainingDayError(error) {
+export function describeTrainingDayError(error: DbError): string {
   if (__DEV__) console.error('[trainingDay]', error);
   if (!error) return '';
   if (
-    ['42P01', '42703', '23502'].includes(error.code) ||
+    ['42P01', '42703', '23502'].includes(error.code ?? '') ||
     /does not exist|violates not-null/i.test(error.message || '')
   ) {
     return "Your app's database schema is out of date — ask your developer to run the latest migration.";
@@ -28,34 +39,42 @@ export function describeTrainingDayError(error) {
 // Monday-start week containing `date` — a real calendar week (for the
 // week strip's M T W T F S S), not mealPlans.js's rolling-from-today
 // window, which is a different concept used for a different screen.
-export function trainingWeekStart(date = new Date()) {
+export function trainingWeekStart(date: Date = new Date()): Date {
   const day = date.getDay(); // 0 = Sunday
   const diffToMonday = day === 0 ? -6 : 1 - day;
   return addDays(date, diffToMonday);
 }
 
-export function trainingWeekDates(weekStart) {
+export function trainingWeekDates(weekStart: Date): Date[] {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 }
 
 // null typeId means "not set" — the caller's baseline targets apply
 // unchanged. intensity always has a value (defaults to 'moderate') since
 // it's meaningless on its own without a type, but harmless to carry.
-export async function getTrainingDayForDate(date = new Date()) {
+export async function getTrainingDayForDate(date: Date = new Date()) {
   const { data, error } = await supabase
     .from('training_days')
     .select('type_id, intensity')
     .eq('log_date', localDateString(date))
     .maybeSingle();
-  if (error) return { typeId: null, intensity: 'moderate', error };
-  return { typeId: data?.type_id ?? null, intensity: data?.intensity ?? 'moderate', error: null };
+  if (error) return { typeId: null, intensity: 'moderate' as Intensity, error };
+  return {
+    typeId: (data?.type_id as string | null) ?? null,
+    intensity: ((data?.intensity as Intensity | null) ?? 'moderate') as Intensity,
+    error: null,
+  };
 }
 
 // Plain upsert, not an RPC — this sets the day's value outright rather
 // than accumulating like water's increment_water, so there's no
 // read-then-write race to guard against. userId is passed explicitly (as
 // logMeal does) rather than read from supabase.auth.getUser() here.
-export async function setTrainingDayForDate(userId, { typeId, intensity = 'moderate' }, date = new Date()) {
+export async function setTrainingDayForDate(
+  userId: string,
+  { typeId, intensity = 'moderate' }: { typeId: string | null; intensity?: Intensity },
+  date: Date = new Date(),
+) {
   return supabase
     .from('training_days')
     .upsert(
@@ -64,7 +83,7 @@ export async function setTrainingDayForDate(userId, { typeId, intensity = 'moder
     );
 }
 
-export async function clearTrainingDayForDate(date = new Date()) {
+export async function clearTrainingDayForDate(date: Date = new Date()) {
   return supabase.from('training_days').delete().eq('log_date', localDateString(date));
 }
 
@@ -72,7 +91,7 @@ export async function clearTrainingDayForDate(date = new Date()) {
 // used wherever the caller needs the type's own name/slug/multiplier, not
 // just its id (RecipesScreen's recipe-guidance request, Profile's targets
 // calculation).
-export async function getTrainingContextForDate(date = new Date()) {
+export async function getTrainingContextForDate(date: Date = new Date()) {
   const { typeId, intensity, error } = await getTrainingDayForDate(date);
   if (error || !typeId) return { type: null, intensity, error };
   const { data: type, error: typeError } = await supabase
@@ -87,7 +106,7 @@ export async function getTrainingContextForDate(date = new Date()) {
 // For the week strip and the weekly plan editor — one query for all 7
 // days, returned as a plain { 'YYYY-MM-DD': { typeId, intensity } } map
 // so callers never have to care which dates came back empty.
-export async function getTrainingDaysForWeek(weekStart) {
+export async function getTrainingDaysForWeek(weekStart: Date) {
   const dates = trainingWeekDates(weekStart).map(localDateString);
   const { data, error } = await supabase
     .from('training_days')
@@ -95,7 +114,7 @@ export async function getTrainingDaysForWeek(weekStart) {
     .gte('log_date', dates[0])
     .lte('log_date', dates[6]);
   if (error) return { data: {}, error };
-  const map = {};
+  const map: TrainingWeekMap = {};
   for (const row of data || []) {
     map[row.log_date] = { typeId: row.type_id, intensity: row.intensity };
   }
@@ -108,7 +127,7 @@ export async function getTrainingDaysForWeek(weekStart) {
 // current one (there's nothing to copy), and this never clears a day
 // that already has something set — "no destructive surprise" is the
 // whole point of a copy action.
-export async function copyLastWeek(userId, weekStart) {
+export async function copyLastWeek(userId: string, weekStart: Date) {
   const previousWeekStart = addDays(weekStart, -7);
   const { data: previous, error } = await getTrainingDaysForWeek(previousWeekStart);
   if (error) return { error };
