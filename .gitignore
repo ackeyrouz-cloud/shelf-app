@@ -10,3 +10,6 @@ npm-debug.*
 *.mobileprovision
 .DS_Store
 ~$*
+
+# Simulator videos (screenshots are kept)
+docs/snapshots/**/*.mp4
