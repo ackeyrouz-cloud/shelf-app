@@ -41,7 +41,12 @@ export function ShoppingListScreen({ navigation, route }) {
     Haptics.selectionAsync();
     setGenerating(true);
     setError('');
-    const { data: plans } = await getMealPlansForWeek(parseLocalDate(weekStartDate));
+    const { data: plans, error: plansError } = await getMealPlansForWeek(parseLocalDate(weekStartDate));
+    if (plansError) {
+      setGenerating(false);
+      setError("Couldn't load your meal plan. Check your connection and try again.");
+      return;
+    }
     const { data, error: genError, empty } = await generateShoppingList({
       userId, weekStartDate, plans, pantry: pantry.map((p) => p.name),
     });

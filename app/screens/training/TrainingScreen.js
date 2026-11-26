@@ -267,6 +267,9 @@ export function TrainingScreen({ navigation }) {
     if (a.error || b.error) {
       setWeekMap((prev) => ({ ...prev, [fromKey]: fromEntry, [toKey]: toEntry }));
       toastRef.current?.show({ text: describeTrainingDayError(a.error || b.error), haptic: Haptics.NotificationFeedbackType.Error });
+      // One of the two writes may have succeeded — show what's really saved.
+      const { data: saved, error: reloadError } = await getTrainingDaysForWeek(weekStart);
+      if (!reloadError) setWeekMap(saved);
     }
   };
 
@@ -346,8 +349,12 @@ export function TrainingScreen({ navigation }) {
       text: `Deleted ${type.name}`,
       actionLabel: 'Undo',
       onAction: async () => {
-        const { data } = await createTrainingType({ userId, name: type.name, emoji: type.emoji, intensity: type.intensity });
-        if (data) setTypes((prev) => [...prev, data]);
+        const { data, error: undoError } = await createTrainingType({ userId, name: type.name, emoji: type.emoji, intensity: type.intensity });
+        if (undoError) {
+          toastRef.current?.show({ text: describeTrainingTypeError(undoError, type.name), haptic: Haptics.NotificationFeedbackType.Error });
+          return;
+        }
+        setTypes((prev) => [...prev, data]);
       },
     });
   };

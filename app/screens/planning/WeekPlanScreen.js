@@ -81,10 +81,13 @@ export function WeekPlanScreen({ navigation }) {
 
   const handleLog = async (plan) => {
     setLoggingId(plan.id);
-    const { data, error: logError } = await logPlannedMeal({ userId, plan });
+    setError('');
+    const { data, error: logError, stillLogged } = await logPlannedMeal({ userId, plan });
     setLoggingId(null);
     if (logError) {
-      setError("Couldn't log that meal. Try again.");
+      setError(stillLogged
+        ? "The meal was logged, but the plan didn't update. Check today's meals before logging it again."
+        : "Couldn't log that meal. Try again.");
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -93,8 +96,13 @@ export function WeekPlanScreen({ navigation }) {
 
   const handleRemove = async (plan) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setError('');
     const { error: removeError } = await removePlannedMeal(plan.id);
-    if (!removeError) setPlans((prev) => prev.filter((p) => p.id !== plan.id));
+    if (removeError) {
+      setError("Couldn't remove that meal. Try again.");
+      return;
+    }
+    setPlans((prev) => prev.filter((p) => p.id !== plan.id));
   };
 
   return (

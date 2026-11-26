@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import * as Linking from 'expo-linking';
 import { supabase } from './supabase';
 
@@ -11,7 +12,10 @@ export async function handleAuthDeepLink(url) {
   const { queryParams } = Linking.parse(url);
   const code = queryParams?.code;
   if (typeof code === 'string' && code) {
-    await supabase.auth.exchangeCodeForSession(code);
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      Alert.alert("That link didn't work", 'It may have expired. Request a new one and open it on this phone.');
+    }
   }
 }
 

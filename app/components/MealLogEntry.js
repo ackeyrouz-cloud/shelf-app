@@ -37,10 +37,12 @@ export function MealLogEntry({ log, onChanged }) {
     setSaving(true);
     const { error } = await updateMealLogServings(log.id, servings);
     setSaving(false);
-    if (!error) {
-      setExpanded(false);
-      onChanged();
+    if (error) {
+      Alert.alert("Couldn't save that", 'Check your connection and try again.');
+      return;
     }
+    setExpanded(false);
+    onChanged();
   };
 
   const confirmDelete = () => {
@@ -55,7 +57,11 @@ export function MealLogEntry({ log, onChanged }) {
           style: 'destructive',
           onPress: async () => {
             const { error } = await deleteMealLog(log.id);
-            if (!error) onChanged();
+            if (error) {
+              Alert.alert("Couldn't delete that", 'Check your connection and try again.');
+              return;
+            }
+            onChanged();
           },
         },
       ],

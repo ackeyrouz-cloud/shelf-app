@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { SafeAreaView, ScrollView, View, Text, Switch, StyleSheet, Linking, ActivityIndicator } from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, Switch, StyleSheet, Linking, ActivityIndicator, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
@@ -66,6 +66,16 @@ export function SettingsScreen({ navigation }) {
     }
   };
 
+  const saveNotificationsPref = async (next) => {
+    const previous = !!profile?.notifications_enabled;
+    setProfile({ ...profile, notifications_enabled: next });
+    const { error } = await supabase.from('profiles').update({ notifications_enabled: next }).eq('id', userId);
+    if (error) {
+      setProfile({ ...profile, notifications_enabled: previous });
+      Alert.alert("Couldn't save that", 'Check your connection and try again.');
+    }
+  };
+
   // Notifications preference on: if OS permission isn't granted yet, ask for
   // it first — a saved "on" preference the OS is silently blocking would be
   // misleading. Denied-at-OS-level is reflected via notifPermission, not
@@ -81,12 +91,10 @@ export function SettingsScreen({ navigation }) {
         setNotifPermission(status);
       }
       if (status === 'granted') {
-        setProfile({ ...profile, notifications_enabled: true });
-        await supabase.from('profiles').update({ notifications_enabled: true }).eq('id', userId);
+        await saveNotificationsPref(true);
       }
     } else {
-      setProfile({ ...profile, notifications_enabled: false });
-      await supabase.from('profiles').update({ notifications_enabled: false }).eq('id', userId);
+      await saveNotificationsPref(false);
     }
     setNotifBusy(false);
   };

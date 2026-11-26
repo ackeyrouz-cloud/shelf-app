@@ -59,16 +59,16 @@ export async function generateShoppingList({ userId, weekStartDate, plans, pantr
 
   const weekStart = localDateString(weekStartDate);
 
-  const { data: existing } = await supabase
+  const { data: existing, error: readError } = await supabase
     .from('shopping_list_items')
-    .select('item_name, checked')
+    .select('id, item_name, checked')
     .eq('week_start_date', weekStart);
+  if (readError) return { data: [], error: 'error' };
   const checkedByName = new Map((existing || []).map((r) => [r.item_name, r.checked]));
-
-  const { error: deleteError } = await supabase.from('shopping_list_items').delete().eq('week_start_date', weekStart);
-  if (deleteError) return { data: [], error: 'error' };
-
-  if (items.length === 0) return { data: [], error: null };
+  const oldIds = (existing || []).map((r) => r.id);
+  const deleteByIds = async (ids) => (ids.length
+    ? supabase.from('shopping_list_items').delete().in('id', ids)
+    : { error: null });
 
   const rows = items.map((item) => ({
     user_id: userId,
@@ -78,10 +78,24 @@ export async function generateShoppingList({ userId, weekStartDate, plans, pantr
     checked: checkedByName.get(item.name) ?? false,
   }));
 
-  const { data: inserted, error: insertError } = await supabase
-    .from('shopping_list_items')
-    .insert(rows)
-    .select();
-  if (insertError) return { data: [], error: 'error' };
+  // Insert the new list BEFORE removing the old one, so a failed save never
+  // leaves the week empty.
+  let inserted = [];
+  if (rows.length) {
+    const { data: insertedRows, error: insertError } = await supabase
+      .from('shopping_list_items')
+      .insert(rows)
+      .select();
+    if (insertError) return { data: [], error: 'error' };
+    inserted = insertedRows;
+  }
+
+  const { error: deleteError } = await deleteByIds(oldIds);
+  if (deleteError) {
+    // Take the new rows back out so the list isn't doubled.
+    const { error: undoError } = await deleteByIds(inserted.map((r) => r.id));
+    if (undoError && __DEV__) console.error('[shoppingList] undo failed', undoError);
+    return { data: [], error: 'error' };
+  }
   return { data: inserted, error: null };
 }

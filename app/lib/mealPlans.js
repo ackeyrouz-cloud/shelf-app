@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { localDateString, logMeal } from './mealLogs';
+import { localDateString, logMeal, deleteMealLog } from './mealLogs';
 
 export const MEAL_SLOTS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_SLOT_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' };
@@ -112,6 +112,11 @@ export async function logPlannedMeal({ userId, plan }) {
     .eq('id', plan.id)
     .select()
     .single();
-  if (updateError) return { data: null, error: updateError };
+  if (updateError) {
+    // Undo the log, otherwise retrying would count this meal twice.
+    const { error: undoError } = await deleteMealLog(logged.id);
+    if (undoError) return { data: null, error: updateError, stillLogged: true };
+    return { data: null, error: updateError };
+  }
   return { data: updatedPlan, error: null };
 }
