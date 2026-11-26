@@ -1,9 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS, interpolate, Extrapolation,
+  useSharedValue, useAnimatedStyle, withSpring, withTiming, withDelay, runOnJS, interpolate, Extrapolation,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
@@ -11,6 +11,9 @@ import { useTheme } from '../context/ThemeContext';
 
 const DELETE_THRESHOLD = 56;
 const SPRING = { damping: 16, stiffness: 300, mass: 0.6 };
+// Lower damping than the swipe-back spring above — the point here is a
+// visible single overshoot-and-settle ("bounce"), not a quick snap.
+const DROP_SPRING = { damping: 11, stiffness: 190, mass: 0.7 };
 
 // A pantry item you can flick away in either direction, like pulling a
 // token off a string, instead of only ever hunting for the small × —
@@ -18,12 +21,29 @@ const SPRING = { damping: 16, stiffness: 300, mass: 0.6 };
 // Crossing the threshold mid-drag gives one light haptic (not repeated),
 // then the chip flies the rest of the way off and fades before the
 // actual removal fires, so the list never cuts the item away mid-motion.
-export function PantryTag({ name, onRemove, disabled }) {
+//
+// `drop`/`dropDelay`: when an item was JUST added (photo scan or typed
+// text — see PantryContext's lastAddedIds), it mounts falling from
+// above with a spring bounce, staggered by dropDelay ms from its
+// siblings in the same batch. Items already in the pantry on screen
+// load get drop=false and simply appear, same as before this existed.
+export function PantryTag({ name, onRemove, disabled, drop = false, dropDelay = 0 }) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const translateX = useSharedValue(0);
   const gone = useSharedValue(0);
   const crossedRef = useSharedValue(false);
+
+  const dropY = useSharedValue(drop ? -36 : 0);
+  const dropOpacity = useSharedValue(drop ? 0 : 1);
+  const dropScale = useSharedValue(drop ? 0.7 : 1);
+  useEffect(() => {
+    if (!drop) return;
+    dropY.value = withDelay(dropDelay, withSpring(0, DROP_SPRING));
+    dropScale.value = withDelay(dropDelay, withSpring(1, DROP_SPRING));
+    dropOpacity.value = withDelay(dropDelay, withTiming(1, { duration: 140 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const triggerRemove = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -55,10 +75,17 @@ export function PantryTag({ name, onRemove, disabled }) {
       }
     });
 
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }, { scale: interpolate(gone.value, [0, 1], [1, 0.8], Extrapolation.CLAMP) }],
-    opacity: interpolate(gone.value, [0, 1], [1, 0]),
-  }));
+  const style = useAnimatedStyle(() => {
+    const goneScale = interpolate(gone.value, [0, 1], [1, 0.8], Extrapolation.CLAMP);
+    return {
+      transform: [
+        { translateX: translateX.value },
+        { translateY: dropY.value },
+        { scale: goneScale * dropScale.value },
+      ],
+      opacity: interpolate(gone.value, [0, 1], [1, 0]) * dropOpacity.value,
+    };
+  });
 
   return (
     <GestureDetector gesture={pan}>

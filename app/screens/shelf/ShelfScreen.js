@@ -21,7 +21,7 @@ import { Skeleton } from '../../components/Skeleton';
 const STARTER_SUGGESTIONS = ['eggs', 'milk', 'rice', 'olive oil', 'onion'];
 
 export function ShelfScreen() {
-  const { pantry, pantryLoading, pantryBusy, pantryError, photoLoading, photoError, addFromText, removeItem, clearAll, pickPhoto, reloadPantry } = usePantry();
+  const { pantry, pantryLoading, pantryBusy, pantryError, photoLoading, photoError, lastAddedIds, addFromText, removeItem, clearAll, pickPhoto, reloadPantry } = usePantry();
   const { colors } = useTheme();
   const common = useCommonStyles();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -141,14 +141,25 @@ export function ShelfScreen() {
               ) : (
                 <>
                   <View style={styles.tags}>
-                    {pantry.map((item) => (
-                      <PantryTag
-                        key={item.id}
-                        name={item.name}
-                        disabled={pantryBusy}
-                        onRemove={() => handleRemove(item.id)}
-                      />
-                    ))}
+                    {pantry.map((item) => {
+                      // Staggered by this item's own position within the
+                      // most recent add batch — not its position in the
+                      // whole pantry list, so appending one item to an
+                      // already-long shelf never waits on a long-stale
+                      // delay. -1 (not in the batch) means an item already
+                      // on screen at load — it just appears, no drop.
+                      const batchIndex = lastAddedIds.indexOf(item.id);
+                      return (
+                        <PantryTag
+                          key={item.id}
+                          name={item.name}
+                          disabled={pantryBusy}
+                          onRemove={() => handleRemove(item.id)}
+                          drop={batchIndex >= 0}
+                          dropDelay={batchIndex >= 0 ? batchIndex * 70 : 0}
+                        />
+                      );
+                    })}
                   </View>
                   {pantry.length > 0 && (
                     <Text style={styles.swipeHint}>Flick an item away to remove it, or tap its ×.</Text>

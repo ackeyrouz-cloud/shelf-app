@@ -17,6 +17,12 @@ export function PantryProvider({ children }) {
   const [pantryError, setPantryError] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
   const [photoError, setPhotoError] = useState('');
+  // Ids from the most recent add (photo scan or typed text), in the order
+  // they were inserted — read by ShelfScreen to decide which PantryTags
+  // play the spring "drop" entrance and in what stagger order. Never
+  // auto-cleared: a stale id just means no component mounts for it again,
+  // so there's nothing left to animate — harmless to leave as-is.
+  const [lastAddedIds, setLastAddedIds] = useState([]);
 
   const fetchPantry = useCallback(async () => {
     const { data, error: fetchError } = await supabase
@@ -73,6 +79,7 @@ export function PantryProvider({ children }) {
       setPantryError("Couldn't add that to your pantry. Check your connection and try again.");
     } else {
       setPantry(prev => [...prev, ...(data || [])]);
+      setLastAddedIds((data || []).map(i => i.id));
     }
     setPantryBusy(false);
   };
@@ -148,6 +155,7 @@ export function PantryProvider({ children }) {
             setPhotoError("Identified items, but couldn't save them to your pantry. Try again.");
           } else {
             setPantry(prev => [...prev, ...(inserted || [])]);
+            setLastAddedIds((inserted || []).map(i => i.id));
           }
         }
       } else {
@@ -168,6 +176,7 @@ export function PantryProvider({ children }) {
     pantryError,
     photoLoading,
     photoError,
+    lastAddedIds,
     addFromText,
     removeItem,
     clearAll,
