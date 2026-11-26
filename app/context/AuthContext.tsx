@@ -1,13 +1,22 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { supabase } from '../lib/supabase';
 import { handleAuthDeepLink } from '../lib/deepLinks';
 
-const AuthContext = createContext(undefined);
+export interface AuthValue {
+  session: Session | null | undefined;
+  userId: string | undefined;
+  isPasswordRecovery: boolean;
+  clearPasswordRecovery: () => void;
+  signOut: () => Promise<unknown>;
+}
 
-export function AuthProvider({ children }) {
+const AuthContext = createContext<AuthValue | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
   // undefined = session not checked yet, null = signed out, object = signed in
-  const [session, setSession] = useState(undefined);
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
   // True from the moment a password-recovery link is opened until the user
   // finishes setting a new password — RootNavigator checks this before its
   // normal session-based routing, since exchanging the recovery code also
@@ -30,7 +39,7 @@ export function AuthProvider({ children }) {
     return () => sub.remove();
   }, []);
 
-  const value = {
+  const value: AuthValue = {
     session,
     userId: session?.user?.id,
     isPasswordRecovery,
@@ -41,7 +50,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
+export function useAuth(): AuthValue {
   const ctx = useContext(AuthContext);
   if (ctx === undefined) throw new Error('useAuth must be used within an AuthProvider');
   return ctx;

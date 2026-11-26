@@ -1,20 +1,30 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Appearance } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DARK_COLORS, LIGHT_COLORS } from '../theme/colors';
+import { DARK_COLORS, LIGHT_COLORS, type ThemeColors } from '../theme/colors';
 import { makeCommonStyles } from '../theme/common';
 
 const STORAGE_KEY = 'shelf.themeMode';
 
-const ThemeContext = createContext(undefined);
+type ThemeMode = 'light' | 'dark';
 
-export function ThemeProvider({ children }) {
+export interface ThemeValue {
+  mode: ThemeMode;
+  colors: ThemeColors;
+  isDark: boolean;
+  setThemeMode: (next: ThemeMode) => void;
+  toggleMode: () => void;
+}
+
+const ThemeContext = createContext<ThemeValue | undefined>(undefined);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
   // Starts on the default for new users (light) and swaps in the stored
   // preference once AsyncStorage resolves, rather than blocking the first
   // render on it — a brief light->dark swap for dark-mode users is less
   // disruptive than a blank screen for everyone on every launch.
-  const [mode, setMode] = useState('light');
+  const [mode, setMode] = useState<ThemeMode>('light');
 
   useEffect(() => {
     (async () => {
@@ -36,14 +46,14 @@ export function ThemeProvider({ children }) {
     }
   }, [mode]);
 
-  const setThemeMode = (next) => {
+  const setThemeMode = (next: ThemeMode) => {
     setMode(next);
     AsyncStorage.setItem(STORAGE_KEY, next);
   };
 
   const toggleMode = () => setThemeMode(mode === 'dark' ? 'light' : 'dark');
 
-  const value = useMemo(
+  const value = useMemo<ThemeValue>(
     () => ({
       mode,
       colors: mode === 'dark' ? DARK_COLORS : LIGHT_COLORS,
@@ -57,7 +67,7 @@ export function ThemeProvider({ children }) {
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
-export function useTheme() {
+export function useTheme(): ThemeValue {
   const ctx = useContext(ThemeContext);
   if (ctx === undefined) throw new Error('useTheme must be used within a ThemeProvider');
   return ctx;

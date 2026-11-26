@@ -1,11 +1,14 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
-import { calculateTargets } from '../lib/targets';
+import { calculateTargets, type ActivityLevel, type Sex } from '../lib/targets';
 import { mlToDisplay, displayToMl, displayUnitLabel } from '../lib/water';
 import { useAuth } from './AuthContext';
-import { useProfile } from './ProfileContext';
+import { useProfile, type Profile } from './ProfileContext';
 
-const OnboardingContext = createContext(undefined);
+type Pace = 'gentle' | 'steady' | 'aggressive';
+type Goal = NonNullable<Profile['goal']>;
+
+const OnboardingContext = createContext<OnboardingValue | undefined>(undefined);
 
 // Scoped to the onboarding flow only (mounted by OnboardingNavigator, torn
 // down once the profile is saved) — this is deliberately not a global
@@ -13,7 +16,7 @@ const OnboardingContext = createContext(undefined);
 // entered from Settings with an existing profile already loaded: the same
 // screens, prefilled with real values instead of defaults, ending at the
 // same override-capable review screen.
-export function OnboardingProvider({ children }) {
+function useOnboardingState() {
   const { userId } = useAuth();
   const { profile, setProfile } = useProfile();
 
@@ -31,11 +34,11 @@ export function OnboardingProvider({ children }) {
   // Continue button always agree — there's no "nothing selected" state for
   // a wheel the way there is for an unselected chip. When editing an
   // existing profile, seed from its real values instead.
-  const [sex, setSex] = useState(() => profile?.sex ?? '');
+  const [sex, setSex] = useState<Sex | ''>(() => profile?.sex ?? '');
   const [age, setAge] = useState(() => profile?.age ?? 30);
   const [height, setHeight] = useState(() => profile?.height ?? 170);
   const [weight, setWeight] = useState(() => profile?.weight ?? 70);
-  const [activityLevel, setActivityLevel] = useState(() => profile?.activity_level ?? '');
+  const [activityLevel, setActivityLevel] = useState<ActivityLevel | ''>(() => profile?.activity_level ?? '');
   const [targetWeight, setTargetWeight] = useState(() => profile?.target_weight ?? 70);
   const [targetTimeframeWeeks, setTargetTimeframeWeeks] = useState(() => profile?.target_timeframe_weeks ?? 12);
 
@@ -45,11 +48,11 @@ export function OnboardingProvider({ children }) {
   // is higher while losing") has something to key off. 'healthier' is
   // framed as maintenance with lower-pressure copy, not a different
   // calculation — this is a tracking app; the framing is what changes.
-  const [goal, setGoal] = useState(() => profile?.goal ?? '');
+  const [goal, setGoal] = useState<Goal | ''>(() => profile?.goal ?? '');
   const needsPace = goal === 'lose' || goal === 'gain';
-  const [pace, setPace] = useState('steady');
-  const [dietTags, setDietTags] = useState(() => profile?.diet_tags ?? []);
-  const [allergies, setAllergies] = useState(() => profile?.allergies ?? []);
+  const [pace, setPace] = useState<Pace>('steady');
+  const [dietTags, setDietTags] = useState<string[]>(() => profile?.diet_tags ?? []);
+  const [allergies, setAllergies] = useState<string[]>(() => profile?.allergies ?? []);
   // Full path: Goal, Sex, Age, Height, Weight, Activity, Diet,
   // TargetWeight, Pace, TrainingSetup, Review = 11. Maintain/healthier
   // skips TargetWeight + Pace (target auto-set to current weight) = 9.
@@ -97,13 +100,13 @@ export function OnboardingProvider({ children }) {
   // calculateTargets' own safety caps (1% bodyweight/week loss, 250-500
   // kcal surplus for gain) regardless of what this implies — this just
   // picks WHERE within the safe range the user lands.
-  const PACE_LOSS_PCT_PER_WEEK = { gentle: 0.0025, steady: 0.005, aggressive: 0.0075 };
-  const PACE_GAIN_KG_PER_WEEK = { gentle: 0.1, steady: 0.2, aggressive: 0.35 };
+  const PACE_LOSS_PCT_PER_WEEK: Record<Pace, number> = { gentle: 0.0025, steady: 0.005, aggressive: 0.0075 };
+  const PACE_GAIN_KG_PER_WEEK: Record<Pace, number> = { gentle: 0.1, steady: 0.2, aggressive: 0.35 };
 
-  const weeklyRateForPace = (paceKey, atWeight = weight, atTargetWeight = targetWeight) =>
+  const weeklyRateForPace = (paceKey: Pace, atWeight = weight, atTargetWeight = targetWeight) =>
     atTargetWeight < atWeight ? atWeight * PACE_LOSS_PCT_PER_WEEK[paceKey] : PACE_GAIN_KG_PER_WEEK[paceKey];
 
-  const applyPace = (paceKey) => {
+  const applyPace = (paceKey: Pace) => {
     setPace(paceKey);
     const diffKg = Math.abs(targetWeight - weight);
     if (!(diffKg > 0)) return;
@@ -146,6 +149,10 @@ export function OnboardingProvider({ children }) {
     const finalWaterMl = displayToMl(parseFloat(waterInput), unitSystem);
     if (!(finalWaterMl > 0)) {
       setSaveError('Enter a valid water goal.');
+      return false;
+    }
+    if (!calculated || !userId) {
+      setSaveError('Some answers are missing. Go back and check each step.');
       return false;
     }
     setSaveError('');
@@ -233,10 +240,17 @@ export function OnboardingProvider({ children }) {
     save,
   };
 
+  return value;
+}
+
+export type OnboardingValue = ReturnType<typeof useOnboardingState>;
+
+export function OnboardingProvider({ children }: { children: ReactNode }) {
+  const value = useOnboardingState();
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
 }
 
-export function useOnboarding() {
+export function useOnboarding(): OnboardingValue {
   const ctx = useContext(OnboardingContext);
   if (ctx === undefined) throw new Error('useOnboarding must be used within an OnboardingProvider');
   return ctx;

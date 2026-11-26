@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Alert } from 'react-native';
 import { supabase, getAuthHeaders } from '../lib/supabase';
@@ -6,12 +6,33 @@ import { useAuth } from './AuthContext';
 import { dedupeNewItems } from '../lib/dedupe';
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, TIMEOUT_MESSAGE, OVERLOADED_MESSAGE } from '../lib/config';
 
-const PantryContext = createContext(undefined);
+export interface PantryItem {
+  id: string;
+  name: string;
+}
 
-export function PantryProvider({ children }) {
+export interface PantryValue {
+  pantry: PantryItem[];
+  pantryLoading: boolean;
+  pantryBusy: boolean;
+  pantryError: string;
+  photoLoading: boolean;
+  photoError: string;
+  lastAddedIds: string[];
+  addFromText: (inputText: string) => Promise<void>;
+  /** Resolves false when nothing was removed. */
+  removeItem: (id: string) => Promise<boolean>;
+  clearAll: () => Promise<void>;
+  pickPhoto: () => Promise<void>;
+  reloadPantry: () => Promise<void>;
+}
+
+const PantryContext = createContext<PantryValue | undefined>(undefined);
+
+export function PantryProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
   // pantry items are { id, name } — id is the pantry_items row id, needed for delete
-  const [pantry, setPantry] = useState([]);
+  const [pantry, setPantry] = useState<PantryItem[]>([]);
   const [pantryLoading, setPantryLoading] = useState(true);
   const [pantryBusy, setPantryBusy] = useState(false);
   const [pantryError, setPantryError] = useState('');
@@ -22,7 +43,7 @@ export function PantryProvider({ children }) {
   // play the spring "drop" entrance and in what stagger order. Never
   // auto-cleared: a stale id just means no component mounts for it again,
   // so there's nothing left to animate — harmless to leave as-is.
-  const [lastAddedIds, setLastAddedIds] = useState([]);
+  const [lastAddedIds, setLastAddedIds] = useState<string[]>([]);
 
   const fetchPantry = useCallback(async () => {
     const { data, error: fetchError } = await supabase
@@ -66,11 +87,11 @@ export function PantryProvider({ children }) {
     }
   };
 
-  const addFromText = async (inputText) => {
+  const addFromText = async (inputText: string) => {
     if (!inputText.trim() || pantryBusy) return;
     const parts = inputText
       .split(',')
-      .map((s) => s.trim())
+      .map((s: string) => s.trim())
       .filter(Boolean);
     const newNames = dedupeNewItems(parts, pantry);
     if (newNames.length === 0) return;
@@ -90,7 +111,7 @@ export function PantryProvider({ children }) {
   };
 
   // Resolves false when nothing was removed, so the tag can slide back.
-  const removeItem = async (id) => {
+  const removeItem = async (id: string) => {
     if (pantryBusy) return false;
     setPantryError('');
     setPantryBusy(true);
@@ -119,7 +140,7 @@ export function PantryProvider({ children }) {
 
   const pickPhoto = async () => {
     setPhotoError('');
-    let timeoutId;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
     try {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
@@ -170,7 +191,9 @@ export function PantryProvider({ children }) {
       }
     } catch (e) {
       setPhotoError(
-        e.name === 'AbortError' ? TIMEOUT_MESSAGE : 'Photo reading failed. Check your connection and try again.',
+        (e as Error)?.name === 'AbortError'
+          ? TIMEOUT_MESSAGE
+          : 'Photo reading failed. Check your connection and try again.',
       );
     } finally {
       clearTimeout(timeoutId);
@@ -178,7 +201,7 @@ export function PantryProvider({ children }) {
     }
   };
 
-  const value = {
+  const value: PantryValue = {
     pantry,
     pantryLoading,
     pantryBusy,
@@ -196,7 +219,7 @@ export function PantryProvider({ children }) {
   return <PantryContext.Provider value={value}>{children}</PantryContext.Provider>;
 }
 
-export function usePantry() {
+export function usePantry(): PantryValue {
   const ctx = useContext(PantryContext);
   if (ctx === undefined) throw new Error('usePantry must be used within a PantryProvider');
   return ctx;
