@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import {
   Canvas, Path, Circle, Group, SweepGradient, BlurMask, Skia, vec,
 } from '@shopify/react-native-skia';
-import Animated, {
-  useSharedValue, useDerivedValue, useAnimatedStyle,
+import {
+  useSharedValue, useDerivedValue,
   withTiming, withRepeat, withSequence, Easing, useReducedMotion,
 } from 'react-native-reanimated';
 import { FONTS } from '../theme/fonts';
@@ -16,9 +16,12 @@ import { useCountUp } from '../hooks/useCountUp';
 const DECORATIVE_ARC_FRACTION = 0.82;
 const PARTICLE_COUNT = 24; // within the agreed ≤40 budget
 const WAVE_SEGMENTS = 24; // cheap: a few quadratic segments, not a per-pixel shader
+const BURST_REACH = 1.5; // furthest particle travel, as a multiple of the radius
+const PARTICLE_MAX_R = 3.5;
 
 // The Profile hero ring, rebuilt in Skia: a gradient-stroke progress arc
-// with a soft glow (one blur layer — the agreed budget), a liquid wave
+// with a soft glow (one resting blur layer, plus one that only shows during
+// a celebration), a liquid wave
 // fill that rises as calories are logged, and a one-shot particle burst
 // when `pulseKey` changes (the parent already fires the haptic itself —
 // this only reacts visually, so there's never a double-haptic). Every
@@ -47,6 +50,10 @@ export function SkiaCalorieRing({ value, target, size = 148, onHero = false, pul
 
   const circlePath = useMemo(() => Skia.Path.Make().addCircle(cx, cy, radius), [cx, cy, radius]);
   const clipPath = useMemo(() => Skia.Path.Make().addCircle(cx, cy, radius - trackStroke), [cx, cy, radius, trackStroke]);
+  // The canvas is larger than the ring's layout box by this much on every
+  // side, so the burst and glow are never cut off at the ring's edges.
+  const bleed = Math.ceil(Math.max(radius * BURST_REACH + PARTICLE_MAX_R - size / 2, stroke * 3));
+  const canvasSize = size + bleed * 2;
 
   // Progress sweep — rotated -90° (via the Group transform below) so it
   // starts at 12 o'clock, same as the ring this replaces.
@@ -98,14 +105,22 @@ export function SkiaCalorieRing({ value, target, size = 148, onHero = false, pul
       const angle = (i / PARTICLE_COUNT) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
       return {
         angle,
-        distance: radius * (0.9 + Math.random() * 0.6),
-        r: 1.5 + Math.random() * 2,
+        distance: radius * (0.9 + Math.random() * (BURST_REACH - 0.9)),
+        r: 1.5 + Math.random() * (PARTICLE_MAX_R - 1.5),
         color: HARVEST_GRADIENT[i % HARVEST_GRADIENT.length],
       };
     })
   ), [radius]);
+  const glow = useSharedValue(0);
+  // Only a pulseKey that CHANGES while mounted celebrates. The parent
+  // remounts this card on every tab focus, so reacting to any non-zero
+  // value would replay an old celebration each time.
+  const seenPulseRef = useRef(pulseKey);
   useEffect(() => {
-    if (reducedMotion || pulseKey === 0) return; // pulseKey starts at 0 — nothing to celebrate on mount
+    if (pulseKey === seenPulseRef.current) return;
+    seenPulseRef.current = pulseKey;
+    if (reducedMotion) return;
+    glow.value = withSequence(withTiming(1, { duration: 220 }), withTiming(0, { duration: 650 }));
     burst.value = 0;
     burst.value = withSequence(
       withTiming(1, { duration: 550, easing: Easing.out(Easing.cubic) }),
@@ -119,32 +134,40 @@ export function SkiaCalorieRing({ value, target, size = 148, onHero = false, pul
   const valueFontSize = Math.round(size * (target > 0 ? 0.18 : 0.2));
   const labelFontSize = Math.max(8, Math.round(size * 0.068));
 
-  const glowOpacityStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, burst.value * 3) }));
-
   return (
     <View style={[styles.wrap, { width: size, height: size }]}>
-      <Canvas style={{ width: size, height: size }}>
-        <Group clip={clipPath}>
-          <Path path={wavePath} color={`${HARVEST_GRADIENT[1]}33`} />
-        </Group>
-        <Group origin={vec(cx, cy)} transform={[{ rotate: -Math.PI / 2 }]}>
-          <Path path={circlePath} style="stroke" strokeWidth={trackStroke} color={colors.hairline} opacity={0.6} />
-          {/* Glow: one blurred, wider, lower-opacity copy BEHIND the crisp
-              stroke — blurring the crisp stroke itself would soften away
-              its own sharpness instead of haloing it. This is the single
-              blur layer in the whole component. */}
-          <Path path={circlePath} style="stroke" strokeWidth={stroke * 1.7} strokeCap="round" start={0} end={animatedEnd} opacity={0.55}>
-            <SweepGradient c={vec(cx, cy)} colors={HARVEST_GRADIENT} />
-            <BlurMask blur={stroke * 0.6} style="normal" />
-          </Path>
-          <Path path={circlePath} style="stroke" strokeWidth={stroke} strokeCap="round" start={0} end={animatedEnd}>
-            <SweepGradient c={vec(cx, cy)} colors={HARVEST_GRADIENT} />
-          </Path>
-        </Group>
-        {burstSeeds.map((seed, i) => (
-          <BurstParticle key={i} seed={seed} burst={burst} cx={cx} cy={cy} />
-        ))}
-      </Canvas>
+      <View style={{ position: 'absolute', top: -bleed, left: -bleed }} pointerEvents="none">
+        <Canvas style={{ width: canvasSize, height: canvasSize }}>
+          <Group transform={[{ translateX: bleed }, { translateY: bleed }]}>
+            {/* Celebration glow — drawn in Skia because an iOS shadow on a
+                fully transparent view renders nothing. */}
+            <Group opacity={glow}>
+              <Circle cx={cx} cy={cy} r={radius} style="stroke" strokeWidth={stroke * 2} color={HARVEST_GRADIENT[1]}>
+                <BlurMask blur={stroke} style="normal" />
+              </Circle>
+            </Group>
+            <Group clip={clipPath}>
+              <Path path={wavePath} color={`${HARVEST_GRADIENT[1]}33`} />
+            </Group>
+            <Group origin={vec(cx, cy)} transform={[{ rotate: -Math.PI / 2 }]}>
+              <Path path={circlePath} style="stroke" strokeWidth={trackStroke} color={colors.hairline} opacity={0.6} />
+              {/* Resting halo: one blurred, wider, lower-opacity copy BEHIND the
+                  crisp stroke — blurring the crisp stroke itself would soften
+                  away its own sharpness instead of haloing it. */}
+              <Path path={circlePath} style="stroke" strokeWidth={stroke * 1.7} strokeCap="round" start={0} end={animatedEnd} opacity={0.55}>
+                <SweepGradient c={vec(cx, cy)} colors={HARVEST_GRADIENT} />
+                <BlurMask blur={stroke * 0.6} style="normal" />
+              </Path>
+              <Path path={circlePath} style="stroke" strokeWidth={stroke} strokeCap="round" start={0} end={animatedEnd}>
+                <SweepGradient c={vec(cx, cy)} colors={HARVEST_GRADIENT} />
+              </Path>
+            </Group>
+            {burstSeeds.map((seed, i) => (
+              <BurstParticle key={i} seed={seed} burst={burst} cx={cx} cy={cy} />
+            ))}
+          </Group>
+        </Canvas>
+      </View>
       <View style={styles.center} pointerEvents="none">
         <Text style={[styles.value, { fontSize: valueFontSize }]}>{displayValue}</Text>
         {target > 0 ? (
@@ -153,7 +176,6 @@ export function SkiaCalorieRing({ value, target, size = 148, onHero = false, pul
           <Text style={[styles.label, { fontSize: labelFontSize }]}>KCAL / DAY</Text>
         )}
       </View>
-      <Animated.View style={[styles.glow, glowOpacityStyle, { width: size * 1.3, height: size * 1.3, borderRadius: size * 0.65 }]} pointerEvents="none" />
     </View>
   );
 }
@@ -168,10 +190,6 @@ function BurstParticle({ seed, burst, cx, cy }) {
 function makeStyles(colors, onHero) { return StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center' },
   center: { position: 'absolute', alignItems: 'center' },
-  glow: {
-    position: 'absolute', backgroundColor: 'transparent',
-    shadowColor: '#FF8A4C', shadowOffset: { width: 0, height: 0 }, shadowRadius: 30, shadowOpacity: 1, elevation: 12,
-  },
   value: { fontFamily: FONTS.displayExtraBold, color: onHero ? '#FFFFFF' : colors.ink, letterSpacing: -0.5 },
   label: { fontFamily: FONTS.bodyBold, letterSpacing: 1.2, color: onHero ? 'rgba(255,255,255,0.68)' : colors.inkMuted, marginTop: 2 },
 }); }

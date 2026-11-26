@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   SafeAreaView, ScrollView, View, Text, TextInput, Alert, ActivityIndicator, StyleSheet, RefreshControl,
   Platform, KeyboardAvoidingView,
@@ -23,6 +23,7 @@ import { TrainingCard } from '../../components/TrainingCard';
 import { PreferencesPrompt } from '../../components/PreferencesPrompt';
 import { FloatingChip } from '../../components/FloatingChip';
 import { StreakFlame } from '../../components/StreakFlame';
+import { CelebrationBurst } from '../../components/CelebrationBurst';
 import { Skeleton } from '../../components/Skeleton';
 import { SpringPressable } from '../../components/SpringPressable';
 import { GradientPressable } from '../../components/GradientPressable';
@@ -86,6 +87,20 @@ export function ProfileScreen({ navigation }) {
     [trainingTypes, selectedDayEntry.typeId],
   );
 
+  // Which day (or week) the data on screen actually belongs to. Responses
+  // for a day the user has since left are dropped, and celebrations only
+  // run once all three match the selected date.
+  const [logsDate, setLogsDate] = useState(null);
+  const [waterDate, setWaterDate] = useState(null);
+  const [trainingLoadedWeek, setTrainingLoadedWeek] = useState(null);
+  const selectedWeekKey = localDateString(trainingWeekStartDate);
+  const selectedDayRef = useRef(selectedDayKey);
+  const selectedWeekRef = useRef(selectedWeekKey);
+  useLayoutEffect(() => {
+    selectedDayRef.current = selectedDayKey;
+    selectedWeekRef.current = selectedWeekKey;
+  }, [selectedDayKey, selectedWeekKey]);
+
   const [streak, setStreak] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -114,11 +129,14 @@ export function ProfileScreen({ navigation }) {
   const fetchLogs = useCallback(async () => {
     setLogsLoading(true);
     setLogsError('');
+    const day = localDateString(selectedDate);
     const { data, error } = await getMealLogsForDate(selectedDate);
+    if (day !== selectedDayRef.current) return;
     if (error) {
       setLogsError("Couldn't load meals for this day. Check your connection and try again.");
     } else {
       setLogs(data || []);
+      setLogsDate(day);
     }
     setLogsLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,8 +144,11 @@ export function ProfileScreen({ navigation }) {
 
   const fetchWater = useCallback(async () => {
     setWaterLoading(true);
-    const { amountMl } = await getWaterForDate(selectedDate);
+    const day = localDateString(selectedDate);
+    const { amountMl, error } = await getWaterForDate(selectedDate);
+    if (day !== selectedDayRef.current) return;
     setWaterMl(amountMl);
+    setWaterDate(error ? null : day);
     setWaterLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate.getTime()]);
@@ -138,8 +159,11 @@ export function ProfileScreen({ navigation }) {
   }, []);
 
   const fetchTrainingWeek = useCallback(async () => {
-    const { data } = await getTrainingDaysForWeek(trainingWeekStartDate);
+    const week = localDateString(trainingWeekStartDate);
+    const { data, error } = await getTrainingDaysForWeek(trainingWeekStartDate);
+    if (week !== selectedWeekRef.current) return;
     setTrainingWeekMap(data);
+    setTrainingLoadedWeek(error ? null : week);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trainingWeekStartDate.getTime()]);
 
@@ -218,13 +242,16 @@ export function ProfileScreen({ navigation }) {
 
   const applyWaterAdd = async (ml) => {
     setWaterBusy(true);
+    const day = selectedDayKey;
     const { amountMl, error } = await addWater(ml, selectedDate);
     setWaterBusy(false);
     if (error) {
       Alert.alert("Couldn't log that", 'Check your connection and try again.');
       return;
     }
+    if (day !== selectedDayRef.current) return;
     setWaterMl(amountMl);
+    setWaterDate(day);
   };
 
   const submitCustomWater = () => {
@@ -247,6 +274,7 @@ export function ProfileScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             setWaterBusy(true);
+            const day = selectedDayKey;
             const { error } = await resetWaterForDate(selectedDate);
             setWaterBusy(false);
             if (error) {
@@ -254,6 +282,7 @@ export function ProfileScreen({ navigation }) {
               Alert.alert("Couldn't reset that", 'Check your connection and try again.');
               return;
             }
+            if (day !== selectedDayRef.current) return;
             setWaterMl(0);
           },
         },
@@ -287,22 +316,26 @@ export function ProfileScreen({ navigation }) {
   useEffect(() => {
     if (!isToday || !hasTargets) return;
     const dateStr = localDateString(selectedDate);
+    if (logsDate !== dateStr || trainingLoadedWeek !== selectedWeekKey) return;
+    // A training day is set but its type hasn't loaded: the target isn't final yet.
+    if (selectedDayEntry.typeId && !selectedTrainingType) return;
     if (totals.calories >= adjustedTargets.calories && caloriesCelebratedForRef.current !== dateStr) {
       caloriesCelebratedForRef.current = dateStr;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setCaloriesPulseKey((k) => k + 1);
     }
-  }, [totals.calories, isToday, hasTargets, adjustedTargets.calories, selectedDate]);
+  }, [totals.calories, isToday, hasTargets, adjustedTargets.calories, selectedDate, logsDate, trainingLoadedWeek, selectedWeekKey, selectedDayEntry.typeId, selectedTrainingType]);
 
   useEffect(() => {
     if (!isToday) return;
     const dateStr = localDateString(selectedDate);
+    if (waterDate !== dateStr) return;
     if (waterMl > 0 && waterMl >= waterTargetMl && waterCelebratedForRef.current !== dateStr) {
       waterCelebratedForRef.current = dateStr;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setWaterPulseKey((k) => k + 1);
     }
-  }, [waterMl, isToday, waterTargetMl, selectedDate]);
+  }, [waterMl, isToday, waterTargetMl, selectedDate, waterDate]);
 
   const goPrevDay = () => setSelectedDate((d) => addDays(d, -1));
   const goNextDay = () => { if (isToday) return; setSelectedDate((d) => addDays(d, 1)); };
@@ -419,9 +452,11 @@ export function ProfileScreen({ navigation }) {
           <View style={[common.card, { marginTop: 16 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <View style={dateNavStyles.waterIcon}>
-                  <Feather name="droplet" size={13} color={colors.water} />
-                </View>
+                <CelebrationBurst pulseKey={waterPulseKey} color={colors.water}>
+                  <View style={dateNavStyles.waterIcon}>
+                    <Feather name="droplet" size={13} color={colors.water} />
+                  </View>
+                </CelebrationBurst>
                 <Text style={dateNavStyles.waterLabel}>Water</Text>
               </View>
               {isToday && waterMl > 0 && (
