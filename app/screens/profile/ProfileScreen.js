@@ -12,6 +12,11 @@ import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { HERO_GRADIENT, HERO_GRADIENT_START, HERO_GRADIENT_END } from '../../theme/gradients';
 import { MacroRing } from '../../components/MacroRing';
+// Hero-only: the living Skia ring (gradient glow, liquid fill, particle
+// burst). Every other MacroRing usage (RecipeCard, onboarding review)
+// stays on the plain version above — if Skia ever misbehaves on-device,
+// reverting this one screen is a one-line swap back to <MacroRing>.
+import { SkiaCalorieRing } from '../../components/SkiaCalorieRing';
 import { NutrientProgressBar } from '../../components/NutrientProgressBar';
 import { MealLogEntry } from '../../components/MealLogEntry';
 import { TrainingCard } from '../../components/TrainingCard';
@@ -379,7 +384,7 @@ export function ProfileScreen({ navigation }) {
                 <LinearGradient colors={HERO_GRADIENT} start={HERO_GRADIENT_START} end={HERO_GRADIENT_END} style={StyleSheet.absoluteFillObject} />
                 <Text style={common.heroLabel}>Calories</Text>
                 <View style={{ marginTop: 10 }}>
-                  <MacroRing value={totals.calories} target={adjustedTargets.calories} onHero pulseKey={caloriesPulseKey} />
+                  <SkiaCalorieRing value={totals.calories} target={adjustedTargets.calories} onHero pulseKey={caloriesPulseKey} />
                 </View>
                 {streak > 0 && (
                   <FloatingChip emoji="🔥" label={`${streak}-day streak`} delay={0} style={dateNavStyles.floatChip1} />
