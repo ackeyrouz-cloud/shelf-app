@@ -19,7 +19,9 @@ import { useCountUp } from '../hooks/useCountUp';
 const DECORATIVE_ARC_FRACTION = 0.82;
 const PARTICLE_COUNT = 24; // within the agreed ≤40 budget
 const WAVE_SEGMENTS = 24; // cheap: a few quadratic segments, not a per-pixel shader
-const BURST_REACH = 1.5; // furthest particle travel, as a multiple of the radius
+// Furthest particle travel, as a multiple of the radius. Kept under the
+// hero card's 28px padding (the card clips its children).
+const BURST_REACH = 1.4;
 const PARTICLE_MAX_R = 3.5;
 
 // The Profile hero ring, rebuilt in Skia: a gradient-stroke progress arc
