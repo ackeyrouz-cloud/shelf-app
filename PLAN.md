@@ -16,29 +16,28 @@ Stack: Expo SDK 58 · Reanimated 4 + Skia · Supabase · Express on Render · An
 - Server: non-breaking npm audit fix (body-parser, proxy-addr, qs, ip-address); /health 200, auth rejects missing/invalid tokens 401
 - Bundle id: com.anthonykeyrouz.shelf
 - Branch pushed to origin/sdk-58-redesign (backup; main untouched)
+- Migrations 20261126000000 (hardening) + 20261126010000 (slug built-in only) run by owner
 
 ## In progress
-- (none) — ready for C
+- C) Mockup published (https://claude.ai/artifact/DXspyMUTNaxfbXKqtk2nyg): 12 frames, self-check passed. Waiting for owner OK before touching app code
 
 ## Next
-1. C) Redesign mockup (Profile, Shelf, Recipes, light + dark) → owner OK → implement
-2. Device-test hero #1 + #2 (phone now; iPhone 13 sim when Xcode is ready) — gate for #3
-3. Hero #3 Recipes loader + card→detail
-4. Hero #4 Training ring-morph
-5. Hero #5 Onboarding story
-6. Streak milestone celebration (7/30/100)
-7. Onboarding progress beat
-8. Collapsing Recipes header
-9. Weekly recap (after all hero moments)
+1. C) owner OK on mockup → implement screen by screen
+2. Server: rate limiter keys by user id / ipKeyGenerator (IPv6 bypass, protects Anthropic bill); test locally, no merge
+3. Device-test hero #1 + #2 (phone now; iPhone 13 sim when Xcode is ready) — gate for #3
+4. Hero #3 Recipes loader + card→detail
+5. Hero #4 Training ring-morph
+6. Hero #5 Onboarding story
+7. Streak milestone celebration (7/30/100)
+8. Onboarding progress beat
+9. Collapsing Recipes header
+10. Weekly recap (after all hero moments)
 
 ## Skipped for now
 What's-new sheet · parallax on hero cards
 
 ## Open questions
-- Run in the SQL Editor (not yet confirmed): 20261126000000_harden_functions_and_indexes.sql, 20261126010000_training_types_slug_builtin_only.sql
-- Restart Claude Code so the new agents, skills and hooks load
 - Lint: 53 warnings (React Compiler hook rules, exhaustive-deps) to fix gradually, then make them errors
 - App npm audit: 3 moderate left (build tooling, needs a breaking Expo downgrade). Server: 2 moderate qs advisories left
-- Server: express-rate-limit warns its custom keyGenerator ignores IPv6 (pre-existing, ERR_ERL_KEY_GEN_IPV6)
 - app.json extra.eas.projectId is still "YOUR-EAS-PROJECT-ID" (set by `eas init` before building)
 - Heroes #1/#2 + water burst not yet verified on a device; snap.sh untested until Xcode is ready

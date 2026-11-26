@@ -13,3 +13,6 @@ npm-debug.*
 
 # Simulator videos (screenshots are kept)
 docs/snapshots/**/*.mp4
+
+# Playwright MCP scratch output
+.playwright-mcp/
