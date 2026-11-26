@@ -16,16 +16,106 @@ const SAMPLE_TYPE = { carb_multiplier: 1.15 };
 
 // 10 profiles spanning small/large, male/female, and lose/maintain/gain.
 const PROFILES = [
-  { name: 'small female, lose', weight: 55, height: 160, age: 28, sex: 'female', activityLevel: 'sedentary', targetWeight: 50, targetTimeframeWeeks: 16 },
-  { name: 'small female, maintain', weight: 58, height: 162, age: 31, sex: 'female', activityLevel: 'light', targetWeight: 58, targetTimeframeWeeks: 12 },
-  { name: 'small female, gain', weight: 52, height: 158, age: 24, sex: 'female', activityLevel: 'moderate', targetWeight: 57, targetTimeframeWeeks: 16 },
-  { name: 'large female, lose (BMI 31, triggers lean-mass protein)', weight: 95, height: 175, age: 35, sex: 'female', activityLevel: 'light', targetWeight: 80, targetTimeframeWeeks: 20 },
-  { name: 'large male, lose (BMI 37, triggers lean-mass + deficit cap)', weight: 120, height: 180, age: 40, sex: 'male', activityLevel: 'sedentary', targetWeight: 90, targetTimeframeWeeks: 8 },
-  { name: 'large male, maintain', weight: 100, height: 188, age: 45, sex: 'male', activityLevel: 'moderate', targetWeight: 100, targetTimeframeWeeks: 12 },
-  { name: 'large male, gain (triggers surplus cap)', weight: 90, height: 185, age: 29, sex: 'male', activityLevel: 'active', targetWeight: 105, targetTimeframeWeeks: 8 },
-  { name: 'small male, lose', weight: 68, height: 170, age: 25, sex: 'male', activityLevel: 'active', targetWeight: 63, targetTimeframeWeeks: 12 },
-  { name: 'small male, gain (aggressive timeframe, triggers surplus cap)', weight: 62, height: 172, age: 22, sex: 'male', activityLevel: 'very_active', targetWeight: 75, targetTimeframeWeeks: 10 },
-  { name: 'average male, maintain', weight: 80, height: 178, age: 33, sex: 'male', activityLevel: 'sedentary', targetWeight: 80, targetTimeframeWeeks: 12 },
+  {
+    name: 'small female, lose',
+    weight: 55,
+    height: 160,
+    age: 28,
+    sex: 'female',
+    activityLevel: 'sedentary',
+    targetWeight: 50,
+    targetTimeframeWeeks: 16,
+  },
+  {
+    name: 'small female, maintain',
+    weight: 58,
+    height: 162,
+    age: 31,
+    sex: 'female',
+    activityLevel: 'light',
+    targetWeight: 58,
+    targetTimeframeWeeks: 12,
+  },
+  {
+    name: 'small female, gain',
+    weight: 52,
+    height: 158,
+    age: 24,
+    sex: 'female',
+    activityLevel: 'moderate',
+    targetWeight: 57,
+    targetTimeframeWeeks: 16,
+  },
+  {
+    name: 'large female, lose (BMI 31, triggers lean-mass protein)',
+    weight: 95,
+    height: 175,
+    age: 35,
+    sex: 'female',
+    activityLevel: 'light',
+    targetWeight: 80,
+    targetTimeframeWeeks: 20,
+  },
+  {
+    name: 'large male, lose (BMI 37, triggers lean-mass + deficit cap)',
+    weight: 120,
+    height: 180,
+    age: 40,
+    sex: 'male',
+    activityLevel: 'sedentary',
+    targetWeight: 90,
+    targetTimeframeWeeks: 8,
+  },
+  {
+    name: 'large male, maintain',
+    weight: 100,
+    height: 188,
+    age: 45,
+    sex: 'male',
+    activityLevel: 'moderate',
+    targetWeight: 100,
+    targetTimeframeWeeks: 12,
+  },
+  {
+    name: 'large male, gain (triggers surplus cap)',
+    weight: 90,
+    height: 185,
+    age: 29,
+    sex: 'male',
+    activityLevel: 'active',
+    targetWeight: 105,
+    targetTimeframeWeeks: 8,
+  },
+  {
+    name: 'small male, lose',
+    weight: 68,
+    height: 170,
+    age: 25,
+    sex: 'male',
+    activityLevel: 'active',
+    targetWeight: 63,
+    targetTimeframeWeeks: 12,
+  },
+  {
+    name: 'small male, gain (aggressive timeframe, triggers surplus cap)',
+    weight: 62,
+    height: 172,
+    age: 22,
+    sex: 'male',
+    activityLevel: 'very_active',
+    targetWeight: 75,
+    targetTimeframeWeeks: 10,
+  },
+  {
+    name: 'average male, maintain',
+    weight: 80,
+    height: 178,
+    age: 33,
+    sex: 'male',
+    activityLevel: 'sedentary',
+    targetWeight: 80,
+    targetTimeframeWeeks: 12,
+  },
 ];
 
 function macrosCalories(t) {
@@ -77,7 +167,10 @@ for (const profile of PROFILES) {
     const base = calculateTargets(profile);
     const carbsByIntensity = INTENSITIES.map((i) => applyTrainingDayAdjustment(base, SAMPLE_TYPE, i).carbsG);
     for (let i = 1; i < carbsByIntensity.length; i++) {
-      assert.ok(carbsByIntensity[i] >= carbsByIntensity[i - 1], `${INTENSITIES[i]} (${carbsByIntensity[i]}g) should be >= ${INTENSITIES[i - 1]} (${carbsByIntensity[i - 1]}g)`);
+      assert.ok(
+        carbsByIntensity[i] >= carbsByIntensity[i - 1],
+        `${INTENSITIES[i]} (${carbsByIntensity[i]}g) should be >= ${INTENSITIES[i - 1]} (${carbsByIntensity[i - 1]}g)`,
+      );
     }
   });
 
@@ -91,7 +184,14 @@ for (const profile of PROFILES) {
     // compounding bug this guards against.
     const wronglyCompounded = applyTrainingDayAdjustment(afterHard, SAMPLE_TYPE, 'hard');
     const correctFresh = applyTrainingDayAdjustment(base, SAMPLE_TYPE, 'hard');
-    assert.equal(correctFresh.carbsG, afterHard.carbsG, 'applying the same intensity twice from base should be idempotent');
-    assert.ok(wronglyCompounded.carbsG >= afterHard.carbsG, 'sanity: feeding an adjusted result back in should not decrease carbs for a >1x multiplier');
+    assert.equal(
+      correctFresh.carbsG,
+      afterHard.carbsG,
+      'applying the same intensity twice from base should be idempotent',
+    );
+    assert.ok(
+      wronglyCompounded.carbsG >= afterHard.carbsG,
+      'sanity: feeding an adjusted result back in should not decrease carbs for a >1x multiplier',
+    );
   });
 }

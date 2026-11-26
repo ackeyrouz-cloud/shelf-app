@@ -32,8 +32,18 @@ export function parseLocalDate(dateStr) {
 // lib/foodSearch.js). Recipe and manual logs leave these null: there's no
 // per-100 base to rescale from, so "log again" just repeats the same values.
 export async function logMeal({
-  userId, recipeTitle, servings, macros, source = 'recipe',
-  base, quantity, quantityUnit, offCode, usdaId, customFoodId, isEstimated = false,
+  userId,
+  recipeTitle,
+  servings,
+  macros,
+  source = 'recipe',
+  base,
+  quantity,
+  quantityUnit,
+  offCode,
+  usdaId,
+  customFoodId,
+  isEstimated = false,
 }) {
   return supabase
     .from('meal_logs')
@@ -100,12 +110,7 @@ export async function getMealLogsForDate(date) {
 }
 
 export async function updateMealLogServings(id, servings) {
-  return supabase
-    .from('meal_logs')
-    .update({ servings_logged: servings })
-    .eq('id', id)
-    .select()
-    .single();
+  return supabase.from('meal_logs').update({ servings_logged: servings }).eq('id', id).select().single();
 }
 
 export async function deleteMealLog(id) {

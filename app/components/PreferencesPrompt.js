@@ -31,7 +31,13 @@ export function PreferencesPrompt({ visible, onOpen }) {
 
   return (
     <View style={[common.card, styles.wrap, { borderColor: `${colors.primary}40`, borderWidth: 1.5 }]}>
-      <SpringPressable onPress={dismiss} haptic={null} hitSlop={10} style={styles.closeBtn} accessibilityLabel="Dismiss">
+      <SpringPressable
+        onPress={dismiss}
+        haptic={null}
+        hitSlop={10}
+        style={styles.closeBtn}
+        accessibilityLabel="Dismiss"
+      >
         <Feather name="x" size={16} color={colors.inkMuted} />
       </SpringPressable>
       <Text style={styles.title}>Set your goal & diet preferences</Text>
@@ -48,7 +54,15 @@ export function PreferencesPrompt({ visible, onOpen }) {
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 16, paddingRight: 36 },
-  closeBtn: { position: 'absolute', top: 10, right: 10, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  closeBtn: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: { fontFamily: FONTS.displaySemiBold, fontSize: 15 },
   cta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, minHeight: 32 },
   ctaText: { fontFamily: FONTS.bodyBold, fontSize: 13.5 },

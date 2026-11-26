@@ -1,7 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput,
-  ActivityIndicator, Platform, KeyboardAvoidingView,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -42,7 +48,9 @@ export function FoodDetailScreen({ navigation, route }) {
         if (!cancelled) setNamedServing(serving);
       });
     }
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [food.offCode, food.source, defaultQuantity]);
 
   const quantity = parseFloat(quantityText);
@@ -68,12 +76,21 @@ export function FoodDetailScreen({ navigation, route }) {
       userId,
       recipeTitle: food.name,
       servings: 1,
-      macros: { calories: scaled.calories, proteinG: scaled.proteinG, carbsG: scaled.carbsG, fatG: scaled.fatG, fiberG: scaled.fiberG },
+      macros: {
+        calories: scaled.calories,
+        proteinG: scaled.proteinG,
+        carbsG: scaled.carbsG,
+        fatG: scaled.fatG,
+        fiberG: scaled.fiberG,
+      },
       source: food.source === 'voice' ? 'voice' : food.source === 'photo' ? 'photo' : 'search',
       isEstimated: !!food.isEstimated,
       base: {
-        caloriesPer100: food.caloriesPer100, proteinPer100: food.proteinPer100,
-        carbsPer100: food.carbsPer100, fatPer100: food.fatPer100, fiberPer100: food.fiberPer100,
+        caloriesPer100: food.caloriesPer100,
+        proteinPer100: food.proteinPer100,
+        carbsPer100: food.carbsPer100,
+        fatPer100: food.fatPer100,
+        fiberPer100: food.fiberPer100,
       },
       quantity,
       quantityUnit: unit,
@@ -99,15 +116,28 @@ export function FoodDetailScreen({ navigation, route }) {
               <Feather name="chevron-left" size={24} color={colors.ink} />
             </SpringPressable>
             <View style={{ flex: 1 }}>
-              <Text style={[common.h1, { marginTop: 0, fontSize: 22 }]} numberOfLines={2}>{food.name}</Text>
+              <Text style={[common.h1, { marginTop: 0, fontSize: 22 }]} numberOfLines={2}>
+                {food.name}
+              </Text>
               {!!food.brand && <Text style={common.tagline}>{food.brand}</Text>}
               {!!food.isEstimated && (
-                <View style={{
-                  flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 5,
-                  backgroundColor: `${colors.premium}22`, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10, marginTop: 8,
-                }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignSelf: 'flex-start',
+                    alignItems: 'center',
+                    gap: 5,
+                    backgroundColor: `${colors.premium}22`,
+                    borderRadius: 999,
+                    paddingVertical: 4,
+                    paddingHorizontal: 10,
+                    marginTop: 8,
+                  }}
+                >
                   <Feather name="zap" size={10} color={colors.premium} />
-                  <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 10, letterSpacing: 0.5, color: colors.ink }}>ESTIMATED</Text>
+                  <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 10, letterSpacing: 0.5, color: colors.ink }}>
+                    ESTIMATED
+                  </Text>
                 </View>
               )}
             </View>
@@ -138,12 +168,32 @@ export function FoodDetailScreen({ navigation, route }) {
             <View style={[common.card, { marginTop: 16 }]}>
               <Text style={common.filterTitle}>Nutrition for this amount</Text>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4, marginBottom: 14 }}>
-                <Text style={{ fontFamily: FONTS.displayExtraBold, fontSize: 28, color: colors.ink }}>{Math.round(scaled.calories)}</Text>
+                <Text style={{ fontFamily: FONTS.displayExtraBold, fontSize: 28, color: colors.ink }}>
+                  {Math.round(scaled.calories)}
+                </Text>
                 <Text style={common.tagline}>kcal</Text>
               </View>
-              <MacroBar label="Protein" grams={scaled.proteinG} kcalPerGram={4} totalCalories={scaled.calories} color={colors.protein} />
-              <MacroBar label="Carbs" grams={scaled.carbsG} kcalPerGram={4} totalCalories={scaled.calories} color={colors.carbs} />
-              <MacroBar label="Fat" grams={scaled.fatG} kcalPerGram={9} totalCalories={scaled.calories} color={colors.fat} />
+              <MacroBar
+                label="Protein"
+                grams={scaled.proteinG}
+                kcalPerGram={4}
+                totalCalories={scaled.calories}
+                color={colors.protein}
+              />
+              <MacroBar
+                label="Carbs"
+                grams={scaled.carbsG}
+                kcalPerGram={4}
+                totalCalories={scaled.calories}
+                color={colors.carbs}
+              />
+              <MacroBar
+                label="Fat"
+                grams={scaled.fatG}
+                kcalPerGram={9}
+                totalCalories={scaled.calories}
+                color={colors.fat}
+              />
               {scaled.fiberG != null && (
                 <Text style={[common.tagline, { marginTop: -4 }]}>Fiber: {Math.round(scaled.fiberG)}g</Text>
               )}
@@ -154,7 +204,9 @@ export function FoodDetailScreen({ navigation, route }) {
 
           {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           {!!error && (
-            <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
+            <View style={common.errorBox}>
+              <Text style={common.errorText}>{error}</Text>
+            </View>
           )}
         </ScrollView>
       </KeyboardAvoidingView>

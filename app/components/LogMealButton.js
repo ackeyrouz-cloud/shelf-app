@@ -78,27 +78,46 @@ export function LogMealButton({ recipe }) {
 
   return (
     <View style={styles.wrap}>
-      <GradientPressable onPress={toggleExpanded} haptic={null} style={styles.button} accessibilityLabel={justLogged ? 'Logged' : 'Log this meal'}>
+      <GradientPressable
+        onPress={toggleExpanded}
+        haptic={null}
+        style={styles.button}
+        accessibilityLabel={justLogged ? 'Logged' : 'Log this meal'}
+      >
         <Feather name={justLogged ? 'check-circle' : 'plus-circle'} size={16} color={colors.onGradient} />
-        <Text style={[styles.buttonText, { color: colors.onGradient }]}>{justLogged ? 'Logged!' : 'Log this meal'}</Text>
+        <Text style={[styles.buttonText, { color: colors.onGradient }]}>
+          {justLogged ? 'Logged!' : 'Log this meal'}
+        </Text>
       </GradientPressable>
 
       {expanded && (
         <View style={styles.panel}>
           <Text style={styles.panelLabel}>Servings eaten</Text>
           <View style={styles.stepperRow}>
-            <SpringPressable onPress={() => stepServings(-0.5)} haptic={null} hitSlop={8} style={styles.stepperBtn} accessibilityLabel="Decrease servings">
+            <SpringPressable
+              onPress={() => stepServings(-0.5)}
+              haptic={null}
+              hitSlop={8}
+              style={styles.stepperBtn}
+              accessibilityLabel="Decrease servings"
+            >
               <Feather name="minus" size={16} color={colors.ink} />
             </SpringPressable>
             <Text style={styles.stepperValue}>{servings}</Text>
-            <SpringPressable onPress={() => stepServings(0.5)} haptic={null} hitSlop={8} style={styles.stepperBtn} accessibilityLabel="Increase servings">
+            <SpringPressable
+              onPress={() => stepServings(0.5)}
+              haptic={null}
+              hitSlop={8}
+              style={styles.stepperBtn}
+              accessibilityLabel="Increase servings"
+            >
               <Feather name="plus" size={16} color={colors.ink} />
             </SpringPressable>
           </View>
 
           <Text style={styles.preview}>
-            {scaled(recipe.calories)} kcal · P {scaled(recipe.proteinG)}g · C {scaled(recipe.carbsG)}g · F {scaled(recipe.fatG)}g
-            {recipe.fiberG != null ? ` · Fiber ${scaled(recipe.fiberG)}g` : ''}
+            {scaled(recipe.calories)} kcal · P {scaled(recipe.proteinG)}g · C {scaled(recipe.carbsG)}g · F{' '}
+            {scaled(recipe.fatG)}g{recipe.fiberG != null ? ` · Fiber ${scaled(recipe.fiberG)}g` : ''}
           </Text>
 
           {!!error && <Text style={styles.error}>{error}</Text>}
@@ -117,31 +136,80 @@ export function LogMealButton({ recipe }) {
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  wrap: { marginTop: 12 },
-  button: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-    minHeight: 44, paddingHorizontal: 16,
-  },
-  buttonText: { fontFamily: FONTS.bodyBold, fontSize: 14 },
+function makeStyles(colors) {
+  return StyleSheet.create({
+    wrap: { marginTop: 12 },
+    button: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+      minHeight: 44,
+      paddingHorizontal: 16,
+    },
+    buttonText: { fontFamily: FONTS.bodyBold, fontSize: 14 },
 
-  panel: {
-    marginTop: 10, backgroundColor: colors.surfaceAlt, borderRadius: 16, borderCurve: 'continuous', padding: 14,
-  },
-  panelLabel: { fontFamily: FONTS.bodyBold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.inkMuted, marginBottom: 10 },
-  stepperRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
-  stepperBtn: {
-    width: 36, height: 36, borderRadius: 12, borderCurve: 'continuous', backgroundColor: colors.bg,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  stepperValue: { fontFamily: FONTS.displaySemiBold, fontSize: 20, color: colors.ink, minWidth: 40, textAlign: 'center' },
+    panel: {
+      marginTop: 10,
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 16,
+      borderCurve: 'continuous',
+      padding: 14,
+    },
+    panelLabel: {
+      fontFamily: FONTS.bodyBold,
+      fontSize: 11,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: colors.inkMuted,
+      marginBottom: 10,
+    },
+    stepperRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
+    stepperBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      borderCurve: 'continuous',
+      backgroundColor: colors.bg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepperValue: {
+      fontFamily: FONTS.displaySemiBold,
+      fontSize: 20,
+      color: colors.ink,
+      minWidth: 40,
+      textAlign: 'center',
+    },
 
-  preview: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.inkMuted, textAlign: 'center', marginTop: 16 },
-  error: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.errorText, textAlign: 'center', marginTop: 8 },
+    preview: {
+      fontFamily: FONTS.bodySemiBold,
+      fontSize: 12.5,
+      color: colors.inkMuted,
+      textAlign: 'center',
+      marginTop: 16,
+    },
+    error: {
+      fontFamily: FONTS.bodySemiBold,
+      fontSize: 12.5,
+      color: colors.errorText,
+      textAlign: 'center',
+      marginTop: 8,
+    },
 
-  actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  cancelBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous', borderWidth: 1.5, borderColor: colors.hairline },
-  cancelText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.inkMuted },
-  confirmBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  confirmText: { fontFamily: FONTS.bodyBold, fontSize: 13 },
-}); }
+    actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
+    cancelBtn: {
+      flex: 1,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 999,
+      borderCurve: 'continuous',
+      borderWidth: 1.5,
+      borderColor: colors.hairline,
+    },
+    cancelText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.inkMuted },
+    confirmBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    confirmText: { fontFamily: FONTS.bodyBold, fontSize: 13 },
+  });
+}

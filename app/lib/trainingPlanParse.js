@@ -18,7 +18,7 @@ export async function parseTrainingPlan({ text, base64, mediaType }) {
     });
     const data = await res.json();
     if (!res.ok) {
-      return { error: data.timeout ? 'timeout' : data.overloaded ? 'overloaded' : (data.error || 'error') };
+      return { error: data.timeout ? 'timeout' : data.overloaded ? 'overloaded' : data.error || 'error' };
     }
     return data; // { canParse: true, week } or { canParse: false, reason }
   } catch (e) {

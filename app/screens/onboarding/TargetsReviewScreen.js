@@ -1,10 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput,
-  ActivityIndicator, Platform, KeyboardAvoidingView,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { FadeInUp, useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing } from 'react-native-reanimated';
+import Animated, {
+  FadeInUp,
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withSequence,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { FilterBlock } from '../../components/FilterBlock';
@@ -41,10 +55,22 @@ function CalculatingPlaceholder({ colors }) {
 
   return (
     <View style={{ alignItems: 'center', marginTop: 32, marginBottom: 32, gap: 14 }}>
-      <Animated.View style={[{ width: 64, height: 64, borderRadius: 32, overflow: 'hidden', backgroundColor: HARVEST_GRADIENT[0] }, style]}>
-        <LinearGradient colors={HARVEST_GRADIENT} start={HARVEST_GRADIENT_START} end={HARVEST_GRADIENT_END} style={{ flex: 1 }} />
+      <Animated.View
+        style={[
+          { width: 64, height: 64, borderRadius: 32, overflow: 'hidden', backgroundColor: HARVEST_GRADIENT[0] },
+          style,
+        ]}
+      >
+        <LinearGradient
+          colors={HARVEST_GRADIENT}
+          start={HARVEST_GRADIENT_START}
+          end={HARVEST_GRADIENT_END}
+          style={{ flex: 1 }}
+        />
       </Animated.View>
-      <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.inkMuted }}>Calculating your targets…</Text>
+      <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.inkMuted }}>
+        Calculating your targets…
+      </Text>
     </View>
   );
 }
@@ -53,13 +79,23 @@ export function TargetsReviewScreen({ navigation }) {
   const {
     isEditingExisting,
     calculated,
-    caloriesInput, setCaloriesInput,
-    proteinInput, setProteinInput,
-    carbsInput, setCarbsInput,
-    fatInput, setFatInput,
-    fiberInput, setFiberInput,
-    waterInput, setWaterInput, waterUnitLabel,
-    saving, saveError, save, totalSteps,
+    caloriesInput,
+    setCaloriesInput,
+    proteinInput,
+    setProteinInput,
+    carbsInput,
+    setCarbsInput,
+    fatInput,
+    setFatInput,
+    fiberInput,
+    setFiberInput,
+    waterInput,
+    setWaterInput,
+    waterUnitLabel,
+    saving,
+    saveError,
+    save,
+    totalSteps,
   } = useOnboarding();
   const { colors } = useTheme();
   const common = useCommonStyles();
@@ -91,7 +127,10 @@ export function TargetsReviewScreen({ navigation }) {
   return (
     <SafeAreaView style={common.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
+          keyboardShouldPersistTaps="handled"
+        >
           <QuestionHeader
             step={totalSteps}
             totalSteps={totalSteps}
@@ -102,7 +141,10 @@ export function TargetsReviewScreen({ navigation }) {
 
           {calculated?.showWarning && (
             <View style={common.errorBox}>
-              <Text style={common.errorText}>This rate may be too aggressive and isn't generally recommended — consider a slower pace or consult a doctor.</Text>
+              <Text style={common.errorText}>
+                This rate may be too aggressive and isn't generally recommended — consider a slower pace or consult a
+                doctor.
+              </Text>
             </View>
           )}
 
@@ -115,50 +157,148 @@ export function TargetsReviewScreen({ navigation }) {
               </View>
 
               <View style={{ marginTop: 12 }}>
-                <MacroBar label="Protein" grams={protein} kcalPerGram={4} totalCalories={calories} color={colors.protein} />
+                <MacroBar
+                  label="Protein"
+                  grams={protein}
+                  kcalPerGram={4}
+                  totalCalories={calories}
+                  color={colors.protein}
+                />
                 <MacroBar label="Carbs" grams={carbs} kcalPerGram={4} totalCalories={calories} color={colors.carbs} />
                 <MacroBar label="Fat" grams={fat} kcalPerGram={9} totalCalories={calories} color={colors.fat} />
               </View>
 
               <View style={[common.card, { marginTop: 24 }]}>
                 <FilterBlock title="Daily calories">
-                  <TextInput style={common.input} keyboardType="number-pad" value={caloriesInput} onChangeText={setCaloriesInput} accessibilityLabel="Daily calories" />
+                  <TextInput
+                    style={common.input}
+                    keyboardType="number-pad"
+                    value={caloriesInput}
+                    onChangeText={setCaloriesInput}
+                    accessibilityLabel="Daily calories"
+                  />
                 </FilterBlock>
-                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 6, marginLeft: 2 }}>Your maintenance level, adjusted for your goal and pace.</Text>
+                <Text
+                  style={{
+                    fontFamily: FONTS.bodyRegular,
+                    fontSize: 11.5,
+                    color: colors.inkMuted,
+                    marginTop: 6,
+                    marginLeft: 2,
+                  }}
+                >
+                  Your maintenance level, adjusted for your goal and pace.
+                </Text>
 
                 <FilterBlock title="Protein (g)" style={{ marginTop: 16 }}>
-                  <TextInput style={common.input} keyboardType="number-pad" value={proteinInput} onChangeText={setProteinInput} accessibilityLabel="Protein in grams" />
+                  <TextInput
+                    style={common.input}
+                    keyboardType="number-pad"
+                    value={proteinInput}
+                    onChangeText={setProteinInput}
+                    accessibilityLabel="Protein in grams"
+                  />
                 </FilterBlock>
-                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 6, marginLeft: 2 }}>Keeps muscle while your weight changes — scaled to your goal.</Text>
+                <Text
+                  style={{
+                    fontFamily: FONTS.bodyRegular,
+                    fontSize: 11.5,
+                    color: colors.inkMuted,
+                    marginTop: 6,
+                    marginLeft: 2,
+                  }}
+                >
+                  Keeps muscle while your weight changes — scaled to your goal.
+                </Text>
 
                 <FilterBlock title="Carbs (g)" style={{ marginTop: 16 }}>
-                  <TextInput style={common.input} keyboardType="number-pad" value={carbsInput} onChangeText={setCarbsInput} accessibilityLabel="Carbs in grams" />
+                  <TextInput
+                    style={common.input}
+                    keyboardType="number-pad"
+                    value={carbsInput}
+                    onChangeText={setCarbsInput}
+                    accessibilityLabel="Carbs in grams"
+                  />
                 </FilterBlock>
-                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 6, marginLeft: 2 }}>Fills what's left after protein and fat — goes up on training days.</Text>
+                <Text
+                  style={{
+                    fontFamily: FONTS.bodyRegular,
+                    fontSize: 11.5,
+                    color: colors.inkMuted,
+                    marginTop: 6,
+                    marginLeft: 2,
+                  }}
+                >
+                  Fills what's left after protein and fat — goes up on training days.
+                </Text>
 
                 <FilterBlock title="Fat (g)" style={{ marginTop: 16 }}>
-                  <TextInput style={common.input} keyboardType="number-pad" value={fatInput} onChangeText={setFatInput} accessibilityLabel="Fat in grams" />
+                  <TextInput
+                    style={common.input}
+                    keyboardType="number-pad"
+                    value={fatInput}
+                    onChangeText={setFatInput}
+                    accessibilityLabel="Fat in grams"
+                  />
                 </FilterBlock>
-                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 6, marginLeft: 2 }}>At least 25% of calories — needed for hormone health.</Text>
+                <Text
+                  style={{
+                    fontFamily: FONTS.bodyRegular,
+                    fontSize: 11.5,
+                    color: colors.inkMuted,
+                    marginTop: 6,
+                    marginLeft: 2,
+                  }}
+                >
+                  At least 25% of calories — needed for hormone health.
+                </Text>
 
                 <FilterBlock title="Fiber (g)" style={{ marginTop: 16 }}>
-                  <TextInput style={common.input} keyboardType="number-pad" value={fiberInput} onChangeText={setFiberInput} accessibilityLabel="Fiber in grams" />
+                  <TextInput
+                    style={common.input}
+                    keyboardType="number-pad"
+                    value={fiberInput}
+                    onChangeText={setFiberInput}
+                    accessibilityLabel="Fiber in grams"
+                  />
                 </FilterBlock>
-                <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 6, marginLeft: 2 }}>14g per 1,000 calories, the standard dietary guideline.</Text>
+                <Text
+                  style={{
+                    fontFamily: FONTS.bodyRegular,
+                    fontSize: 11.5,
+                    color: colors.inkMuted,
+                    marginTop: 6,
+                    marginLeft: 2,
+                  }}
+                >
+                  14g per 1,000 calories, the standard dietary guideline.
+                </Text>
                 {isEditingExisting && (
                   <FilterBlock title={`Daily water goal (${waterUnitLabel})`} style={{ marginTop: 16 }}>
-                    <TextInput style={common.input} keyboardType="number-pad" value={waterInput} onChangeText={setWaterInput} accessibilityLabel={`Daily water goal in ${waterUnitLabel}`} />
+                    <TextInput
+                      style={common.input}
+                      keyboardType="number-pad"
+                      value={waterInput}
+                      onChangeText={setWaterInput}
+                      accessibilityLabel={`Daily water goal in ${waterUnitLabel}`}
+                    />
                   </FilterBlock>
                 )}
               </View>
 
-              <PrimaryButton label={saving ? 'Saving…' : isEditingExisting ? 'Save targets' : 'Save and continue'} onPress={handleSave} disabled={saving} />
+              <PrimaryButton
+                label={saving ? 'Saving…' : isEditingExisting ? 'Save targets' : 'Save and continue'}
+                onPress={handleSave}
+                disabled={saving}
+              />
 
               {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
             </Animated.View>
           )}
           {!!saveError && (
-            <View style={common.errorBox}><Text style={common.errorText}>{saveError}</Text></View>
+            <View style={common.errorBox}>
+              <Text style={common.errorText}>{saveError}</Text>
+            </View>
           )}
         </ScrollView>
       </KeyboardAvoidingView>

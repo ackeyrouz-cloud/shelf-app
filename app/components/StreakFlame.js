@@ -1,5 +1,12 @@
 import React, { useEffect } from 'react';
-import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing } from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withSequence,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 // A gentle, continuous flicker on the streak flame — small scale + rotate
@@ -22,10 +29,7 @@ export function StreakFlame({ size = 14, color }) {
   }, []);
 
   const style = useAnimatedStyle(() => ({
-    transform: [
-      { scale: 1 + wobble.value * 0.12 },
-      { rotate: `${(wobble.value - 0.5) * 6}deg` },
-    ],
+    transform: [{ scale: 1 + wobble.value * 0.12 }, { rotate: `${(wobble.value - 0.5) * 6}deg` }],
   }));
 
   return (

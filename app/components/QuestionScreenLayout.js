@@ -9,8 +9,19 @@ import { PrimaryButton } from './PrimaryButton';
 // fixed-bottom Continue CTA. Kept as a single layout so every question
 // screen feels like the same object, not eight separately-built forms.
 export function QuestionScreenLayout({
-  step, totalSteps, onBack, title, subtitle, icon, iconFamily, iconColor, children,
-  onContinue, continueLabel = 'Continue', continueDisabled = false, error,
+  step,
+  totalSteps,
+  onBack,
+  title,
+  subtitle,
+  icon,
+  iconFamily,
+  iconColor,
+  children,
+  onContinue,
+  continueLabel = 'Continue',
+  continueDisabled = false,
+  error,
 }) {
   const common = useCommonStyles();
   return (
@@ -18,16 +29,22 @@ export function QuestionScreenLayout({
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={{ flex: 1, paddingHorizontal: 16 }}>
           <QuestionHeader
-            step={step} totalSteps={totalSteps} onBack={onBack} title={title} subtitle={subtitle}
-            icon={icon} iconFamily={iconFamily} iconColor={iconColor}
+            step={step}
+            totalSteps={totalSteps}
+            onBack={onBack}
+            title={title}
+            subtitle={subtitle}
+            icon={icon}
+            iconFamily={iconFamily}
+            iconColor={iconColor}
           />
 
-          <View style={{ flex: 1, justifyContent: 'center' }}>
-            {children}
-          </View>
+          <View style={{ flex: 1, justifyContent: 'center' }}>{children}</View>
 
           {!!error && (
-            <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
+            <View style={common.errorBox}>
+              <Text style={common.errorText}>{error}</Text>
+            </View>
           )}
 
           <PrimaryButton

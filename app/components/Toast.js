@@ -43,7 +43,12 @@ export const Toast = forwardRef(function Toast(_props, ref) {
     },
   }));
 
-  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
   const handleAction = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -63,7 +68,9 @@ export const Toast = forwardRef(function Toast(_props, ref) {
       style={[styles.wrap, { bottom: insets.bottom + 90, backgroundColor: colors.ink }, animatedStyle]}
       pointerEvents="box-none"
     >
-      <Text style={[styles.text, { color: colors.bg }]} numberOfLines={2}>{content.text}</Text>
+      <Text style={[styles.text, { color: colors.bg }]} numberOfLines={2}>
+        {content.text}
+      </Text>
       {!!content.actionLabel && (
         <SpringPressable onPress={handleAction} haptic={null} hitSlop={8} style={styles.actionBtn}>
           <Text style={[styles.actionText, { color: colors.primary }]}>{content.actionLabel}</Text>
@@ -75,9 +82,17 @@ export const Toast = forwardRef(function Toast(_props, ref) {
 
 const styles = StyleSheet.create({
   wrap: {
-    position: 'absolute', left: 16, right: 16, borderRadius: 14, borderCurve: 'continuous',
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 12, paddingHorizontal: 16, gap: 12,
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    gap: 12,
     boxShadow: '0 10px 24px -6px rgba(0,0,0,0.35)',
   },
   text: { flex: 1, fontFamily: FONTS.bodySemiBold, fontSize: 13.5 },

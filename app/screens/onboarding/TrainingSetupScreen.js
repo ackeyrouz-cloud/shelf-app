@@ -9,7 +9,12 @@ import { useAuth } from '../../context/AuthContext';
 import { useOnboarding } from '../../context/OnboardingContext';
 import { getTrainingTypes } from '../../lib/trainingTypes';
 import { QUICK_SETUP_PRESETS, buildPresetPlan } from '../../lib/trainingPresets';
-import { trainingWeekStart, trainingWeekDates, setTrainingDayForDate, clearTrainingDayForDate } from '../../lib/trainingDay';
+import {
+  trainingWeekStart,
+  trainingWeekDates,
+  setTrainingDayForDate,
+  clearTrainingDayForDate,
+} from '../../lib/trainingDay';
 
 // "How do you train?" as an onboarding step — same presets Quick setup
 // uses on the Training screen, so picking one here and picking one later
@@ -24,18 +29,23 @@ export function TrainingSetupScreen({ navigation }) {
   const [applyingKey, setApplyingKey] = useState(null);
   const [error, setError] = useState('');
 
-  useEffect(() => { getTrainingTypes().then(({ data }) => setTypes(data)); }, []);
+  useEffect(() => {
+    getTrainingTypes().then(({ data }) => setTypes(data));
+  }, []);
 
   const applyPreset = async (presetKey) => {
-    if (presetKey === 'none') { navigation.navigate('Review'); return; }
+    if (presetKey === 'none') {
+      navigation.navigate('Review');
+      return;
+    }
     setApplyingKey(presetKey);
     setError('');
     const { plan } = await buildPresetPlan(presetKey, types);
     const weekStart = trainingWeekStart(new Date());
     const weekDates = trainingWeekDates(weekStart);
-    const writes = plan.map((entry, i) => (entry
-      ? setTrainingDayForDate(userId, entry, weekDates[i])
-      : clearTrainingDayForDate(weekDates[i])));
+    const writes = plan.map((entry, i) =>
+      entry ? setTrainingDayForDate(userId, entry, weekDates[i]) : clearTrainingDayForDate(weekDates[i]),
+    );
     const results = await Promise.all(writes);
     setApplyingKey(null);
     if (results.some((r) => r.error)) {
@@ -90,8 +100,15 @@ export function TrainingSetupScreen({ navigation }) {
 
 const styles = {
   card: (colors) => ({
-    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56,
-    backgroundColor: colors.surfaceSoft, borderRadius: 16, borderCurve: 'continuous',
-    borderWidth: 1, borderColor: colors.hairline, paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 56,
+    backgroundColor: colors.surfaceSoft,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    paddingHorizontal: 16,
   }),
 };

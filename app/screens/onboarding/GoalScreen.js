@@ -9,7 +9,12 @@ const GOAL_OPTIONS = [
   { v: 'lose', label: 'Lose fat', description: 'A sustainable calorie deficit', icon: 'trending-down' },
   { v: 'maintain', label: 'Maintain', description: 'Stay around where you are', icon: 'minus' },
   { v: 'gain', label: 'Build muscle', description: 'A lean surplus with higher protein', icon: 'trending-up' },
-  { v: 'healthier', label: 'Eat healthier', description: "No tracking pressure — just better balanced days", icon: 'heart' },
+  {
+    v: 'healthier',
+    label: 'Eat healthier',
+    description: 'No tracking pressure — just better balanced days',
+    icon: 'heart',
+  },
 ];
 
 // Asked first, before any body-stat question, so the rest of the flow can

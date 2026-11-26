@@ -1,6 +1,14 @@
 import React, { useEffect } from 'react';
 import { Text, StyleSheet } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withDelay, withRepeat, withSequence, withTiming, Easing } from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
 import { SpringPressable } from './SpringPressable';
@@ -21,24 +29,41 @@ export function FloatingChip({ emoji, label, style, delay = 0, onPress }) {
   const bob = useSharedValue(0);
 
   useEffect(() => {
-    bob.value = withDelay(delay, withRepeat(withSequence(
-      withTiming(-4, { duration: 1500, easing: Easing.inOut(Easing.sin) }),
-      withTiming(0, { duration: 1500, easing: Easing.inOut(Easing.sin) }),
-    ), -1, false));
+    bob.value = withDelay(
+      delay,
+      withRepeat(
+        withSequence(
+          withTiming(-4, { duration: 1500, easing: Easing.inOut(Easing.sin) }),
+          withTiming(0, { duration: 1500, easing: Easing.inOut(Easing.sin) }),
+        ),
+        -1,
+        false,
+      ),
+    );
   }, []);
 
   const bobStyle = useAnimatedStyle(() => ({ transform: [{ translateY: bob.value }] }));
 
   const chipStyle = [
     styles.chip,
-    { backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderColor: isDark ? colors.hairline : 'transparent', borderWidth: isDark ? 1 : 0 },
+    {
+      backgroundColor: isDark ? colors.surfaceAlt : colors.bg,
+      borderColor: isDark ? colors.hairline : 'transparent',
+      borderWidth: isDark ? 1 : 0,
+    },
   ];
-  const text = <Text style={[styles.text, { color: colors.ink }]}>{emoji} {label}</Text>;
+  const text = (
+    <Text style={[styles.text, { color: colors.ink }]}>
+      {emoji} {label}
+    </Text>
+  );
 
   return (
     <Animated.View style={[bobStyle, style]}>
       {onPress ? (
-        <SpringPressable onPress={onPress} haptic={null} style={chipStyle}>{text}</SpringPressable>
+        <SpringPressable onPress={onPress} haptic={null} style={chipStyle}>
+          {text}
+        </SpringPressable>
       ) : (
         <Animated.View style={chipStyle}>{text}</Animated.View>
       )}
@@ -49,8 +74,11 @@ export function FloatingChip({ emoji, label, style, delay = 0, onPress }) {
 const styles = StyleSheet.create({
   chip: {
     position: 'absolute',
-    flexDirection: 'row', alignItems: 'center',
-    borderRadius: 999, paddingVertical: 6, paddingHorizontal: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 11,
     boxShadow: '0 8px 18px -4px rgba(255,138,76,0.45)',
   },
   text: { fontFamily: FONTS.bodyBold, fontSize: 11 },

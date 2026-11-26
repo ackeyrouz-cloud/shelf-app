@@ -43,13 +43,16 @@ export function ThemeProvider({ children }) {
 
   const toggleMode = () => setThemeMode(mode === 'dark' ? 'light' : 'dark');
 
-  const value = useMemo(() => ({
-    mode,
-    colors: mode === 'dark' ? DARK_COLORS : LIGHT_COLORS,
-    isDark: mode === 'dark',
-    setThemeMode,
-    toggleMode,
-  }), [mode]);
+  const value = useMemo(
+    () => ({
+      mode,
+      colors: mode === 'dark' ? DARK_COLORS : LIGHT_COLORS,
+      isDark: mode === 'dark',
+      setThemeMode,
+      toggleMode,
+    }),
+    [mode],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

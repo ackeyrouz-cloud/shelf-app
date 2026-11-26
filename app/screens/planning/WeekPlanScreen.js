@@ -10,7 +10,14 @@ import { useAuth } from '../../context/AuthContext';
 import { SpringPressable } from '../../components/SpringPressable';
 import { Skeleton } from '../../components/Skeleton';
 import { localDateString } from '../../lib/mealLogs';
-import { weekDates, getMealPlansForWeek, MEAL_SLOTS, MEAL_SLOT_LABELS, logPlannedMeal, removePlannedMeal } from '../../lib/mealPlans';
+import {
+  weekDates,
+  getMealPlansForWeek,
+  MEAL_SLOTS,
+  MEAL_SLOT_LABELS,
+  logPlannedMeal,
+  removePlannedMeal,
+} from '../../lib/mealPlans';
 
 function dayLabel(date, isToday) {
   return isToday ? 'Today' : date.toLocaleDateString(undefined, { weekday: 'short' });
@@ -19,8 +26,12 @@ function dayLabel(date, isToday) {
 // Same completeness gate LogMealButton uses — a log missing any of the four
 // core macros would violate meal_logs' NOT NULL columns.
 function canLog(plan) {
-  return plan.calories_per_serving != null && plan.protein_g_per_serving != null
-    && plan.carbs_g_per_serving != null && plan.fat_g_per_serving != null;
+  return (
+    plan.calories_per_serving != null &&
+    plan.protein_g_per_serving != null &&
+    plan.carbs_g_per_serving != null &&
+    plan.fat_g_per_serving != null
+  );
 }
 
 // Rolling 7-day window starting today (see lib/mealPlans.js's weekDates),
@@ -52,7 +63,11 @@ export function WeekPlanScreen({ navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useFocusEffect(useCallback(() => { fetchPlans(); }, [fetchPlans]));
+  useFocusEffect(
+    useCallback(() => {
+      fetchPlans();
+    }, [fetchPlans]),
+  );
 
   const plansByKey = useMemo(() => {
     const map = {};
@@ -85,9 +100,11 @@ export function WeekPlanScreen({ navigation }) {
     const { data, error: logError, stillLogged } = await logPlannedMeal({ userId, plan });
     setLoggingId(null);
     if (logError) {
-      setError(stillLogged
-        ? "The meal was logged, but the plan didn't update. Check today's meals before logging it again."
-        : "Couldn't log that meal. Try again.");
+      setError(
+        stillLogged
+          ? "The meal was logged, but the plan didn't update. Check today's meals before logging it again."
+          : "Couldn't log that meal. Try again.",
+      );
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -155,7 +172,15 @@ export function WeekPlanScreen({ navigation }) {
                     return (
                       <View key={key} style={styles.chartCol}>
                         <View style={styles.chartTrack}>
-                          <View style={[styles.chartFill, { height: `${heightPct * 100}%`, backgroundColor: isToday ? colors.success : `${colors.success}70` }]} />
+                          <View
+                            style={[
+                              styles.chartFill,
+                              {
+                                height: `${heightPct * 100}%`,
+                                backgroundColor: isToday ? colors.success : `${colors.success}70`,
+                              },
+                            ]}
+                          />
                         </View>
                         <Text style={[styles.chartLabel, isToday && { color: colors.ink, fontFamily: FONTS.bodyBold }]}>
                           {dayLabel(d, isToday).slice(0, 3)}
@@ -167,7 +192,11 @@ export function WeekPlanScreen({ navigation }) {
               </View>
             )}
 
-            {!!error && <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>}
+            {!!error && (
+              <View style={common.errorBox}>
+                <Text style={common.errorText}>{error}</Text>
+              </View>
+            )}
 
             {dates.map((date) => {
               const key = localDateString(date);
@@ -186,9 +215,13 @@ export function WeekPlanScreen({ navigation }) {
                         {plan ? (
                           <View style={styles.slotFilled}>
                             <View style={{ flex: 1 }}>
-                              <Text style={styles.slotTitle} numberOfLines={1}>{plan.recipe_title}</Text>
+                              <Text style={styles.slotTitle} numberOfLines={1}>
+                                {plan.recipe_title}
+                              </Text>
                               {plan.calories_per_serving != null && (
-                                <Text style={styles.slotMeta}>{Math.round(plan.calories_per_serving * (plan.servings ?? 1))} kcal</Text>
+                                <Text style={styles.slotMeta}>
+                                  {Math.round(plan.calories_per_serving * (plan.servings ?? 1))} kcal
+                                </Text>
                               )}
                             </View>
                             {plan.meal_log_id ? (
@@ -197,7 +230,11 @@ export function WeekPlanScreen({ navigation }) {
                                 <Text style={styles.loggedText}>Logged</Text>
                               </View>
                             ) : canLog(plan) ? (
-                              <SpringPressable onPress={() => handleLog(plan)} disabled={loggingId === plan.id} style={styles.logBtn}>
+                              <SpringPressable
+                                onPress={() => handleLog(plan)}
+                                disabled={loggingId === plan.id}
+                                style={styles.logBtn}
+                              >
                                 <Text style={styles.logBtnText}>{loggingId === plan.id ? '…' : 'Log'}</Text>
                               </SpringPressable>
                             ) : (
@@ -207,12 +244,23 @@ export function WeekPlanScreen({ navigation }) {
                               // convert until it has them.
                               <Text style={styles.noMacrosText}>No nutrition info</Text>
                             )}
-                            <SpringPressable haptic={null} onPress={() => handleRemove(plan)} hitSlop={10} style={{ marginLeft: 8 }} accessibilityLabel={`Remove ${plan.recipe_title}`}>
+                            <SpringPressable
+                              haptic={null}
+                              onPress={() => handleRemove(plan)}
+                              hitSlop={10}
+                              style={{ marginLeft: 8 }}
+                              accessibilityLabel={`Remove ${plan.recipe_title}`}
+                            >
                               <Feather name="x" size={16} color={colors.inkMuted} />
                             </SpringPressable>
                           </View>
                         ) : (
-                          <SpringPressable haptic={null} onPress={() => handleAssign(date, slot)} style={styles.addSlot} accessibilityLabel={`Add ${MEAL_SLOT_LABELS[slot]}`}>
+                          <SpringPressable
+                            haptic={null}
+                            onPress={() => handleAssign(date, slot)}
+                            style={styles.addSlot}
+                            accessibilityLabel={`Add ${MEAL_SLOT_LABELS[slot]}`}
+                          >
                             <Feather name="plus" size={14} color={colors.inkMuted} />
                             <Text style={styles.addSlotText}>Add</Text>
                           </SpringPressable>
@@ -230,35 +278,65 @@ export function WeekPlanScreen({ navigation }) {
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  shopBtn: {
-    width: 40, height: 40, borderRadius: 14, borderCurve: 'continuous',
-    backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center',
-  },
-  chartRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, height: 74 },
-  chartCol: { alignItems: 'center', width: 28, justifyContent: 'flex-end' },
-  chartTrack: { width: 14, height: 56, borderRadius: 7, backgroundColor: colors.hairline, justifyContent: 'flex-end', overflow: 'hidden' },
-  chartFill: { width: '100%', borderRadius: 7 },
-  chartLabel: { fontFamily: FONTS.bodySemiBold, fontSize: 10, color: colors.inkMuted, marginTop: 6 },
+function makeStyles(colors) {
+  return StyleSheet.create({
+    shopBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 14,
+      borderCurve: 'continuous',
+      backgroundColor: colors.success,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    chartRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, height: 74 },
+    chartCol: { alignItems: 'center', width: 28, justifyContent: 'flex-end' },
+    chartTrack: {
+      width: 14,
+      height: 56,
+      borderRadius: 7,
+      backgroundColor: colors.hairline,
+      justifyContent: 'flex-end',
+      overflow: 'hidden',
+    },
+    chartFill: { width: '100%', borderRadius: 7 },
+    chartLabel: { fontFamily: FONTS.bodySemiBold, fontSize: 10, color: colors.inkMuted, marginTop: 6 },
 
-  todayCard: { borderColor: colors.success, borderWidth: 1.5 },
-  dayHeading: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink, marginBottom: 8 },
-  slotRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingVertical: 9, borderTopWidth: 1, borderTopColor: colors.hairline,
-  },
-  slotLabel: {
-    width: 66, fontFamily: FONTS.bodyBold, fontSize: 10.5, letterSpacing: 0.4,
-    textTransform: 'uppercase', color: colors.inkMuted,
-  },
-  slotFilled: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  slotTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 13.5, color: colors.ink },
-  slotMeta: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 1 },
-  loggedBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: `${colors.success}22`, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10 },
-  loggedText: { fontFamily: FONTS.bodyBold, fontSize: 11, color: colors.ink },
-  logBtn: { backgroundColor: colors.success, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 14 },
-  logBtnText: { fontFamily: FONTS.bodyBold, fontSize: 12, color: colors.onFill },
-  noMacrosText: { fontFamily: FONTS.bodyRegular, fontSize: 11, color: colors.inkMuted, fontStyle: 'italic' },
-  addSlot: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  addSlotText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.inkMuted },
-}); }
+    todayCard: { borderColor: colors.success, borderWidth: 1.5 },
+    dayHeading: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink, marginBottom: 8 },
+    slotRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingVertical: 9,
+      borderTopWidth: 1,
+      borderTopColor: colors.hairline,
+    },
+    slotLabel: {
+      width: 66,
+      fontFamily: FONTS.bodyBold,
+      fontSize: 10.5,
+      letterSpacing: 0.4,
+      textTransform: 'uppercase',
+      color: colors.inkMuted,
+    },
+    slotFilled: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+    slotTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 13.5, color: colors.ink },
+    slotMeta: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 1 },
+    loggedBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: `${colors.success}22`,
+      borderRadius: 999,
+      paddingVertical: 5,
+      paddingHorizontal: 10,
+    },
+    loggedText: { fontFamily: FONTS.bodyBold, fontSize: 11, color: colors.ink },
+    logBtn: { backgroundColor: colors.success, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 14 },
+    logBtnText: { fontFamily: FONTS.bodyBold, fontSize: 12, color: colors.onFill },
+    noMacrosText: { fontFamily: FONTS.bodyRegular, fontSize: 11, color: colors.inkMuted, fontStyle: 'italic' },
+    addSlot: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    addSlotText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.inkMuted },
+  });
+}

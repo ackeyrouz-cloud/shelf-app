@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Switch,
-  ActivityIndicator, Platform, KeyboardAvoidingView,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  Switch,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -59,7 +66,12 @@ export function LogMealScreen({ navigation, route }) {
       fatG: parseFloat(fat),
       fiberG: fiber.trim() ? parseFloat(fiber) : null,
     };
-    for (const [field, label] of [['calories', 'Calories'], ['proteinG', 'Protein'], ['carbsG', 'Carbs'], ['fatG', 'Fat']]) {
+    for (const [field, label] of [
+      ['calories', 'Calories'],
+      ['proteinG', 'Protein'],
+      ['carbsG', 'Carbs'],
+      ['fatG', 'Fat'],
+    ]) {
       if (!Number.isFinite(parsed[field]) || parsed[field] < 0) {
         setError(`Enter a valid ${label.toLowerCase()} value.`);
         return;
@@ -96,7 +108,11 @@ export function LogMealScreen({ navigation, route }) {
       setError('');
       setSaving(true);
       const { data: customFood, error: customError } = await createCustomFood({
-        userId, name: name.trim(), brand: null, base, isBeverage,
+        userId,
+        name: name.trim(),
+        brand: null,
+        base,
+        isBeverage,
       });
       if (customError) {
         setSaving(false);
@@ -140,9 +156,13 @@ export function LogMealScreen({ navigation, route }) {
             <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
               <Feather name="chevron-left" size={24} color={colors.ink} />
             </SpringPressable>
-            <Text style={[common.h1, { marginTop: 0 }]}>{initialCreateCustom ? 'Create a custom food' : 'Log a meal'}</Text>
+            <Text style={[common.h1, { marginTop: 0 }]}>
+              {initialCreateCustom ? 'Create a custom food' : 'Log a meal'}
+            </Text>
           </View>
-          <Text style={common.tagline}>Type in the nutrition info directly — for packaged food, restaurant meals, or anything with a known label.</Text>
+          <Text style={common.tagline}>
+            Type in the nutrition info directly — for packaged food, restaurant meals, or anything with a known label.
+          </Text>
 
           <View style={[common.card, { marginTop: 20 }]}>
             <FilterBlock title="Name">
@@ -250,7 +270,9 @@ export function LogMealScreen({ navigation, route }) {
 
           {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           {!!error && (
-            <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
+            <View style={common.errorBox}>
+              <Text style={common.errorText}>{error}</Text>
+            </View>
           )}
         </ScrollView>
       </KeyboardAvoidingView>

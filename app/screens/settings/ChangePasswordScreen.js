@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput,
-  ActivityIndicator, Platform, KeyboardAvoidingView,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
@@ -53,8 +59,14 @@ export function ChangePasswordScreen({ navigation }) {
           {done ? (
             <View style={[common.card, { marginTop: 20, alignItems: 'center', paddingVertical: 28 }]}>
               <Feather name="check-circle" size={32} color={colors.success} />
-              <Text style={[common.tagline, { marginTop: 12, textAlign: 'center' }]}>Your password has been updated.</Text>
-              <PrimaryButton label="Done" onPress={() => navigation.goBack()} style={{ marginTop: 20, alignSelf: 'stretch' }} />
+              <Text style={[common.tagline, { marginTop: 12, textAlign: 'center' }]}>
+                Your password has been updated.
+              </Text>
+              <PrimaryButton
+                label="Done"
+                onPress={() => navigation.goBack()}
+                style={{ marginTop: 20, alignSelf: 'stretch' }}
+              />
             </View>
           ) : (
             <>
@@ -89,7 +101,9 @@ export function ChangePasswordScreen({ navigation }) {
 
               {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
               {!!error && (
-                <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
+                <View style={common.errorBox}>
+                  <Text style={common.errorText}>{error}</Text>
+                </View>
               )}
             </>
           )}

@@ -1,6 +1,13 @@
 import React, { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing } from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withSequence,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
 import { useTheme } from '../context/ThemeContext';
 
 // A placeholder block shaped like the content that's about to arrive —
@@ -29,11 +36,7 @@ export function Skeleton({ width = '100%', height = 14, radius = 7, style }) {
 
   return (
     <Animated.View
-      style={[
-        { width, height, borderRadius: radius, backgroundColor: colors.surfaceAlt },
-        animatedStyle,
-        style,
-      ]}
+      style={[{ width, height, borderRadius: radius, backgroundColor: colors.surfaceAlt }, animatedStyle, style]}
     />
   );
 }

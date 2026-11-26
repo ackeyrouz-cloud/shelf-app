@@ -25,7 +25,9 @@ export function PaceScreen({ navigation }) {
   // Applies the pre-selected "steady" default even if the user never
   // taps a card — Continue would otherwise move on with whatever stale
   // targetTimeframeWeeks the context started with.
-  useEffect(() => { applyPace(pace); }, []);
+  useEffect(() => {
+    applyPace(pace);
+  }, []);
 
   const formatRate = (paceKey) => {
     const kgPerWeek = weeklyRateForPace(paceKey);
@@ -39,7 +41,11 @@ export function PaceScreen({ navigation }) {
       step={9}
       totalSteps={totalSteps}
       title="What pace works for you?"
-      subtitle={isLoss ? 'A slower pace is easier to stick with and protects muscle.' : 'A slower pace keeps more of the gain lean muscle, not just weight.'}
+      subtitle={
+        isLoss
+          ? 'A slower pace is easier to stick with and protects muscle.'
+          : 'A slower pace keeps more of the gain lean muscle, not just weight.'
+      }
       icon="activity"
       onContinue={() => navigation.navigate('TrainingSetup')}
       continueDisabled={!pace}

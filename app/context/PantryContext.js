@@ -48,7 +48,9 @@ export function PantryProvider({ children }) {
       }
       setPantryLoading(false);
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [userId, fetchPantry]);
 
   // For pull-to-refresh — deliberately doesn't touch pantryLoading (that's
@@ -66,20 +68,23 @@ export function PantryProvider({ children }) {
 
   const addFromText = async (inputText) => {
     if (!inputText.trim() || pantryBusy) return;
-    const parts = inputText.split(',').map(s => s.trim()).filter(Boolean);
+    const parts = inputText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
     const newNames = dedupeNewItems(parts, pantry);
     if (newNames.length === 0) return;
     setPantryError('');
     setPantryBusy(true);
     const { data, error: insertError } = await supabase
       .from('pantry_items')
-      .insert(newNames.map(name => ({ user_id: userId, name })))
+      .insert(newNames.map((name) => ({ user_id: userId, name })))
       .select('id, name');
     if (insertError) {
       setPantryError("Couldn't add that to your pantry. Check your connection and try again.");
     } else {
-      setPantry(prev => [...prev, ...(data || [])]);
-      setLastAddedIds((data || []).map(i => i.id));
+      setPantry((prev) => [...prev, ...(data || [])]);
+      setLastAddedIds((data || []).map((i) => i.id));
     }
     setPantryBusy(false);
   };
@@ -93,7 +98,7 @@ export function PantryProvider({ children }) {
     if (deleteError) {
       setPantryError("Couldn't remove that item. Check your connection and try again.");
     } else {
-      setPantry(prev => prev.filter(p => p.id !== id));
+      setPantry((prev) => prev.filter((p) => p.id !== id));
     }
     setPantryBusy(false);
     return !deleteError;
@@ -151,20 +156,22 @@ export function PantryProvider({ children }) {
         if (newNames.length > 0) {
           const { data: inserted, error: insertError } = await supabase
             .from('pantry_items')
-            .insert(newNames.map(name => ({ user_id: userId, name })))
+            .insert(newNames.map((name) => ({ user_id: userId, name })))
             .select('id, name');
           if (insertError) {
             setPhotoError("Identified items, but couldn't save them to your pantry. Try again.");
           } else {
-            setPantry(prev => [...prev, ...(inserted || [])]);
-            setLastAddedIds((inserted || []).map(i => i.id));
+            setPantry((prev) => [...prev, ...(inserted || [])]);
+            setLastAddedIds((inserted || []).map((i) => i.id));
           }
         }
       } else {
         setPhotoError("Couldn't identify anything in that photo — try typing instead.");
       }
     } catch (e) {
-      setPhotoError(e.name === 'AbortError' ? TIMEOUT_MESSAGE : 'Photo reading failed. Check your connection and try again.');
+      setPhotoError(
+        e.name === 'AbortError' ? TIMEOUT_MESSAGE : 'Photo reading failed. Check your connection and try again.',
+      );
     } finally {
       clearTimeout(timeoutId);
       setPhotoLoading(false);

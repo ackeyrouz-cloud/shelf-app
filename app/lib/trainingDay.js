@@ -13,7 +13,10 @@ function addDays(date, delta) {
 export function describeTrainingDayError(error) {
   if (__DEV__) console.error('[trainingDay]', error);
   if (!error) return '';
-  if (['42P01', '42703', '23502'].includes(error.code) || /does not exist|violates not-null/i.test(error.message || '')) {
+  if (
+    ['42P01', '42703', '23502'].includes(error.code) ||
+    /does not exist|violates not-null/i.test(error.message || '')
+  ) {
     return "Your app's database schema is out of date — ask your developer to run the latest migration.";
   }
   if (error.code === '42501' || /row-level security/i.test(error.message || '')) {
@@ -62,10 +65,7 @@ export async function setTrainingDayForDate(userId, { typeId, intensity = 'moder
 }
 
 export async function clearTrainingDayForDate(date = new Date()) {
-  return supabase
-    .from('training_days')
-    .delete()
-    .eq('log_date', localDateString(date));
+  return supabase.from('training_days').delete().eq('log_date', localDateString(date));
 }
 
 // Resolves a date's stored {typeId, intensity} into the full type row —

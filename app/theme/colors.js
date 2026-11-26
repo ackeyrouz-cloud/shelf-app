@@ -22,12 +22,12 @@
 // to white text.
 export const LIGHT_COLORS = {
   bg: '#FFFFFF',
-  surface: '#FFFFFF',          // alias for bg — used where a plain screen-level surface is wanted (e.g. navigation theme)
-  surfaceSoft: '#FBF7EF',      // cream — most cards
-  surfaceAlt: '#F5F1E8',       // one step deeper — inputs, tags, nested rows
+  surface: '#FFFFFF', // alias for bg — used where a plain screen-level surface is wanted (e.g. navigation theme)
+  surfaceSoft: '#FBF7EF', // cream — most cards
+  surfaceAlt: '#F5F1E8', // one step deeper — inputs, tags, nested rows
   hairline: '#ECE6DA',
 
-  ink: '#0E2A22',              // deep herb green, never pure black
+  ink: '#0E2A22', // deep herb green, never pure black
   inkSecondary: '#3F5A50',
   inkMuted: '#55695F',
 
@@ -48,9 +48,9 @@ export const LIGHT_COLORS = {
   fat: '#8B6CF0',
   fiber: '#3DBE7A',
 
-  destructive: '#C23B40',      // deepened from the #E5484D brief for AA — see note above
-  water: '#2E8BC9',            // not in the brief's palette; added to cover the existing `water` token, decorative use only (dot/icon/fill, never text)
-  premium: '#D4920A',          // not in the brief's palette; added to cover the existing `premium` token (streak flame), decorative use only
+  destructive: '#C23B40', // deepened from the #E5484D brief for AA — see note above
+  water: '#2E8BC9', // not in the brief's palette; added to cover the existing `water` token, decorative use only (dot/icon/fill, never text)
+  premium: '#D4920A', // not in the brief's palette; added to cover the existing `premium` token (streak flame), decorative use only
 
   // Text for the one deliberate solid-destructive-fill button (Delete
   // Account) — ink-on-destructive fails AA in light mode (2.91:1) even
@@ -75,7 +75,7 @@ export const DARK_COLORS = {
 
   primary: '#FF9D66',
 
-  onGradient: '#0E2A22',        // the gradient's own stops are unchanged in dark mode, so ink-on-gradient still passes the same way
+  onGradient: '#0E2A22', // the gradient's own stops are unchanged in dark mode, so ink-on-gradient still passes the same way
   onFill: '#0E2A22',
 
   success: '#3DBE7A',
@@ -84,11 +84,11 @@ export const DARK_COLORS = {
   fat: '#8B6CF0',
   fiber: '#3DBE7A',
 
-  destructive: '#FF9494',       // dark mode needs its own lighter value — the light-mode #C23B40 fails AA against these dark surfaces
+  destructive: '#FF9494', // dark mode needs its own lighter value — the light-mode #C23B40 fails AA against these dark surfaces
   water: '#5FBBEE',
   premium: '#FFCB66',
 
-  onDestructive: '#0E2A22',      // ink, not white — dark mode's destructive is light enough that ink passes here (7.22:1) while white would not
+  onDestructive: '#0E2A22', // ink, not white — dark mode's destructive is light enough that ink passes here (7.22:1) while white would not
 
   errorBg: 'rgba(255,148,148,0.12)',
   errorText: '#FF9494',

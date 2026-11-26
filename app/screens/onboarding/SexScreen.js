@@ -24,7 +24,7 @@ export function SexScreen({ navigation }) {
       continueDisabled={!sex}
     >
       <View style={{ gap: 12 }}>
-        {SEX_OPTIONS.map(opt => (
+        {SEX_OPTIONS.map((opt) => (
           <SelectableCard
             key={opt.v}
             icon={SEX_ICONS[opt.v]}

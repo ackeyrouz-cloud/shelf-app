@@ -9,7 +9,9 @@ export function ProfileErrorScreen() {
   const common = useCommonStyles();
   return (
     <SafeAreaView style={[common.safe, { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 }]}>
-      <View style={common.errorBox}><Text style={common.errorText}>{profileError}</Text></View>
+      <View style={common.errorBox}>
+        <Text style={common.errorText}>{profileError}</Text>
+      </View>
       <PrimaryButton label="Try again" onPress={loadProfile} style={{ marginTop: 16, alignSelf: 'stretch' }} />
     </SafeAreaView>
   );

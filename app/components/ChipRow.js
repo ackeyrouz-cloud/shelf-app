@@ -15,7 +15,11 @@ function Chip({ label, active, onPress }) {
   const bounce = useSharedValue(1);
 
   useEffect(() => {
-    if (active) bounce.value = withSequence(withSpring(1.08, { damping: 9, stiffness: 400 }), withSpring(1, { damping: 10, stiffness: 300 }));
+    if (active)
+      bounce.value = withSequence(
+        withSpring(1.08, { damping: 9, stiffness: 400 }),
+        withSpring(1, { damping: 10, stiffness: 300 }),
+      );
   }, [active]);
 
   const bounceStyle = useAnimatedStyle(() => ({ transform: [{ scale: bounce.value }] }));
@@ -23,7 +27,12 @@ function Chip({ label, active, onPress }) {
   if (active) {
     return (
       <Animated.View style={bounceStyle}>
-        <GradientPressable onPress={onPress} style={common.chip} accessibilityState={{ selected: true }} accessibilityLabel={label}>
+        <GradientPressable
+          onPress={onPress}
+          style={common.chip}
+          accessibilityState={{ selected: true }}
+          accessibilityLabel={label}
+        >
           <Text style={[common.chipText, { color: colors.onGradient }]}>{label}</Text>
         </GradientPressable>
       </Animated.View>
@@ -47,7 +56,7 @@ export function ChipRow({ options, value, onChange }) {
   const common = useCommonStyles();
   return (
     <View style={common.chipRow}>
-      {options.map(opt => (
+      {options.map((opt) => (
         <Chip key={opt.v} label={opt.label} active={value === opt.v} onPress={() => onChange(opt.v)} />
       ))}
     </View>
@@ -58,7 +67,7 @@ export function MultiChipRow({ options, values, onToggle }) {
   const common = useCommonStyles();
   return (
     <View style={common.chipRow}>
-      {options.map(opt => (
+      {options.map((opt) => (
         <Chip key={opt.v} label={opt.label} active={values.includes(opt.v)} onPress={() => onToggle(opt.v)} />
       ))}
     </View>

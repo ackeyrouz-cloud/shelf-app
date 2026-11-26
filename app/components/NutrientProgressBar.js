@@ -31,7 +31,12 @@ export function NutrientProgressBar({ label, consumed, target, unit = 'g', color
       <View style={styles.labelRow}>
         <Text style={styles.label}>{label}</Text>
         <Text style={styles.value}>
-          {displayConsumed}<Text style={styles.valueMuted}> / {displayTarget}{unit}</Text>
+          {displayConsumed}
+          <Text style={styles.valueMuted}>
+            {' '}
+            / {displayTarget}
+            {unit}
+          </Text>
         </Text>
       </View>
       <View style={styles.track}>
@@ -41,12 +46,20 @@ export function NutrientProgressBar({ label, consumed, target, unit = 'g', color
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  row: { marginBottom: 16 },
-  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 },
-  label: { fontFamily: FONTS.bodyBold, fontSize: 11.5, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.inkMuted },
-  value: { fontFamily: FONTS.displaySemiBold, fontSize: 14, color: colors.ink },
-  valueMuted: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.inkMuted },
-  track: { height: 9, borderRadius: 999, backgroundColor: colors.hairline, overflow: 'hidden' },
-  fill: { height: '100%', width: '100%', borderRadius: 999, transformOrigin: 'left' },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    row: { marginBottom: 16 },
+    labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 },
+    label: {
+      fontFamily: FONTS.bodyBold,
+      fontSize: 11.5,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: colors.inkMuted,
+    },
+    value: { fontFamily: FONTS.displaySemiBold, fontSize: 14, color: colors.ink },
+    valueMuted: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.inkMuted },
+    track: { height: 9, borderRadius: 999, backgroundColor: colors.hairline, overflow: 'hidden' },
+    fill: { height: '100%', width: '100%', borderRadius: 999, transformOrigin: 'left' },
+  });
+}

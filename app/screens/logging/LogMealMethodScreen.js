@@ -94,9 +94,18 @@ export function LogMealMethodScreen({ navigation }) {
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 },
-  rowIcon: { width: 40, height: 40, borderRadius: 13, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  rowLabel: { fontFamily: FONTS.bodyBold, fontSize: 16, color: colors.ink },
-  rowSublabel: { fontFamily: FONTS.bodyRegular, fontSize: 12.5, color: colors.inkMuted, marginTop: 2 },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 },
+    rowIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 13,
+      borderCurve: 'continuous',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    rowLabel: { fontFamily: FONTS.bodyBold, fontSize: 16, color: colors.ink },
+    rowSublabel: { fontFamily: FONTS.bodyRegular, fontSize: 12.5, color: colors.inkMuted, marginTop: 2 },
+  });
+}

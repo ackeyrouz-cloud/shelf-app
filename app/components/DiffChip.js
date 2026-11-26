@@ -1,6 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { Text, StyleSheet } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSequence, withDelay, Easing } from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSequence,
+  withDelay,
+  Easing,
+} from 'react-native-reanimated';
 import { useTheme } from '../context/ThemeContext';
 import { FONTS } from '../theme/fonts';
 
@@ -33,7 +40,10 @@ export function DiffChip({ text, style }) {
   if (!text) return null;
 
   return (
-    <Animated.View style={[styles.chip, { backgroundColor: colors.bg, borderColor: colors.hairline }, animatedStyle, style]} pointerEvents="none">
+    <Animated.View
+      style={[styles.chip, { backgroundColor: colors.bg, borderColor: colors.hairline }, animatedStyle, style]}
+      pointerEvents="none"
+    >
       <Text style={[styles.text, { color: colors.ink }]}>{text}</Text>
     </Animated.View>
   );
@@ -41,8 +51,11 @@ export function DiffChip({ text, style }) {
 
 const styles = StyleSheet.create({
   chip: {
-    position: 'absolute', borderRadius: 999, borderWidth: 1,
-    paddingVertical: 5, paddingHorizontal: 11,
+    position: 'absolute',
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
     boxShadow: '0 6px 14px -2px rgba(255,138,76,0.35)',
   },
   text: { fontFamily: FONTS.bodyBold, fontSize: 11 },

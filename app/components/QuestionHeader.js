@@ -51,19 +51,40 @@ export function QuestionHeader({ step, totalSteps, onBack, title, subtitle, icon
           accessibilityValue={{ min: 1, max: totalSteps, now: step }}
           accessibilityLabel={`Step ${step} of ${totalSteps}`}
         >
-          <Animated.View style={[{ height: '100%', width: '100%', backgroundColor: resolvedIconColor, borderRadius: 2, transformOrigin: 'left' }, fillStyle]} />
+          <Animated.View
+            style={[
+              {
+                height: '100%',
+                width: '100%',
+                backgroundColor: resolvedIconColor,
+                borderRadius: 2,
+                transformOrigin: 'left',
+              },
+              fillStyle,
+            ]}
+          />
         </View>
-        <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 12, color: colors.inkMuted, minWidth: 30, textAlign: 'right' }}>
+        <Text
+          style={{ fontFamily: FONTS.bodyBold, fontSize: 12, color: colors.inkMuted, minWidth: 30, textAlign: 'right' }}
+        >
           {step}/{totalSteps}
         </Text>
       </View>
 
       <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
         {!!IconComponent && (
-          <View style={{
-            width: 44, height: 44, borderRadius: 14, borderCurve: 'continuous',
-            backgroundColor: `${resolvedIconColor}26`, alignItems: 'center', justifyContent: 'center', marginTop: 2,
-          }}>
+          <View
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 14,
+              borderCurve: 'continuous',
+              backgroundColor: `${resolvedIconColor}26`,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginTop: 2,
+            }}
+          >
             <IconComponent name={icon} size={22} color={resolvedIconColor} />
           </View>
         )}

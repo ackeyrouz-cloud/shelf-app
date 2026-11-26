@@ -10,7 +10,15 @@
 const KG_PER_LB = 0.453592;
 const CM_PER_IN = 2.54;
 
-export function kgToLb(kg) { return kg / KG_PER_LB; }
-export function lbToKg(lb) { return lb * KG_PER_LB; }
-export function cmToIn(cm) { return cm / CM_PER_IN; }
-export function inToCm(inches) { return inches * CM_PER_IN; }
+export function kgToLb(kg) {
+  return kg / KG_PER_LB;
+}
+export function lbToKg(lb) {
+  return lb * KG_PER_LB;
+}
+export function cmToIn(cm) {
+  return cm / CM_PER_IN;
+}
+export function inToCm(inches) {
+  return inches * CM_PER_IN;
+}

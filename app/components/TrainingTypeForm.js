@@ -34,7 +34,9 @@ export function TrainingTypeForm({ onSubmit, submitting, error, submitLabel = 'C
     <View>
       <View style={styles.nameRow}>
         <Text style={common.filterTitle}>Name</Text>
-        <Text style={[styles.counter, { color: colors.inkMuted }]}>{name.length}/{MAX_NAME_LENGTH}</Text>
+        <Text style={[styles.counter, { color: colors.inkMuted }]}>
+          {name.length}/{MAX_NAME_LENGTH}
+        </Text>
       </View>
       <TextInput
         style={common.input}
@@ -57,7 +59,10 @@ export function TrainingTypeForm({ onSubmit, submitting, error, submitLabel = 'C
               haptic={null}
               style={[
                 styles.emojiCell,
-                { backgroundColor: active ? `${colors.primary}22` : colors.surfaceAlt, borderColor: active ? colors.primary : 'transparent' },
+                {
+                  backgroundColor: active ? `${colors.primary}22` : colors.surfaceAlt,
+                  borderColor: active ? colors.primary : 'transparent',
+                },
               ]}
               accessibilityLabel={`Use emoji ${e}`}
               accessibilityState={{ selected: active }}
@@ -80,7 +85,10 @@ export function TrainingTypeForm({ onSubmit, submitting, error, submitLabel = 'C
               haptic={null}
               style={[
                 styles.intensityRow,
-                { backgroundColor: active ? `${colors.primary}1A` : colors.surfaceAlt, borderColor: active ? colors.primary : 'transparent' },
+                {
+                  backgroundColor: active ? `${colors.primary}1A` : colors.surfaceAlt,
+                  borderColor: active ? colors.primary : 'transparent',
+                },
               ]}
               accessibilityState={{ selected: active }}
             >
@@ -108,13 +116,24 @@ const styles = StyleSheet.create({
   counter: { fontFamily: FONTS.bodyRegular, fontSize: 11 },
   emojiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   emojiCell: {
-    width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', borderWidth: 1.5,
-    alignItems: 'center', justifyContent: 'center',
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emojiCellText: { fontSize: 22 },
   intensityRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52,
-    borderRadius: 14, borderCurve: 'continuous', borderWidth: 1.5, paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    borderWidth: 1.5,
+    paddingHorizontal: 14,
   },
   intensityName: { fontFamily: FONTS.bodyBold, fontSize: 13.5 },
   intensityDesc: { fontFamily: FONTS.bodyRegular, fontSize: 11, marginTop: 1 },

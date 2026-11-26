@@ -1,7 +1,14 @@
 import React from 'react';
 import { SafeAreaView, ScrollView, View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { HARVEST_GRADIENT, HARVEST_GRADIENT_START, HARVEST_GRADIENT_END, HERO_GRADIENT, HERO_GRADIENT_START, HERO_GRADIENT_END } from '../theme/gradients';
+import {
+  HARVEST_GRADIENT,
+  HARVEST_GRADIENT_START,
+  HARVEST_GRADIENT_END,
+  HERO_GRADIENT,
+  HERO_GRADIENT_START,
+  HERO_GRADIENT_END,
+} from '../theme/gradients';
 import { SpringPressable } from '../components/SpringPressable';
 
 // TEMPORARY diagnostic screen — not part of the app's real navigation
@@ -24,15 +31,17 @@ export function GradientTestScreen({ navigation }) {
         </SpringPressable>
 
         <Text style={{ fontSize: 13, color: '#555' }}>
-          If the two boxes below show smooth color gradients (yellow→orange→pink, and dark green→black),
-          LinearGradient works fine and any remaining flat-color report is a specific screen's bug. If
-          they show ONE FLAT COLOR (solid #FFC94D or solid #123B2E) instead of a gradient, the native
-          module itself isn't rendering gradients in this Expo Go client — update Expo Go from the
-          App/Play Store, fully quit and reopen it (not just reload), then recheck this screen.
+          If the two boxes below show smooth color gradients (yellow→orange→pink, and dark green→black), LinearGradient
+          works fine and any remaining flat-color report is a specific screen's bug. If they show ONE FLAT COLOR (solid
+          #FFC94D or solid #123B2E) instead of a gradient, the native module itself isn't rendering gradients in this
+          Expo Go client — update Expo Go from the App/Play Store, fully quit and reopen it (not just reload), then
+          recheck this screen.
         </Text>
 
         <View>
-          <Text style={styles.label}>Harvest gradient — should go yellow → orange → pink, no shared components, no children, no border radius:</Text>
+          <Text style={styles.label}>
+            Harvest gradient — should go yellow → orange → pink, no shared components, no children, no border radius:
+          </Text>
           <LinearGradient
             colors={HARVEST_GRADIENT}
             start={HARVEST_GRADIENT_START}
@@ -52,8 +61,19 @@ export function GradientTestScreen({ navigation }) {
         </View>
 
         <View>
-          <Text style={styles.label}>Same harvest gradient, but inside overflow:hidden + borderRadius (matches how GradientPressable/hero cards use it):</Text>
-          <View style={{ width: '100%', height: 120, borderRadius: 24, overflow: 'hidden', backgroundColor: HARVEST_GRADIENT[0] }}>
+          <Text style={styles.label}>
+            Same harvest gradient, but inside overflow:hidden + borderRadius (matches how GradientPressable/hero cards
+            use it):
+          </Text>
+          <View
+            style={{
+              width: '100%',
+              height: 120,
+              borderRadius: 24,
+              overflow: 'hidden',
+              backgroundColor: HARVEST_GRADIENT[0],
+            }}
+          >
             <LinearGradient
               colors={HARVEST_GRADIENT}
               start={HARVEST_GRADIENT_START}
@@ -64,7 +84,9 @@ export function GradientTestScreen({ navigation }) {
         </View>
 
         <View>
-          <Text style={styles.label}>Three solid colors (no gradient at all) for comparison — these should look identical to a working app icon:</Text>
+          <Text style={styles.label}>
+            Three solid colors (no gradient at all) for comparison — these should look identical to a working app icon:
+          </Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1, height: 60, backgroundColor: '#FFC94D', borderRadius: 12 }} />
             <View style={{ flex: 1, height: 60, backgroundColor: '#FF8A4C', borderRadius: 12 }} />

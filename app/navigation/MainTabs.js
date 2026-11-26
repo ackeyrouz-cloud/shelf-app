@@ -5,7 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
-  useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming, interpolateColor,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  interpolateColor,
 } from 'react-native-reanimated';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
@@ -41,7 +45,10 @@ function TabIcon({ focused, activeIcon, inactiveIcon, activeColor, inactiveColor
   const animatedProps = useAnimatedProps(() => ({
     color: interpolateColor(progress.value, [0, 1], [inactiveColor, activeColor]),
   }));
-  const pillStyle = useAnimatedStyle(() => ({ opacity: pillOpacity.value, transform: [{ scale: 0.7 + pillOpacity.value * 0.3 }] }));
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: pillOpacity.value,
+    transform: [{ scale: 0.7 + pillOpacity.value * 0.3 }],
+  }));
 
   return (
     <View style={styles.iconWrap}>
@@ -95,7 +102,9 @@ function CustomTabBar({ state, descriptors, navigation }) {
                 activeColor={colors.onGradient}
                 inactiveColor={colors.inkMuted}
               />
-              <Text style={[barStyles.label, focused && { color: colors.ink, fontFamily: FONTS.bodyBold }]}>{label}</Text>
+              <Text style={[barStyles.label, focused && { color: colors.ink, fontFamily: FONTS.bodyBold }]}>
+                {label}
+              </Text>
             </SpringPressable>
           );
         })}
@@ -106,10 +115,7 @@ function CustomTabBar({ state, descriptors, navigation }) {
 
 export function MainTabs() {
   return (
-    <Tab.Navigator
-      tabBar={(props) => <CustomTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
-    >
+    <Tab.Navigator tabBar={(props) => <CustomTabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tab.Screen name="Shelf" component={ShelfScreen} />
       <Tab.Screen name="Recipes" component={RecipesScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
@@ -120,31 +126,42 @@ export function MainTabs() {
 const styles = StyleSheet.create({
   iconWrap: { width: 40, height: 32, alignItems: 'center', justifyContent: 'center' },
   activePill: {
-    position: 'absolute', width: 40, height: 32, borderRadius: 16, overflow: 'hidden',
+    position: 'absolute',
+    width: 40,
+    height: 32,
+    borderRadius: 16,
+    overflow: 'hidden',
     backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
   },
 });
 
-function makeStyles(colors) { return StyleSheet.create({
-  outer: { backgroundColor: colors.bg },
-  bar: {
-    flexDirection: 'row',
-    backgroundColor: colors.surfaceSoft,
-    borderRadius: 28, borderCurve: 'continuous',
-    marginHorizontal: 16, marginBottom: 10, paddingTop: 10, paddingBottom: 8,
-    borderWidth: 1, borderColor: colors.hairline,
-    boxShadow: '0 12px 28px -8px rgba(255,138,76,0.28)',
-  },
-  tab: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-  },
-  label: {
-    fontFamily: FONTS.bodySemiBold,
-    fontSize: 11,
-    color: colors.inkMuted,
-  },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    outer: { backgroundColor: colors.bg },
+    bar: {
+      flexDirection: 'row',
+      backgroundColor: colors.surfaceSoft,
+      borderRadius: 28,
+      borderCurve: 'continuous',
+      marginHorizontal: 16,
+      marginBottom: 10,
+      paddingTop: 10,
+      paddingBottom: 8,
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      boxShadow: '0 12px 28px -8px rgba(255,138,76,0.28)',
+    },
+    tab: {
+      flex: 1,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 3,
+    },
+    label: {
+      fontFamily: FONTS.bodySemiBold,
+      fontSize: 11,
+      color: colors.inkMuted,
+    },
+  });
+}

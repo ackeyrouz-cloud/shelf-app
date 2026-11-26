@@ -1,7 +1,16 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, Alert, ActivityIndicator, StyleSheet, RefreshControl,
-  Platform, KeyboardAvoidingView,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  Alert,
+  ActivityIndicator,
+  StyleSheet,
+  RefreshControl,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -31,11 +40,21 @@ import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../context/ProfileContext';
 import { getMealLogsForDate, localDateString } from '../../lib/mealLogs';
 import {
-  quickAddAmounts, mlToDisplay, displayToMl, displayUnitLabel, formatWaterAmount,
-  getWaterForDate, addWater, resetWaterForDate,
+  quickAddAmounts,
+  mlToDisplay,
+  displayToMl,
+  displayUnitLabel,
+  formatWaterAmount,
+  getWaterForDate,
+  addWater,
+  resetWaterForDate,
 } from '../../lib/water';
 import {
-  trainingWeekStart, getTrainingDaysForWeek, setTrainingDayForDate, clearTrainingDayForDate, describeTrainingDayError,
+  trainingWeekStart,
+  getTrainingDaysForWeek,
+  setTrainingDayForDate,
+  clearTrainingDayForDate,
+  describeTrainingDayError,
 } from '../../lib/trainingDay';
 import { getTrainingTypes } from '../../lib/trainingTypes';
 import { applyTrainingDayAdjustment } from '../../lib/targets';
@@ -220,11 +239,14 @@ export function ProfileScreen({ navigation }) {
       return;
     }
     const newType = trainingTypes.find((t) => t.id === typeId);
-    const intensity = previous?.typeId ? previous.intensity : (newType?.intensity || 'moderate');
+    const intensity = previous?.typeId ? previous.intensity : newType?.intensity || 'moderate';
     setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: { typeId, intensity } }));
     const { error } = await setTrainingDayForDate(userId, { typeId, intensity }, selectedDate);
     if (error) {
-      setTrainingWeekMap((prev) => ({ ...prev, [selectedDayKey]: previous || { typeId: null, intensity: 'moderate' } }));
+      setTrainingWeekMap((prev) => ({
+        ...prev,
+        [selectedDayKey]: previous || { typeId: null, intensity: 'moderate' },
+      }));
       Alert.alert("Couldn't save that", describeTrainingDayError(error));
     }
   };
@@ -264,54 +286,66 @@ export function ProfileScreen({ navigation }) {
 
   const confirmResetWater = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    Alert.alert(
-      "Reset today's water?",
-      'This clears today\'s water total back to 0.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Reset',
-          style: 'destructive',
-          onPress: async () => {
-            setWaterBusy(true);
-            const day = selectedDayKey;
-            const { error } = await resetWaterForDate(selectedDate);
-            setWaterBusy(false);
-            if (error) {
-              if (__DEV__) console.error('[water]', error);
-              Alert.alert("Couldn't reset that", 'Check your connection and try again.');
-              return;
-            }
-            if (day !== selectedDayRef.current) return;
-            setWaterMl(0);
-          },
+    Alert.alert("Reset today's water?", "This clears today's water total back to 0.", [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Reset',
+        style: 'destructive',
+        onPress: async () => {
+          setWaterBusy(true);
+          const day = selectedDayKey;
+          const { error } = await resetWaterForDate(selectedDate);
+          setWaterBusy(false);
+          if (error) {
+            if (__DEV__) console.error('[water]', error);
+            Alert.alert("Couldn't reset that", 'Check your connection and try again.');
+            return;
+          }
+          if (day !== selectedDayRef.current) return;
+          setWaterMl(0);
         },
-      ],
-    );
+      },
+    ]);
   };
 
-  const baseTargets = useMemo(() => ({
-    calories: profile?.target_calories,
-    proteinG: profile?.target_protein_g,
-    carbsG: profile?.target_carbs_g,
-    fatG: profile?.target_fat_g,
-    fiberG: profile?.target_fiber_g,
-  }), [profile?.target_calories, profile?.target_protein_g, profile?.target_carbs_g, profile?.target_fat_g, profile?.target_fiber_g]);
+  const baseTargets = useMemo(
+    () => ({
+      calories: profile?.target_calories,
+      proteinG: profile?.target_protein_g,
+      carbsG: profile?.target_carbs_g,
+      fatG: profile?.target_fat_g,
+      fiberG: profile?.target_fiber_g,
+    }),
+    [
+      profile?.target_calories,
+      profile?.target_protein_g,
+      profile?.target_carbs_g,
+      profile?.target_fat_g,
+      profile?.target_fiber_g,
+    ],
+  );
 
   const adjustedTargets = useMemo(
     () => applyTrainingDayAdjustment(baseTargets, selectedTrainingType, selectedDayEntry.intensity),
     [baseTargets, selectedTrainingType, selectedDayEntry.intensity],
   );
 
-  const totals = useMemo(() => logs.reduce((acc, log) => {
-    const s = log.servings_logged;
-    acc.calories += log.calories_per_serving * s;
-    acc.protein += log.protein_g_per_serving * s;
-    acc.carbs += log.carbs_g_per_serving * s;
-    acc.fat += log.fat_g_per_serving * s;
-    acc.fiber += (log.fiber_g_per_serving || 0) * s;
-    return acc;
-  }, { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }), [logs]);
+  const totals = useMemo(
+    () =>
+      logs.reduce(
+        (acc, log) => {
+          const s = log.servings_logged;
+          acc.calories += log.calories_per_serving * s;
+          acc.protein += log.protein_g_per_serving * s;
+          acc.carbs += log.carbs_g_per_serving * s;
+          acc.fat += log.fat_g_per_serving * s;
+          acc.fiber += (log.fiber_g_per_serving || 0) * s;
+          return acc;
+        },
+        { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
+      ),
+    [logs],
+  );
 
   useEffect(() => {
     if (!isToday || !hasTargets) return;
@@ -324,7 +358,18 @@ export function ProfileScreen({ navigation }) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setCaloriesPulseKey((k) => k + 1);
     }
-  }, [totals.calories, isToday, hasTargets, adjustedTargets.calories, selectedDate, logsDate, trainingLoadedWeek, selectedWeekKey, selectedDayEntry.typeId, selectedTrainingType]);
+  }, [
+    totals.calories,
+    isToday,
+    hasTargets,
+    adjustedTargets.calories,
+    selectedDate,
+    logsDate,
+    trainingLoadedWeek,
+    selectedWeekKey,
+    selectedDayEntry.typeId,
+    selectedTrainingType,
+  ]);
 
   useEffect(() => {
     if (!isToday) return;
@@ -338,7 +383,10 @@ export function ProfileScreen({ navigation }) {
   }, [waterMl, isToday, waterTargetMl, selectedDate, waterDate]);
 
   const goPrevDay = () => setSelectedDate((d) => addDays(d, -1));
-  const goNextDay = () => { if (isToday) return; setSelectedDate((d) => addDays(d, 1)); };
+  const goNextDay = () => {
+    if (isToday) return;
+    setSelectedDate((d) => addDays(d, 1));
+  };
 
   return (
     <SafeAreaView style={common.safe}>
@@ -346,306 +394,437 @@ export function ProfileScreen({ navigation }) {
         <ScrollView
           contentContainerStyle={common.tabScreenWrap}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
           }
         >
-        <View style={common.header}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={dateNavStyles.headerRow}>
-              <View style={dateNavStyles.headerIcon}>
-                <Feather name="bar-chart-2" size={16} color={colors.fat} />
-              </View>
-              <Text style={common.eyebrow}>PROFILE</Text>
-            </View>
-            <SpringPressable onPress={() => navigation.navigate('Settings')} hitSlop={12} accessibilityLabel="Settings">
-              <Feather name="settings" size={22} color={colors.inkMuted} />
-            </SpringPressable>
-          </View>
-          <Text style={common.h1}>Today's progress</Text>
-          <Text style={common.tagline}>What you've logged against your daily targets.</Text>
-          {streak > 0 && (
-            <View style={dateNavStyles.streakPill}>
-              <StreakFlame size={14} color={colors.premium} />
-              <Text style={dateNavStyles.streakPillText}>{streak}-day streak</Text>
-            </View>
-          )}
-        </View>
-
-        <View style={dateNavStyles.pill}>
-          <SpringPressable onPress={goPrevDay} hitSlop={12} style={dateNavStyles.chevron} accessibilityLabel="Previous day">
-            <Feather name="chevron-left" size={18} color={colors.primary} />
-          </SpringPressable>
-          <Text style={dateNavStyles.label}>{dateLabel(selectedDate)}</Text>
-          <SpringPressable
-            onPress={goNextDay}
-            hitSlop={12}
-            style={[dateNavStyles.chevron, isToday && { opacity: 0.3 }]}
-            disabled={isToday}
-            accessibilityLabel="Next day"
-          >
-            <Feather name="chevron-right" size={18} color={colors.primary} />
-          </SpringPressable>
-        </View>
-
-        <PreferencesPrompt visible={!!profile && !profile.goal} onOpen={() => navigation.navigate('EditTargets')} />
-
-        {hasTargets && (
-          <>
-            <Animated.View key={`training-${focusKey}`} entering={FadeInUp.duration(320)} style={{ marginTop: 4 }}>
-              <TrainingCard
-                weekStart={trainingWeekStartDate}
-                selectedDate={selectedDate}
-                todayKey={todayKey}
-                trainingMap={trainingWeekMap}
-                types={trainingTypes}
-                selectedTypeId={selectedDayEntry.typeId}
-                selectedIntensity={selectedDayEntry.intensity}
-                baseTargets={baseTargets}
-                userId={userId}
-                onSelectDate={handleSelectTrainingDate}
-                onChangeWeek={handleChangeTrainingWeek}
-                onChangeType={handleChangeTrainingType}
-                onChangeIntensity={handleChangeTrainingIntensity}
-                onOpenTraining={() => navigation.navigate('Training')}
-                onOpenAIBuilder={() => navigation.navigate('TrainingAIBuilder')}
-                onTypeCreated={(type) => setTrainingTypes((prev) => [...prev, type])}
-              />
-            </Animated.View>
-
-            <Animated.View key={`hero-${focusKey}`} entering={FadeInUp.delay(70).duration(320)}>
-              <View style={[common.hero, common.heroGlow, { marginTop: 16, alignItems: 'center', paddingVertical: 28 }]}>
-                <LinearGradient colors={HERO_GRADIENT} start={HERO_GRADIENT_START} end={HERO_GRADIENT_END} style={StyleSheet.absoluteFillObject} />
-                <Text style={common.heroLabel}>Calories</Text>
-                <View style={{ marginTop: 10 }}>
-                  <SkiaCalorieRing value={totals.calories} target={adjustedTargets.calories} onHero pulseKey={caloriesPulseKey} />
-                </View>
-                {streak > 0 && (
-                  <FloatingChip emoji="🔥" label={`${streak}-day streak`} delay={0} style={dateNavStyles.floatChip1} />
-                )}
-                <FloatingChip
-                  emoji="💧"
-                  label={waterMl > 0 ? `${formatWaterAmount(waterMl, unitSystem)} today` : 'Log water'}
-                  delay={450}
-                  style={dateNavStyles.floatChip2}
-                  onPress={waterMl > 0 ? undefined : () => applyWaterAdd(waterQuickAdds[0]?.ml ?? 250)}
-                />
-              </View>
-            </Animated.View>
-
-            <Animated.View key={`macros-${focusKey}`} entering={FadeInUp.delay(140).duration(320)}>
-              <View style={[common.card, { marginTop: 16 }]}>
-                <Text style={common.filterTitle}>Macros</Text>
-                <View style={{ marginTop: 8 }}>
-                  <NutrientProgressBar label="Protein" consumed={totals.protein} target={adjustedTargets.proteinG} color={colors.protein} />
-                  <NutrientProgressBar label="Carbs" consumed={totals.carbs} target={adjustedTargets.carbsG} color={colors.carbs} />
-                  <NutrientProgressBar label="Fat" consumed={totals.fat} target={adjustedTargets.fatG} color={colors.fat} />
-                  {adjustedTargets.fiberG != null && (
-                    <NutrientProgressBar label="Fiber" consumed={totals.fiber} target={adjustedTargets.fiberG} color={colors.fiber} />
-                  )}
-                </View>
-              </View>
-            </Animated.View>
-          </>
-        )}
-
-        <Animated.View key={`water-${focusKey}`} entering={FadeInUp.delay(hasTargets ? 210 : 70).duration(320)}>
-          <View style={[common.card, { marginTop: 16 }]}>
+          <View style={common.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <CelebrationBurst pulseKey={waterPulseKey} color={colors.water}>
-                  <View style={dateNavStyles.waterIcon}>
-                    <Feather name="droplet" size={13} color={colors.water} />
-                  </View>
-                </CelebrationBurst>
-                <Text style={dateNavStyles.waterLabel}>Water</Text>
-              </View>
-              {isToday && waterMl > 0 && (
-                <SpringPressable onPress={confirmResetWater} haptic={null} disabled={waterBusy} hitSlop={10}>
-                  <Text style={dateNavStyles.waterResetText}>Reset</Text>
-                </SpringPressable>
-              )}
-            </View>
-
-            {waterLoading ? (
-              <View style={{ marginTop: 12, gap: 8 }}>
-                <Skeleton width="100%" height={9} radius={999} />
-                <Skeleton width="60%" height={11} />
-              </View>
-            ) : (
-              <>
-                <View style={{ marginTop: 4 }}>
-                  <NutrientProgressBar
-                    label="Today"
-                    consumed={mlToDisplay(waterMl, unitSystem)}
-                    target={mlToDisplay(waterTargetMl, unitSystem)}
-                    unit={unitSystem === 'imperial' ? ' fl oz' : 'ml'}
-                    color={colors.water}
-                  />
+              <View style={dateNavStyles.headerRow}>
+                <View style={dateNavStyles.headerIcon}>
+                  <Feather name="bar-chart-2" size={16} color={colors.fat} />
                 </View>
-
-                {isToday && (
-                  <View style={{ marginTop: 4 }}>
-                    <View style={dateNavStyles.waterPillRow}>
-                      {waterQuickAdds.map((opt) => (
-                        <SpringPressable
-                          key={opt.label}
-                          onPress={() => applyWaterAdd(opt.ml)}
-                          disabled={waterBusy}
-                          style={[dateNavStyles.waterPill, waterBusy && { opacity: 0.5 }]}
-                        >
-                          <Feather name="plus" size={12} color={colors.water} />
-                          <Text style={dateNavStyles.waterPillText}>{opt.label}</Text>
-                        </SpringPressable>
-                      ))}
-                      <SpringPressable
-                        onPress={() => setCustomWaterOpen((v) => !v)}
-                        disabled={waterBusy}
-                        style={[dateNavStyles.waterPill, customWaterOpen && { backgroundColor: `${colors.water}33` }]}
-                      >
-                        <Text style={dateNavStyles.waterPillText}>Custom</Text>
-                      </SpringPressable>
-                    </View>
-
-                    {customWaterOpen && (
-                      <View style={dateNavStyles.waterCustomRow}>
-                        <TextInput
-                          style={[common.input, { flex: 1 }]}
-                          placeholder={displayUnitLabel(unitSystem)}
-                          placeholderTextColor={colors.inkMuted}
-                          keyboardType="decimal-pad"
-                          value={customWaterText}
-                          onChangeText={setCustomWaterText}
-                          autoFocus
-                          onSubmitEditing={submitCustomWater}
-                          returnKeyType="done"
-                          accessibilityLabel={`Custom water amount in ${displayUnitLabel(unitSystem)}`}
-                        />
-                        <GradientPressable onPress={submitCustomWater} borderRadius={14} style={dateNavStyles.waterCustomSubmit} accessibilityLabel="Add custom amount">
-                          <Feather name="check" size={18} color={colors.onGradient} />
-                        </GradientPressable>
-                      </View>
-                    )}
-                  </View>
-                )}
-              </>
+                <Text style={common.eyebrow}>PROFILE</Text>
+              </View>
+              <SpringPressable
+                onPress={() => navigation.navigate('Settings')}
+                hitSlop={12}
+                accessibilityLabel="Settings"
+              >
+                <Feather name="settings" size={22} color={colors.inkMuted} />
+              </SpringPressable>
+            </View>
+            <Text style={common.h1}>Today's progress</Text>
+            <Text style={common.tagline}>What you've logged against your daily targets.</Text>
+            {streak > 0 && (
+              <View style={dateNavStyles.streakPill}>
+                <StreakFlame size={14} color={colors.premium} />
+                <Text style={dateNavStyles.streakPillText}>{streak}-day streak</Text>
+              </View>
             )}
           </View>
-        </Animated.View>
 
-        <Animated.View key={`meals-${focusKey}`} entering={FadeInUp.delay(hasTargets ? 280 : 140).duration(320)}>
-          <View style={{ marginTop: 24 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={common.filterTitle}>{isToday ? "Today's meals" : `${dateLabel(selectedDate)}'s meals`}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                {!logsLoading && logs.length > 0 && (
-                  <View style={dateNavStyles.countPill}>
-                    <Text style={dateNavStyles.countPillText}>{logs.length}</Text>
-                    <Text style={dateNavStyles.countPillLabel}>LOGGED</Text>
-                  </View>
-                )}
-                <GradientPressable
-                  onPress={() => navigation.navigate('LogMealMethod')}
-                  borderRadius={12}
-                  style={dateNavStyles.addBtn}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Log a meal"
+          <View style={dateNavStyles.pill}>
+            <SpringPressable
+              onPress={goPrevDay}
+              hitSlop={12}
+              style={dateNavStyles.chevron}
+              accessibilityLabel="Previous day"
+            >
+              <Feather name="chevron-left" size={18} color={colors.primary} />
+            </SpringPressable>
+            <Text style={dateNavStyles.label}>{dateLabel(selectedDate)}</Text>
+            <SpringPressable
+              onPress={goNextDay}
+              hitSlop={12}
+              style={[dateNavStyles.chevron, isToday && { opacity: 0.3 }]}
+              disabled={isToday}
+              accessibilityLabel="Next day"
+            >
+              <Feather name="chevron-right" size={18} color={colors.primary} />
+            </SpringPressable>
+          </View>
+
+          <PreferencesPrompt visible={!!profile && !profile.goal} onOpen={() => navigation.navigate('EditTargets')} />
+
+          {hasTargets && (
+            <>
+              <Animated.View key={`training-${focusKey}`} entering={FadeInUp.duration(320)} style={{ marginTop: 4 }}>
+                <TrainingCard
+                  weekStart={trainingWeekStartDate}
+                  selectedDate={selectedDate}
+                  todayKey={todayKey}
+                  trainingMap={trainingWeekMap}
+                  types={trainingTypes}
+                  selectedTypeId={selectedDayEntry.typeId}
+                  selectedIntensity={selectedDayEntry.intensity}
+                  baseTargets={baseTargets}
+                  userId={userId}
+                  onSelectDate={handleSelectTrainingDate}
+                  onChangeWeek={handleChangeTrainingWeek}
+                  onChangeType={handleChangeTrainingType}
+                  onChangeIntensity={handleChangeTrainingIntensity}
+                  onOpenTraining={() => navigation.navigate('Training')}
+                  onOpenAIBuilder={() => navigation.navigate('TrainingAIBuilder')}
+                  onTypeCreated={(type) => setTrainingTypes((prev) => [...prev, type])}
+                />
+              </Animated.View>
+
+              <Animated.View key={`hero-${focusKey}`} entering={FadeInUp.delay(70).duration(320)}>
+                <View
+                  style={[common.hero, common.heroGlow, { marginTop: 16, alignItems: 'center', paddingVertical: 28 }]}
                 >
-                  <Feather name="plus" size={20} color={colors.onGradient} />
-                </GradientPressable>
-              </View>
-            </View>
-            <View style={{ marginTop: 8 }}>
-              {logsLoading ? (
-                <View style={{ gap: 8 }}>
-                  {[0, 1].map((i) => (
-                    <View key={i} style={dateNavStyles.skeletonRow}>
-                      <View style={{ flex: 1, gap: 6 }}>
-                        <Skeleton width="55%" height={13} />
-                        <Skeleton width="35%" height={11} />
-                      </View>
-                      <Skeleton width={44} height={13} />
-                    </View>
-                  ))}
+                  <LinearGradient
+                    colors={HERO_GRADIENT}
+                    start={HERO_GRADIENT_START}
+                    end={HERO_GRADIENT_END}
+                    style={StyleSheet.absoluteFillObject}
+                  />
+                  <Text style={common.heroLabel}>Calories</Text>
+                  <View style={{ marginTop: 10 }}>
+                    <SkiaCalorieRing
+                      value={totals.calories}
+                      target={adjustedTargets.calories}
+                      onHero
+                      pulseKey={caloriesPulseKey}
+                    />
+                  </View>
+                  {streak > 0 && (
+                    <FloatingChip
+                      emoji="🔥"
+                      label={`${streak}-day streak`}
+                      delay={0}
+                      style={dateNavStyles.floatChip1}
+                    />
+                  )}
+                  <FloatingChip
+                    emoji="💧"
+                    label={waterMl > 0 ? `${formatWaterAmount(waterMl, unitSystem)} today` : 'Log water'}
+                    delay={450}
+                    style={dateNavStyles.floatChip2}
+                    onPress={waterMl > 0 ? undefined : () => applyWaterAdd(waterQuickAdds[0]?.ml ?? 250)}
+                  />
                 </View>
-              ) : logs.length === 0 ? (
-                <View style={dateNavStyles.emptyPanel}>
-                  <Feather name="coffee" size={22} color={colors.inkMuted} />
-                  <Text style={dateNavStyles.emptyTitle}>Nothing logged {isToday ? 'yet' : 'this day'}</Text>
-                  <Text style={dateNavStyles.emptyNote}>Log a meal from a recipe's "Log this meal" button, or search or type one in with the + above.</Text>
+              </Animated.View>
+
+              <Animated.View key={`macros-${focusKey}`} entering={FadeInUp.delay(140).duration(320)}>
+                <View style={[common.card, { marginTop: 16 }]}>
+                  <Text style={common.filterTitle}>Macros</Text>
+                  <View style={{ marginTop: 8 }}>
+                    <NutrientProgressBar
+                      label="Protein"
+                      consumed={totals.protein}
+                      target={adjustedTargets.proteinG}
+                      color={colors.protein}
+                    />
+                    <NutrientProgressBar
+                      label="Carbs"
+                      consumed={totals.carbs}
+                      target={adjustedTargets.carbsG}
+                      color={colors.carbs}
+                    />
+                    <NutrientProgressBar
+                      label="Fat"
+                      consumed={totals.fat}
+                      target={adjustedTargets.fatG}
+                      color={colors.fat}
+                    />
+                    {adjustedTargets.fiberG != null && (
+                      <NutrientProgressBar
+                        label="Fiber"
+                        consumed={totals.fiber}
+                        target={adjustedTargets.fiberG}
+                        color={colors.fiber}
+                      />
+                    )}
+                  </View>
+                </View>
+              </Animated.View>
+            </>
+          )}
+
+          <Animated.View key={`water-${focusKey}`} entering={FadeInUp.delay(hasTargets ? 210 : 70).duration(320)}>
+            <View style={[common.card, { marginTop: 16 }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <CelebrationBurst pulseKey={waterPulseKey} color={colors.water}>
+                    <View style={dateNavStyles.waterIcon}>
+                      <Feather name="droplet" size={13} color={colors.water} />
+                    </View>
+                  </CelebrationBurst>
+                  <Text style={dateNavStyles.waterLabel}>Water</Text>
+                </View>
+                {isToday && waterMl > 0 && (
+                  <SpringPressable onPress={confirmResetWater} haptic={null} disabled={waterBusy} hitSlop={10}>
+                    <Text style={dateNavStyles.waterResetText}>Reset</Text>
+                  </SpringPressable>
+                )}
+              </View>
+
+              {waterLoading ? (
+                <View style={{ marginTop: 12, gap: 8 }}>
+                  <Skeleton width="100%" height={9} radius={999} />
+                  <Skeleton width="60%" height={11} />
                 </View>
               ) : (
-                logs.map((log) => <MealLogEntry key={log.id} log={log} onChanged={fetchLogs} />)
-              )}
-              {!!logsError && (
-                <View style={common.errorBox}><Text style={common.errorText}>{logsError}</Text></View>
+                <>
+                  <View style={{ marginTop: 4 }}>
+                    <NutrientProgressBar
+                      label="Today"
+                      consumed={mlToDisplay(waterMl, unitSystem)}
+                      target={mlToDisplay(waterTargetMl, unitSystem)}
+                      unit={unitSystem === 'imperial' ? ' fl oz' : 'ml'}
+                      color={colors.water}
+                    />
+                  </View>
+
+                  {isToday && (
+                    <View style={{ marginTop: 4 }}>
+                      <View style={dateNavStyles.waterPillRow}>
+                        {waterQuickAdds.map((opt) => (
+                          <SpringPressable
+                            key={opt.label}
+                            onPress={() => applyWaterAdd(opt.ml)}
+                            disabled={waterBusy}
+                            style={[dateNavStyles.waterPill, waterBusy && { opacity: 0.5 }]}
+                          >
+                            <Feather name="plus" size={12} color={colors.water} />
+                            <Text style={dateNavStyles.waterPillText}>{opt.label}</Text>
+                          </SpringPressable>
+                        ))}
+                        <SpringPressable
+                          onPress={() => setCustomWaterOpen((v) => !v)}
+                          disabled={waterBusy}
+                          style={[dateNavStyles.waterPill, customWaterOpen && { backgroundColor: `${colors.water}33` }]}
+                        >
+                          <Text style={dateNavStyles.waterPillText}>Custom</Text>
+                        </SpringPressable>
+                      </View>
+
+                      {customWaterOpen && (
+                        <View style={dateNavStyles.waterCustomRow}>
+                          <TextInput
+                            style={[common.input, { flex: 1 }]}
+                            placeholder={displayUnitLabel(unitSystem)}
+                            placeholderTextColor={colors.inkMuted}
+                            keyboardType="decimal-pad"
+                            value={customWaterText}
+                            onChangeText={setCustomWaterText}
+                            autoFocus
+                            onSubmitEditing={submitCustomWater}
+                            returnKeyType="done"
+                            accessibilityLabel={`Custom water amount in ${displayUnitLabel(unitSystem)}`}
+                          />
+                          <GradientPressable
+                            onPress={submitCustomWater}
+                            borderRadius={14}
+                            style={dateNavStyles.waterCustomSubmit}
+                            accessibilityLabel="Add custom amount"
+                          >
+                            <Feather name="check" size={18} color={colors.onGradient} />
+                          </GradientPressable>
+                        </View>
+                      )}
+                    </View>
+                  )}
+                </>
               )}
             </View>
-          </View>
-        </Animated.View>
+          </Animated.View>
+
+          <Animated.View key={`meals-${focusKey}`} entering={FadeInUp.delay(hasTargets ? 280 : 140).duration(320)}>
+            <View style={{ marginTop: 24 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={common.filterTitle}>
+                  {isToday ? "Today's meals" : `${dateLabel(selectedDate)}'s meals`}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  {!logsLoading && logs.length > 0 && (
+                    <View style={dateNavStyles.countPill}>
+                      <Text style={dateNavStyles.countPillText}>{logs.length}</Text>
+                      <Text style={dateNavStyles.countPillLabel}>LOGGED</Text>
+                    </View>
+                  )}
+                  <GradientPressable
+                    onPress={() => navigation.navigate('LogMealMethod')}
+                    borderRadius={12}
+                    style={dateNavStyles.addBtn}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Log a meal"
+                  >
+                    <Feather name="plus" size={20} color={colors.onGradient} />
+                  </GradientPressable>
+                </View>
+              </View>
+              <View style={{ marginTop: 8 }}>
+                {logsLoading ? (
+                  <View style={{ gap: 8 }}>
+                    {[0, 1].map((i) => (
+                      <View key={i} style={dateNavStyles.skeletonRow}>
+                        <View style={{ flex: 1, gap: 6 }}>
+                          <Skeleton width="55%" height={13} />
+                          <Skeleton width="35%" height={11} />
+                        </View>
+                        <Skeleton width={44} height={13} />
+                      </View>
+                    ))}
+                  </View>
+                ) : logs.length === 0 ? (
+                  <View style={dateNavStyles.emptyPanel}>
+                    <Feather name="coffee" size={22} color={colors.inkMuted} />
+                    <Text style={dateNavStyles.emptyTitle}>Nothing logged {isToday ? 'yet' : 'this day'}</Text>
+                    <Text style={dateNavStyles.emptyNote}>
+                      Log a meal from a recipe's "Log this meal" button, or search or type one in with the + above.
+                    </Text>
+                  </View>
+                ) : (
+                  logs.map((log) => <MealLogEntry key={log.id} log={log} onChanged={fetchLogs} />)
+                )}
+                {!!logsError && (
+                  <View style={common.errorBox}>
+                    <Text style={common.errorText}>{logsError}</Text>
+                  </View>
+                )}
+              </View>
+            </View>
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-function makeDateNavStyles(colors) { return StyleSheet.create({
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerIcon: {
-    width: 30, height: 30, borderRadius: 10, borderCurve: 'continuous',
-    backgroundColor: `${colors.fat}22`, alignItems: 'center', justifyContent: 'center',
-  },
-  pill: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20,
-    alignSelf: 'center', backgroundColor: colors.surfaceAlt, borderRadius: 999,
-    paddingVertical: 6, paddingHorizontal: 10, marginTop: 4, marginBottom: 4,
-  },
-  chevron: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink, minWidth: 90, textAlign: 'center' },
-  emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 6, lineHeight: 19, textAlign: 'center' },
-  emptyPanel: {
-    alignItems: 'center', gap: 8, backgroundColor: colors.surfaceSoft, borderRadius: 18, borderCurve: 'continuous',
-    borderWidth: 1, borderColor: colors.hairline, paddingVertical: 28, paddingHorizontal: 20, marginTop: 8,
-  },
-  emptyTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
-  skeletonRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: colors.surfaceAlt, borderRadius: 14, borderCurve: 'continuous', padding: 12,
-  },
-  countPill: {
-    flexDirection: 'row', alignItems: 'baseline', gap: 4,
-    backgroundColor: colors.surfaceAlt, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 11,
-  },
-  countPillText: { fontFamily: FONTS.displaySemiBold, fontSize: 13, color: colors.ink },
-  countPillLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.5, color: colors.inkMuted },
-  addBtn: {
-    width: 36, height: 36, alignItems: 'center', justifyContent: 'center',
-  },
-  waterIcon: {
-    width: 22, height: 22, borderRadius: 8, borderCurve: 'continuous',
-    backgroundColor: `${colors.water}22`, alignItems: 'center', justifyContent: 'center',
-  },
-  waterLabel: { fontFamily: FONTS.bodyBold, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, color: colors.inkMuted },
-  waterResetText: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.destructive },
-  waterPillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
-  waterPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36,
-    borderRadius: 999, borderCurve: 'continuous', backgroundColor: colors.surfaceAlt,
-    paddingHorizontal: 13,
-  },
-  waterPillText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.ink },
-  waterCustomRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  waterCustomSubmit: {
-    width: 48, height: 48, alignItems: 'center', justifyContent: 'center',
-  },
-  streakPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start',
-    backgroundColor: colors.surfaceAlt, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 11, marginTop: 10,
-  },
-  streakPillText: { fontFamily: FONTS.bodyBold, fontSize: 12, color: colors.ink },
-  // Floating chips: always a POSITIVE inset from the hero card's own
-  // edges (never negative left/right) so they can float above/beside the
-  // ring without ever extending past the screen edge on any device width.
-  floatChip1: { position: 'absolute', top: 10, left: 14 },
-  floatChip2: { position: 'absolute', top: 10, right: 14 },
-}); }
+function makeDateNavStyles(colors) {
+  return StyleSheet.create({
+    headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    headerIcon: {
+      width: 30,
+      height: 30,
+      borderRadius: 10,
+      borderCurve: 'continuous',
+      backgroundColor: `${colors.fat}22`,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 20,
+      alignSelf: 'center',
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 999,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      marginTop: 4,
+      marginBottom: 4,
+    },
+    chevron: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+    label: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink, minWidth: 90, textAlign: 'center' },
+    emptyNote: {
+      fontFamily: FONTS.bodyRegular,
+      fontSize: 13,
+      color: colors.inkMuted,
+      marginTop: 6,
+      lineHeight: 19,
+      textAlign: 'center',
+    },
+    emptyPanel: {
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: colors.surfaceSoft,
+      borderRadius: 18,
+      borderCurve: 'continuous',
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      paddingVertical: 28,
+      paddingHorizontal: 20,
+      marginTop: 8,
+    },
+    emptyTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
+    skeletonRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 14,
+      borderCurve: 'continuous',
+      padding: 12,
+    },
+    countPill: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: 4,
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 999,
+      paddingVertical: 5,
+      paddingHorizontal: 11,
+    },
+    countPillText: { fontFamily: FONTS.displaySemiBold, fontSize: 13, color: colors.ink },
+    countPillLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.5, color: colors.inkMuted },
+    addBtn: {
+      width: 36,
+      height: 36,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    waterIcon: {
+      width: 22,
+      height: 22,
+      borderRadius: 8,
+      borderCurve: 'continuous',
+      backgroundColor: `${colors.water}22`,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    waterLabel: {
+      fontFamily: FONTS.bodyBold,
+      fontSize: 12,
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+      color: colors.inkMuted,
+    },
+    waterResetText: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.destructive },
+    waterPillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+    waterPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      minHeight: 36,
+      borderRadius: 999,
+      borderCurve: 'continuous',
+      backgroundColor: colors.surfaceAlt,
+      paddingHorizontal: 13,
+    },
+    waterPillText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.ink },
+    waterCustomRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+    waterCustomSubmit: {
+      width: 48,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    streakPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      alignSelf: 'flex-start',
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 999,
+      paddingVertical: 5,
+      paddingHorizontal: 11,
+      marginTop: 10,
+    },
+    streakPillText: { fontFamily: FONTS.bodyBold, fontSize: 12, color: colors.ink },
+    // Floating chips: always a POSITIVE inset from the hero card's own
+    // edges (never negative left/right) so they can float above/beside the
+    // ring without ever extending past the screen edge on any device width.
+    floatChip1: { position: 'absolute', top: 10, left: 14 },
+    floatChip2: { position: 'absolute', top: 10, right: 14 },
+  });
+}

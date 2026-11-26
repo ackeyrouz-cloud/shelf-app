@@ -65,7 +65,9 @@ export async function createTrainingType({ userId, name, emoji, intensity = 'mod
 // onboarding, picking a preset a second time) and would otherwise hit
 // the (user_id, name) unique constraint on the second attempt.
 export async function findOrCreateTrainingType(types, { userId, name, emoji, intensity }) {
-  const existing = types.find((t) => t.name.toLowerCase() === name.toLowerCase() && (t.user_id === userId || t.user_id == null));
+  const existing = types.find(
+    (t) => t.name.toLowerCase() === name.toLowerCase() && (t.user_id === userId || t.user_id == null),
+  );
   if (existing) return { data: existing, error: null };
   return createTrainingType({ userId, name, emoji, intensity });
 }

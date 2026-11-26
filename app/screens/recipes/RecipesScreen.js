@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput,
-  ActivityIndicator, Platform, KeyboardAvoidingView,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
@@ -58,13 +64,17 @@ export function RecipesScreen({ navigation, onAssign }) {
   // ambient context, rather than exposing a duplicate control here.
   // trainingContext.type stays null when nothing's set for today = no bias.
   const [trainingContext, setTrainingContext] = useState({ type: null, intensity: 'moderate' });
-  useFocusEffect(useCallback(() => {
-    let cancelled = false;
-    getTrainingContextForDate(new Date()).then(({ type, intensity, error: trainingError }) => {
-      if (!cancelled && !trainingError) setTrainingContext({ type, intensity });
-    });
-    return () => { cancelled = true; };
-  }, []));
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      getTrainingContextForDate(new Date()).then(({ type, intensity, error: trainingError }) => {
+        if (!cancelled && !trainingError) setTrainingContext({ type, intensity });
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, []),
+  );
 
   useEffect(() => () => loadingTimers.current.forEach(clearTimeout), []);
 
@@ -74,17 +84,17 @@ export function RecipesScreen({ navigation, onAssign }) {
       setError('');
       return;
     }
-    const withoutNone = diets.filter(d => d !== 'none');
+    const withoutNone = diets.filter((d) => d !== 'none');
     if (withoutNone.includes(v)) {
-      const next = withoutNone.filter(d => d !== v);
+      const next = withoutNone.filter((d) => d !== v);
       setDiets(next.length ? next : ['none']);
       setError('');
       return;
     }
     const conflicts = DIET_CONFLICTS[v] || [];
-    const conflicting = withoutNone.filter(d => conflicts.includes(d));
+    const conflicting = withoutNone.filter((d) => conflicts.includes(d));
     if (conflicting.length) {
-      setDiets([...withoutNone.filter(d => !conflicting.includes(d)), v]);
+      setDiets([...withoutNone.filter((d) => !conflicting.includes(d)), v]);
       setError(`${dietLabel(v)} can't be combined with ${conflicting.map(dietLabel).join(' or ')} — swapped it in.`);
       return;
     }
@@ -108,8 +118,17 @@ export function RecipesScreen({ navigation, onAssign }) {
     // there" held for 40+ seconds reads as dishonest, not reassuring.
     setLoadingMessage("Looking through what you've got…");
     loadingTimers.current.push(
-      setTimeout(() => setLoadingMessage('Still working — writing out full recipes and nutrition info can take a moment…'), 10000),
-      setTimeout(() => setLoadingMessage('Detailed recipes with full nutrition take a little longer, especially with a large pantry…'), 30000),
+      setTimeout(
+        () => setLoadingMessage('Still working — writing out full recipes and nutrition info can take a moment…'),
+        10000,
+      ),
+      setTimeout(
+        () =>
+          setLoadingMessage(
+            'Detailed recipes with full nutrition take a little longer, especially with a large pantry…',
+          ),
+        30000,
+      ),
       setTimeout(() => setLoadingMessage("Almost there — this one's taking longer than usual…"), 70000),
     );
     const controller = new AbortController();
@@ -120,7 +139,11 @@ export function RecipesScreen({ navigation, onAssign }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({
-          pantry: pantry.map(p => p.name), diets, time, mood, servings,
+          pantry: pantry.map((p) => p.name),
+          diets,
+          time,
+          mood,
+          servings,
           allergies: Array.isArray(profile?.allergies) ? profile.allergies : [],
           trainingType: trainingContext.type?.slug || null,
           trainingLabel: trainingContext.type && !trainingContext.type.slug ? trainingContext.type.name : null,
@@ -138,16 +161,25 @@ export function RecipesScreen({ navigation, onAssign }) {
         setRecipeServings(servings);
         if (data.recipes.length === 0) {
           if (data.allergyMismatch) {
-            setError("Everything generated conflicted with an allergy you've listed. Try adding a few more pantry ingredients and search again.");
+            setError(
+              "Everything generated conflicted with an allergy you've listed. Try adding a few more pantry ingredients and search again.",
+            );
           } else if (data.dietMismatch) {
-            const activeDietLabels = diets.filter(d => d !== 'none').map(dietLabel).join(', ');
-            setError(`Your pantry doesn't have much that fits ${activeDietLabels}. Try adding more compatible ingredients or loosening your diet filter.`);
+            const activeDietLabels = diets
+              .filter((d) => d !== 'none')
+              .map(dietLabel)
+              .join(', ');
+            setError(
+              `Your pantry doesn't have much that fits ${activeDietLabels}. Try adding more compatible ingredients or loosening your diet filter.`,
+            );
           } else if (data.generationFailed) {
             // Distinct from a real filter mismatch — the backend couldn't
             // produce a usable response at all (most often a very large
             // pantry pushing the response past its token budget), which has
             // nothing to do with which filters are selected.
-            setError("Recipe generation hit a snag — this can happen with a large pantry list. Try again, or trim a few items and search once more.");
+            setError(
+              'Recipe generation hit a snag — this can happen with a large pantry list. Try again, or trim a few items and search once more.',
+            );
           } else {
             setError('No recipes matched every filter you chose — try loosening one and search again.');
           }
@@ -156,7 +188,9 @@ export function RecipesScreen({ navigation, onAssign }) {
         setError('Something went wrong generating recipes. Try again.');
       }
     } catch (e) {
-      setError(e.name === 'AbortError' ? TIMEOUT_MESSAGE : 'Could not reach the server. Check your connection and try again.');
+      setError(
+        e.name === 'AbortError' ? TIMEOUT_MESSAGE : 'Could not reach the server. Check your connection and try again.',
+      );
     } finally {
       clearTimeout(timeoutId);
       loadingTimers.current.forEach(clearTimeout);
@@ -171,83 +205,91 @@ export function RecipesScreen({ navigation, onAssign }) {
   // tab usage (no onAssign) is completely unchanged below.
   const content = (
     <ScrollView contentContainerStyle={common.tabScreenWrap} keyboardShouldPersistTaps="handled">
-
-          {!onAssign && (
-            <>
-              <View style={common.header}>
-                <Text style={common.eyebrow}>RECIPES</Text>
-                <Text style={common.h1}>Find something to cook</Text>
-                <Text style={common.tagline}>Set your filters, then find recipes ranked by how little extra shopping they need.</Text>
-              </View>
-              <SpringPressable
-                onPress={() => navigation.navigate('WeekPlan')}
-                style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 10,
-                  backgroundColor: `${colors.success}18`, borderRadius: 18, borderCurve: 'continuous',
-                  padding: 14, marginBottom: 20,
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Plan my week"
-              >
-                <Feather name="calendar" size={18} color={colors.success} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 14, color: colors.ink }}>Plan my week</Text>
-                  <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 12, color: colors.inkMuted, marginTop: 1 }}>
-                    Assign recipes to days and build a shopping list
-                  </Text>
-                </View>
-                <Feather name="chevron-right" size={18} color={colors.inkMuted} />
-              </SpringPressable>
-            </>
-          )}
-
-          <View style={common.card}>
-            <FilterBlock title="Diet">
-              <MultiChipRow options={DIETS} values={diets} onToggle={toggleDiet} />
-            </FilterBlock>
-            <FilterBlock title="Servings" style={{ marginTop: 16 }}>
-              <ChipRow options={SERVINGS} value={servings} onChange={setServings} />
-            </FilterBlock>
-            <FilterBlock title="Time" style={{ marginTop: 16 }}>
-              <ChipRow options={TIMES} value={time} onChange={setTime} />
-            </FilterBlock>
-            <FilterBlock title="Mood (optional)" style={{ marginTop: 16 }}>
-              <TextInput
-                style={common.input}
-                placeholder="e.g. cozy, spicy, Italian, quick weeknight"
-                placeholderTextColor={colors.inkMuted}
-                value={mood}
-                onChangeText={setMood}
-                accessibilityLabel="Mood or style"
-              />
-            </FilterBlock>
+      {!onAssign && (
+        <>
+          <View style={common.header}>
+            <Text style={common.eyebrow}>RECIPES</Text>
+            <Text style={common.h1}>Find something to cook</Text>
+            <Text style={common.tagline}>
+              Set your filters, then find recipes ranked by how little extra shopping they need.
+            </Text>
           </View>
+          <SpringPressable
+            onPress={() => navigation.navigate('WeekPlan')}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: `${colors.success}18`,
+              borderRadius: 18,
+              borderCurve: 'continuous',
+              padding: 14,
+              marginBottom: 20,
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Plan my week"
+          >
+            <Feather name="calendar" size={18} color={colors.success} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 14, color: colors.ink }}>Plan my week</Text>
+              <Text style={{ fontFamily: FONTS.bodyRegular, fontSize: 12, color: colors.inkMuted, marginTop: 1 }}>
+                Assign recipes to days and build a shopping list
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={18} color={colors.inkMuted} />
+          </SpringPressable>
+        </>
+      )}
 
-          <PrimaryButton label={loading ? 'Looking…' : 'Find Recipes'} onPress={findRecipes} disabled={loading} />
+      <View style={common.card}>
+        <FilterBlock title="Diet">
+          <MultiChipRow options={DIETS} values={diets} onToggle={toggleDiet} />
+        </FilterBlock>
+        <FilterBlock title="Servings" style={{ marginTop: 16 }}>
+          <ChipRow options={SERVINGS} value={servings} onChange={setServings} />
+        </FilterBlock>
+        <FilterBlock title="Time" style={{ marginTop: 16 }}>
+          <ChipRow options={TIMES} value={time} onChange={setTime} />
+        </FilterBlock>
+        <FilterBlock title="Mood (optional)" style={{ marginTop: 16 }}>
+          <TextInput
+            style={common.input}
+            placeholder="e.g. cozy, spicy, Italian, quick weeknight"
+            placeholderTextColor={colors.inkMuted}
+            value={mood}
+            onChangeText={setMood}
+            accessibilityLabel="Mood or style"
+          />
+        </FilterBlock>
+      </View>
 
-          {loading && (
-            <>
-              <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
-              <Text style={[common.tagline, { textAlign: 'center', marginTop: 10 }]}>{loadingMessage}</Text>
-            </>
-          )}
-          {!!error && (
-            <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
-          )}
+      <PrimaryButton label={loading ? 'Looking…' : 'Find Recipes'} onPress={findRecipes} disabled={loading} />
 
-          <View style={{ marginTop: 20 }}>
-            {recipes.map((r, i) => (
-              <Animated.View key={`${r.title}-${i}`} entering={FadeInUp.delay(i * 80).duration(320)}>
-                <RecipeCard
-                  recipe={r}
-                  servings={recipeServings}
-                  open={openIndex === i}
-                  onToggle={() => setOpenIndex(openIndex === i ? null : i)}
-                  onAssign={onAssign}
-                />
-              </Animated.View>
-            ))}
-          </View>
+      {loading && (
+        <>
+          <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
+          <Text style={[common.tagline, { textAlign: 'center', marginTop: 10 }]}>{loadingMessage}</Text>
+        </>
+      )}
+      {!!error && (
+        <View style={common.errorBox}>
+          <Text style={common.errorText}>{error}</Text>
+        </View>
+      )}
+
+      <View style={{ marginTop: 20 }}>
+        {recipes.map((r, i) => (
+          <Animated.View key={`${r.title}-${i}`} entering={FadeInUp.delay(i * 80).duration(320)}>
+            <RecipeCard
+              recipe={r}
+              servings={recipeServings}
+              open={openIndex === i}
+              onToggle={() => setOpenIndex(openIndex === i ? null : i)}
+              onAssign={onAssign}
+            />
+          </Animated.View>
+        ))}
+      </View>
     </ScrollView>
   );
 

@@ -66,15 +66,15 @@ export async function generateShoppingList({ userId, weekStartDate, plans, pantr
   if (readError) return { data: [], error: 'error' };
   const checkedByName = new Map((existing || []).map((r) => [r.item_name, r.checked]));
   const oldIds = (existing || []).map((r) => r.id);
-  const deleteByIds = async (ids) => (ids.length
-    ? supabase.from('shopping_list_items').delete().in('id', ids)
-    : { error: null });
+  const deleteByIds = async (ids) =>
+    ids.length ? supabase.from('shopping_list_items').delete().in('id', ids) : { error: null };
 
   const rows = items.map((item) => ({
     user_id: userId,
     week_start_date: weekStart,
     item_name: item.name,
-    item_note: Array.isArray(item.fromRecipes) && item.fromRecipes.length ? `From ${item.fromRecipes.join(', ')}` : null,
+    item_note:
+      Array.isArray(item.fromRecipes) && item.fromRecipes.length ? `From ${item.fromRecipes.join(', ')}` : null,
     checked: checkedByName.get(item.name) ?? false,
   }));
 
@@ -82,10 +82,7 @@ export async function generateShoppingList({ userId, weekStartDate, plans, pantr
   // leaves the week empty.
   let inserted = [];
   if (rows.length) {
-    const { data: insertedRows, error: insertError } = await supabase
-      .from('shopping_list_items')
-      .insert(rows)
-      .select();
+    const { data: insertedRows, error: insertError } = await supabase.from('shopping_list_items').insert(rows).select();
     if (insertError) return { data: [], error: 'error' };
     inserted = insertedRows;
   }

@@ -42,29 +42,47 @@ export function PrivacyInfoScreen({ navigation }) {
 
         <InfoSection styles={styles} colors={colors} icon="share-2" iconColor={colors.fat} title="How it's used">
           Nutrition targets and progress are calculated from your profile stats. Recipe generation and AI-estimated
-          nutrition (voice, text, and photo logging) send the relevant text or photo to Anthropic to produce a result
-          — nothing else about your account goes with it. Food lookups are sent to Open Food Facts and the USDA
-          FoodData Central database. Everything you enter is stored in our Supabase database, accessible only to
-          your own account.
+          nutrition (voice, text, and photo logging) send the relevant text or photo to Anthropic to produce a result —
+          nothing else about your account goes with it. Food lookups are sent to Open Food Facts and the USDA FoodData
+          Central database. Everything you enter is stored in our Supabase database, accessible only to your own
+          account.
         </InfoSection>
 
-        <InfoSection styles={styles} colors={colors} icon="trash-2" iconColor={colors.destructive} title="Account deletion">
-          Deleting your account (Settings → Delete Account) permanently and immediately removes your profile,
-          pantry, meal logs, water logs, custom foods, and meal plans. This happens automatically as part of
-          deleting the account itself — there's no separate cleanup step, and no way to recover the data
-          afterward.
+        <InfoSection
+          styles={styles}
+          colors={colors}
+          icon="trash-2"
+          iconColor={colors.destructive}
+          title="Account deletion"
+        >
+          Deleting your account (Settings → Delete Account) permanently and immediately removes your profile, pantry,
+          meal logs, water logs, custom foods, and meal plans. This happens automatically as part of deleting the
+          account itself — there's no separate cleanup step, and no way to recover the data afterward.
         </InfoSection>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  card: {
-    backgroundColor: colors.surfaceSoft, borderRadius: 18, borderCurve: 'continuous',
-    padding: 16, borderWidth: 1, borderColor: colors.hairline,
-  },
-  icon: { width: 28, height: 28, borderRadius: 9, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  title: { fontFamily: FONTS.bodyBold, fontSize: 14, color: colors.ink },
-  body: { fontFamily: FONTS.bodyRegular, fontSize: 13.5, lineHeight: 20, color: colors.inkMuted },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: colors.surfaceSoft,
+      borderRadius: 18,
+      borderCurve: 'continuous',
+      padding: 16,
+      borderWidth: 1,
+      borderColor: colors.hairline,
+    },
+    icon: {
+      width: 28,
+      height: 28,
+      borderRadius: 9,
+      borderCurve: 'continuous',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    title: { fontFamily: FONTS.bodyBold, fontSize: 14, color: colors.ink },
+    body: { fontFamily: FONTS.bodyRegular, fontSize: 13.5, lineHeight: 20, color: colors.inkMuted },
+  });
+}

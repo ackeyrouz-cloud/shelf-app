@@ -61,11 +61,15 @@ export function IntensitySlider({ value, onChange, disabled = false }) {
       onChange(STEPS[index]);
     }
   };
-  const tickHaptic = () => { Haptics.selectionAsync(); };
+  const tickHaptic = () => {
+    Haptics.selectionAsync();
+  };
 
   const pan = Gesture.Pan()
     .enabled(!disabled)
-    .onStart(() => { dragStartX.value = thumbX.value; })
+    .onStart(() => {
+      dragStartX.value = thumbX.value;
+    })
     .onUpdate((e) => {
       const raw = dragStartX.value + e.translationX;
       const clamped = Math.min(trackWidth - THUMB_SIZE, Math.max(0, raw));
@@ -96,14 +100,16 @@ export function IntensitySlider({ value, onChange, disabled = false }) {
         onLayout={(e) => {
           const w = e.nativeEvent.layout.width;
           setTrackWidth(w);
-          thumbX.value = (w / STEPS.length) * activeIndexRef.current + (w / STEPS.length) / 2 - THUMB_SIZE / 2;
+          thumbX.value = (w / STEPS.length) * activeIndexRef.current + w / STEPS.length / 2 - THUMB_SIZE / 2;
         }}
       >
         {trackWidth > 0 && (
           <GestureDetector gesture={pan}>
             <Animated.View style={[styles.thumb, thumbStyle]}>
               <LinearGradient
-                colors={HARVEST_GRADIENT} start={HARVEST_GRADIENT_START} end={HARVEST_GRADIENT_END}
+                colors={HARVEST_GRADIENT}
+                start={HARVEST_GRADIENT_START}
+                end={HARVEST_GRADIENT_END}
                 style={StyleSheet.absoluteFillObject}
               />
             </Animated.View>
@@ -113,9 +119,7 @@ export function IntensitySlider({ value, onChange, disabled = false }) {
       <View style={styles.labelsRow}>
         {INTENSITY_LEVELS.map((level, i) => (
           <View key={level.v} style={styles.segment} onTouchEnd={() => tapStep(i)}>
-            <Text style={[styles.segmentLabel, i === activeIndex && styles.segmentLabelActive]}>
-              {level.label}
-            </Text>
+            <Text style={[styles.segmentLabel, i === activeIndex && styles.segmentLabelActive]}>{level.label}</Text>
           </View>
         ))}
       </View>
@@ -123,20 +127,31 @@ export function IntensitySlider({ value, onChange, disabled = false }) {
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  track: {
-    height: THUMB_SIZE, borderRadius: THUMB_SIZE / 2, borderCurve: 'continuous',
-    backgroundColor: colors.surfaceAlt, justifyContent: 'center', position: 'relative',
-  },
-  trackDisabled: { opacity: 0.45 },
-  labelsRow: { flexDirection: 'row', marginTop: 6 },
-  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 20 },
-  segmentLabel: { fontFamily: FONTS.bodyBold, fontSize: 10.5, color: colors.inkMuted },
-  segmentLabelActive: { color: colors.ink },
-  thumb: {
-    position: 'absolute', top: 2, left: 2, width: THUMB_SIZE - 4, height: THUMB_SIZE - 4,
-    borderRadius: (THUMB_SIZE - 4) / 2, overflow: 'hidden',
-    boxShadow: '0 4px 10px rgba(255,138,76,0.5)',
-    backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
-  },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    track: {
+      height: THUMB_SIZE,
+      borderRadius: THUMB_SIZE / 2,
+      borderCurve: 'continuous',
+      backgroundColor: colors.surfaceAlt,
+      justifyContent: 'center',
+      position: 'relative',
+    },
+    trackDisabled: { opacity: 0.45 },
+    labelsRow: { flexDirection: 'row', marginTop: 6 },
+    segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 20 },
+    segmentLabel: { fontFamily: FONTS.bodyBold, fontSize: 10.5, color: colors.inkMuted },
+    segmentLabelActive: { color: colors.ink },
+    thumb: {
+      position: 'absolute',
+      top: 2,
+      left: 2,
+      width: THUMB_SIZE - 4,
+      height: THUMB_SIZE - 4,
+      borderRadius: (THUMB_SIZE - 4) / 2,
+      overflow: 'hidden',
+      boxShadow: '0 4px 10px rgba(255,138,76,0.5)',
+      backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
+    },
+  });
+}

@@ -16,11 +16,7 @@ export function ProfileProvider({ children }) {
     setProfile(undefined);
     setProfileLoading(true);
     setProfileError('');
-    const { data, error: fetchError } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle();
+    const { data, error: fetchError } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
     if (fetchError) {
       setProfileError("Couldn't load your profile. Check your connection and try again.");
     } else {

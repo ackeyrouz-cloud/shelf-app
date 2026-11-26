@@ -2,7 +2,12 @@ import React, { useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  useSharedValue, useAnimatedStyle, withTiming, withSpring, interpolateColor, runOnJS,
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+  interpolateColor,
+  runOnJS,
 } from 'react-native-reanimated';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -21,9 +26,7 @@ const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
 // screen passes, while staying unmistakably "selected" via its border,
 // icon color, and checkmark badge. Label/description text is always ink,
 // never dependent on which accent is active.
-export function SelectableCard({
-  icon, iconFamily = 'Feather', label, description, selected, onPress, accentColor,
-}) {
+export function SelectableCard({ icon, iconFamily = 'Feather', label, description, selected, onPress, accentColor }) {
   const { colors } = useTheme();
   const resolvedAccentColor = accentColor || colors.primary;
   const tintColor = `${resolvedAccentColor}28`;
@@ -37,8 +40,12 @@ export function SelectableCard({
   }, [selected]);
 
   const tap = Gesture.Tap()
-    .onBegin(() => { pressed.set(withSpring(1, PRESS_SPRING)); })
-    .onFinalize(() => { pressed.set(withSpring(0, PRESS_SPRING)); })
+    .onBegin(() => {
+      pressed.set(withSpring(1, PRESS_SPRING));
+    })
+    .onFinalize(() => {
+      pressed.set(withSpring(0, PRESS_SPRING));
+    })
     .onEnd(() => {
       runOnJS(Haptics.selectionAsync)();
       runOnJS(onPress)();
@@ -63,9 +70,7 @@ export function SelectableCard({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.label, { color: colors.ink }]}>{label}</Text>
-          {!!description && (
-            <Text style={[styles.description, { color: colors.inkMuted }]}>{description}</Text>
-          )}
+          {!!description && <Text style={[styles.description, { color: colors.inkMuted }]}>{description}</Text>}
         </View>
         {selected && (
           <View style={[styles.checkBadge, { backgroundColor: colors.bg }]}>
@@ -77,20 +82,34 @@ export function SelectableCard({
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  card: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
-    minHeight: 72, borderRadius: 18, borderCurve: 'continuous',
-    borderWidth: 2, padding: 14,
-  },
-  iconBadge: {
-    width: 44, height: 44, borderRadius: 14, borderCurve: 'continuous',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  label: { fontFamily: FONTS.displaySemiBold, fontSize: 16 },
-  description: { fontFamily: FONTS.bodyRegular, fontSize: 12.5, marginTop: 3, lineHeight: 17 },
-  checkBadge: {
-    width: 24, height: 24, borderRadius: 12,
-    alignItems: 'center', justifyContent: 'center',
-  },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      minHeight: 72,
+      borderRadius: 18,
+      borderCurve: 'continuous',
+      borderWidth: 2,
+      padding: 14,
+    },
+    iconBadge: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      borderCurve: 'continuous',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    label: { fontFamily: FONTS.displaySemiBold, fontSize: 16 },
+    description: { fontFamily: FONTS.bodyRegular, fontSize: 12.5, marginTop: 3, lineHeight: 17 },
+    checkBadge: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  });
+}

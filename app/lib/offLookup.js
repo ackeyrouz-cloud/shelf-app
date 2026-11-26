@@ -14,10 +14,24 @@ import { parseServingSize } from './units';
 // the real "en:beverages" branch plus a fixed set of specific drink leaf
 // categories, confirmed against real products during the search feature build.
 const OFF_BEVERAGE_TAGS = new Set([
-  'en:sodas', 'en:juices', 'en:waters', 'en:colas', 'en:carbonated-drinks',
-  'en:teas', 'en:coffees', 'en:alcoholic-beverages', 'en:beers', 'en:wines',
-  'en:smoothies', 'en:energy-drinks', 'en:plant-milks', 'en:milks',
-  'en:fruit-juices', 'en:vegetable-juices', 'en:hot-beverages', 'en:cold-beverages',
+  'en:sodas',
+  'en:juices',
+  'en:waters',
+  'en:colas',
+  'en:carbonated-drinks',
+  'en:teas',
+  'en:coffees',
+  'en:alcoholic-beverages',
+  'en:beers',
+  'en:wines',
+  'en:smoothies',
+  'en:energy-drinks',
+  'en:plant-milks',
+  'en:milks',
+  'en:fruit-juices',
+  'en:vegetable-juices',
+  'en:hot-beverages',
+  'en:cold-beverages',
 ]);
 
 function offIsBeverage(categoriesTags) {
@@ -33,7 +47,10 @@ function offIsBeverage(categoriesTags) {
 // confirmed by testing a real product before writing this, not assumed.
 function normalizeBrand(brands) {
   if (!brands) return null;
-  const parts = String(brands).split(',').map((b) => b.trim()).filter(Boolean);
+  const parts = String(brands)
+    .split(',')
+    .map((b) => b.trim())
+    .filter(Boolean);
   return parts.length ? [...new Set(parts)].join(', ') : null;
 }
 

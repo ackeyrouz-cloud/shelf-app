@@ -23,8 +23,16 @@ const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
 // touch — a hold always wins over the tap once it crosses minDuration,
 // with its own (distinctly heavier) haptic.
 export function SpringPressable({
-  onPress, onLongPress, disabled = false, style, children,
-  hitSlop, accessibilityRole, accessibilityLabel, accessibilityState, accessibilityHint,
+  onPress,
+  onLongPress,
+  disabled = false,
+  style,
+  children,
+  hitSlop,
+  accessibilityRole,
+  accessibilityLabel,
+  accessibilityState,
+  accessibilityHint,
   haptic = Haptics.ImpactFeedbackStyle.Light,
   scaleTo = 0.96,
   ...rest

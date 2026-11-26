@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput,
-  ActivityIndicator, Platform, KeyboardAvoidingView,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { useTheme, useCommonStyles } from '../context/ThemeContext';
@@ -48,7 +54,10 @@ export function ResetPasswordScreen() {
   return (
     <SafeAreaView style={common.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={[common.wrap, { flexGrow: 1, justifyContent: 'center' }]} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[common.wrap, { flexGrow: 1, justifyContent: 'center' }]}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={common.header}>
             <Text style={common.eyebrow}>SHELF</Text>
             <Text style={common.h1}>Set a new password</Text>
@@ -86,7 +95,9 @@ export function ResetPasswordScreen() {
 
           {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           {!!error && (
-            <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
+            <View style={common.errorBox}>
+              <Text style={common.errorText}>{error}</Text>
+            </View>
           )}
         </ScrollView>
       </KeyboardAvoidingView>

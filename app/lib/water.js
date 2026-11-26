@@ -67,8 +67,5 @@ export async function addWater(amountMl, date = new Date()) {
 }
 
 export async function resetWaterForDate(date = new Date()) {
-  return supabase
-    .from('water_logs')
-    .update({ amount_ml: 0 })
-    .eq('log_date', localDateString(date));
+  return supabase.from('water_logs').update({ amount_ml: 0 }).eq('log_date', localDateString(date));
 }

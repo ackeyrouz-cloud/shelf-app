@@ -22,7 +22,9 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 // missing session so a stale/expired session fails with a clear message
 // instead of silently hitting the backend's 401.
 export async function getAuthHeaders() {
-  const { data: { session } } = await supabase.auth.getSession();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
   if (!session) throw new Error('Not signed in.');
   return { Authorization: `Bearer ${session.access_token}` };
 }

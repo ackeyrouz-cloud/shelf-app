@@ -1,7 +1,15 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  SafeAreaView, View, Text, TextInput, ActivityIndicator, Linking,
-  Platform, KeyboardAvoidingView, ScrollView, StyleSheet,
+  SafeAreaView,
+  View,
+  Text,
+  TextInput,
+  ActivityIndicator,
+  Linking,
+  Platform,
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -127,7 +135,12 @@ export function BarcodeScannerScreen({ navigation }) {
   if (!permission.granted) {
     return (
       <SafeAreaView style={styles.permissionScreen}>
-        <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.closeBtn} accessibilityLabel="Close">
+        <SpringPressable
+          onPress={() => navigation.goBack()}
+          hitSlop={12}
+          style={styles.closeBtn}
+          accessibilityLabel="Close"
+        >
           <Feather name="x" size={24} color={colors.ink} />
         </SpringPressable>
         <View style={styles.permissionBody}>
@@ -196,7 +209,12 @@ export function BarcodeScannerScreen({ navigation }) {
                     onSubmitEditing={submitManual}
                     returnKeyType="done"
                   />
-                  <GradientPressable onPress={submitManual} borderRadius={14} style={styles.manualSubmit} accessibilityLabel="Look up barcode">
+                  <GradientPressable
+                    onPress={submitManual}
+                    borderRadius={14}
+                    style={styles.manualSubmit}
+                    accessibilityLabel="Look up barcode"
+                  >
                     <Feather name="arrow-right" size={18} color={colors.onGradient} />
                   </GradientPressable>
                 </View>
@@ -205,7 +223,13 @@ export function BarcodeScannerScreen({ navigation }) {
                 </SpringPressable>
               </>
             ) : (
-              <LookupResultCard colors={colors} styles={styles} state={lookupState} onRescan={rescan} onSearch={goToSearch} />
+              <LookupResultCard
+                colors={colors}
+                styles={styles}
+                state={lookupState}
+                onRescan={rescan}
+                onSearch={goToSearch}
+              />
             )}
           </ScrollView>
         </KeyboardAvoidingView>
@@ -225,7 +249,12 @@ export function BarcodeScannerScreen({ navigation }) {
       )}
 
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
-        <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.closeBtnOverlay} accessibilityLabel="Close">
+        <SpringPressable
+          onPress={() => navigation.goBack()}
+          hitSlop={12}
+          style={styles.closeBtnOverlay}
+          accessibilityLabel="Close"
+        >
           <Feather name="x" size={24} color="#fff" />
         </SpringPressable>
 
@@ -248,80 +277,165 @@ export function BarcodeScannerScreen({ navigation }) {
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
-  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'space-between' },
-  closeBtn: {
-    position: 'absolute', top: 16, left: 16, zIndex: 1,
-    width: 36, height: 36, alignItems: 'center', justifyContent: 'center',
-  },
-  closeBtnOverlay: {
-    width: 40, height: 40, borderRadius: 20, margin: 16,
-    backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center',
-  },
-  scanArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
-  scanFrame: {
-    width: 260, height: 150, borderRadius: 20, borderCurve: 'continuous',
-    borderWidth: 3, borderColor: colors.primary,
-  },
-  scanHint: {
-    marginTop: 20, fontFamily: FONTS.bodySemiBold, fontSize: 14, color: '#fff',
-    backgroundColor: 'rgba(0,0,0,0.5)', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 999,
-    overflow: 'hidden',
-  },
-  manualToggleWrap: { alignItems: 'center', paddingBottom: 24 },
-  manualToggle: {
-    fontFamily: FONTS.bodyBold, fontSize: 13, color: '#fff',
-    backgroundColor: 'rgba(0,0,0,0.5)', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999,
-    overflow: 'hidden',
-  },
+function makeStyles(colors) {
+  return StyleSheet.create({
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+    overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'space-between' },
+    closeBtn: {
+      position: 'absolute',
+      top: 16,
+      left: 16,
+      zIndex: 1,
+      width: 36,
+      height: 36,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    closeBtnOverlay: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      margin: 16,
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    scanArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
+    scanFrame: {
+      width: 260,
+      height: 150,
+      borderRadius: 20,
+      borderCurve: 'continuous',
+      borderWidth: 3,
+      borderColor: colors.primary,
+    },
+    scanHint: {
+      marginTop: 20,
+      fontFamily: FONTS.bodySemiBold,
+      fontSize: 14,
+      color: '#fff',
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+      borderRadius: 999,
+      overflow: 'hidden',
+    },
+    manualToggleWrap: { alignItems: 'center', paddingBottom: 24 },
+    manualToggle: {
+      fontFamily: FONTS.bodyBold,
+      fontSize: 13,
+      color: '#fff',
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      overflow: 'hidden',
+    },
 
-  // Manual-entry screen — normal themed layout, not the camera overlay.
-  manualScreen: { flex: 1, backgroundColor: colors.bg },
-  manualScroll: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 40 },
-  manualHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: 8 },
-  manualHeaderTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 19, color: colors.ink },
-  manualIconBadge: {
-    width: 56, height: 56, borderRadius: 18, borderCurve: 'continuous',
-    backgroundColor: `${colors.success}22`, alignItems: 'center', justifyContent: 'center',
-    marginTop: 24, alignSelf: 'center',
-  },
-  manualTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 18, color: colors.ink, textAlign: 'center', marginTop: 16 },
-  manualSubtitle: { fontFamily: FONTS.bodyRegular, fontSize: 13.5, color: colors.inkMuted, textAlign: 'center', marginTop: 6, lineHeight: 19, paddingHorizontal: 12 },
-  manualToggleLink: { fontFamily: FONTS.bodySemiBold, fontSize: 13.5, color: colors.ink },
+    // Manual-entry screen — normal themed layout, not the camera overlay.
+    manualScreen: { flex: 1, backgroundColor: colors.bg },
+    manualScroll: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 40 },
+    manualHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: 8 },
+    manualHeaderTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 19, color: colors.ink },
+    manualIconBadge: {
+      width: 56,
+      height: 56,
+      borderRadius: 18,
+      borderCurve: 'continuous',
+      backgroundColor: `${colors.success}22`,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 24,
+      alignSelf: 'center',
+    },
+    manualTitle: {
+      fontFamily: FONTS.displaySemiBold,
+      fontSize: 18,
+      color: colors.ink,
+      textAlign: 'center',
+      marginTop: 16,
+    },
+    manualSubtitle: {
+      fontFamily: FONTS.bodyRegular,
+      fontSize: 13.5,
+      color: colors.inkMuted,
+      textAlign: 'center',
+      marginTop: 6,
+      lineHeight: 19,
+      paddingHorizontal: 12,
+    },
+    manualToggleLink: { fontFamily: FONTS.bodySemiBold, fontSize: 13.5, color: colors.ink },
 
-  manualRow: { flexDirection: 'row', gap: 8, marginTop: 28 },
-  manualInput: {
-    flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 16, color: colors.ink,
-    backgroundColor: colors.surfaceAlt, borderRadius: 14, borderCurve: 'continuous',
-    paddingHorizontal: 16, minHeight: 48,
-  },
-  manualSubmit: {
-    width: 48, height: 48, alignItems: 'center', justifyContent: 'center',
-  },
+    manualRow: { flexDirection: 'row', gap: 8, marginTop: 28 },
+    manualInput: {
+      flex: 1,
+      fontFamily: FONTS.bodyRegular,
+      fontSize: 16,
+      color: colors.ink,
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 14,
+      borderCurve: 'continuous',
+      paddingHorizontal: 16,
+      minHeight: 48,
+    },
+    manualSubmit: {
+      width: 48,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  resultCard: {
-    alignItems: 'center', gap: 10, backgroundColor: colors.bg, borderRadius: 18, borderCurve: 'continuous',
-    padding: 22, margin: 16, marginTop: 24,
-  },
-  resultText: { fontFamily: FONTS.bodySemiBold, fontSize: 14, color: colors.ink, textAlign: 'center' },
-  resultActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
-  resultBtn: {
-    minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderCurve: 'continuous',
-    paddingHorizontal: 16, backgroundColor: colors.surfaceAlt, overflow: 'hidden',
-  },
-  resultBtnText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.ink },
-  permissionScreen: { flex: 1, backgroundColor: colors.bg },
-  permissionBody: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
-  permissionIcon: {
-    width: 56, height: 56, borderRadius: 18, borderCurve: 'continuous',
-    backgroundColor: `${colors.success}22`, alignItems: 'center', justifyContent: 'center', marginBottom: 16,
-  },
-  permissionTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 19, color: colors.ink, textAlign: 'center' },
-  permissionText: { fontFamily: FONTS.bodyRegular, fontSize: 14, color: colors.inkMuted, textAlign: 'center', marginTop: 8, lineHeight: 20 },
-  permissionBtn: {
-    marginTop: 20, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 28,
-  },
-  permissionBtnText: { fontFamily: FONTS.bodyBold, fontSize: 14.5 },
-  searchInsteadText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.ink },
-}); }
+    resultCard: {
+      alignItems: 'center',
+      gap: 10,
+      backgroundColor: colors.bg,
+      borderRadius: 18,
+      borderCurve: 'continuous',
+      padding: 22,
+      margin: 16,
+      marginTop: 24,
+    },
+    resultText: { fontFamily: FONTS.bodySemiBold, fontSize: 14, color: colors.ink, textAlign: 'center' },
+    resultActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
+    resultBtn: {
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 999,
+      borderCurve: 'continuous',
+      paddingHorizontal: 16,
+      backgroundColor: colors.surfaceAlt,
+      overflow: 'hidden',
+    },
+    resultBtnText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.ink },
+    permissionScreen: { flex: 1, backgroundColor: colors.bg },
+    permissionBody: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+    permissionIcon: {
+      width: 56,
+      height: 56,
+      borderRadius: 18,
+      borderCurve: 'continuous',
+      backgroundColor: `${colors.success}22`,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 16,
+    },
+    permissionTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 19, color: colors.ink, textAlign: 'center' },
+    permissionText: {
+      fontFamily: FONTS.bodyRegular,
+      fontSize: 14,
+      color: colors.inkMuted,
+      textAlign: 'center',
+      marginTop: 8,
+      lineHeight: 20,
+    },
+    permissionBtn: {
+      marginTop: 20,
+      borderRadius: 999,
+      paddingVertical: 13,
+      paddingHorizontal: 28,
+    },
+    permissionBtnText: { fontFamily: FONTS.bodyBold, fontSize: 14.5 },
+    searchInsteadText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.ink },
+  });
+}

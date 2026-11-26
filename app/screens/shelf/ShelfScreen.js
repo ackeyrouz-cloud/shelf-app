@@ -1,7 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput,
-  StyleSheet, ActivityIndicator, Platform, KeyboardAvoidingView, Alert, RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
+  Alert,
+  RefreshControl,
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInUp } from 'react-native-reanimated';
@@ -21,7 +30,20 @@ import { Skeleton } from '../../components/Skeleton';
 const STARTER_SUGGESTIONS = ['eggs', 'milk', 'rice', 'olive oil', 'onion'];
 
 export function ShelfScreen() {
-  const { pantry, pantryLoading, pantryBusy, pantryError, photoLoading, photoError, lastAddedIds, addFromText, removeItem, clearAll, pickPhoto, reloadPantry } = usePantry();
+  const {
+    pantry,
+    pantryLoading,
+    pantryBusy,
+    pantryError,
+    photoLoading,
+    photoError,
+    lastAddedIds,
+    addFromText,
+    removeItem,
+    clearAll,
+    pickPhoto,
+    reloadPantry,
+  } = usePantry();
   const { colors } = useTheme();
   const common = useCommonStyles();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -70,10 +92,14 @@ export function ShelfScreen() {
           contentContainerStyle={common.tabScreenWrap}
           keyboardShouldPersistTaps="handled"
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
           }
         >
-
           <View style={common.header}>
             <View style={styles.headerRow}>
               <View style={styles.headerIcon}>
@@ -91,13 +117,20 @@ export function ShelfScreen() {
                 </View>
               )}
             </View>
-            <Text style={common.tagline}>Tell it what's in your fridge and pantry. It finds recipes that need the least extra shopping.</Text>
+            <Text style={common.tagline}>
+              Tell it what's in your fridge and pantry. It finds recipes that need the least extra shopping.
+            </Text>
           </View>
 
           <Animated.View key={refreshKey} entering={FadeInUp.duration(320)}>
             <View style={common.card}>
               {pantry.length > 0 && !pantryLoading && (
-                <SpringPressable onPress={handleClearAll} haptic={null} disabled={pantryBusy} style={styles.clearAllRow}>
+                <SpringPressable
+                  onPress={handleClearAll}
+                  haptic={null}
+                  disabled={pantryBusy}
+                  style={styles.clearAllRow}
+                >
                   <Text style={styles.clearAllText}>Clear all</Text>
                 </SpringPressable>
               )}
@@ -119,15 +152,20 @@ export function ShelfScreen() {
                 </GradientPressable>
               </View>
 
-              <SpringPressable onPress={handlePickPhoto} haptic={null} disabled={photoLoading} style={[common.ghostButton, { marginTop: 12 }]}>
-                {photoLoading
-                  ? <ActivityIndicator color={colors.ink} />
-                  : (
-                    <>
-                      <Feather name="camera" size={16} color={colors.ink} />
-                      <Text style={common.ghostButtonText}>Snap a photo of your shelf</Text>
-                    </>
-                  )}
+              <SpringPressable
+                onPress={handlePickPhoto}
+                haptic={null}
+                disabled={photoLoading}
+                style={[common.ghostButton, { marginTop: 12 }]}
+              >
+                {photoLoading ? (
+                  <ActivityIndicator color={colors.ink} />
+                ) : (
+                  <>
+                    <Feather name="camera" size={16} color={colors.ink} />
+                    <Text style={common.ghostButtonText}>Snap a photo of your shelf</Text>
+                  </>
+                )}
               </SpringPressable>
 
               {pantryLoading ? (
@@ -187,10 +225,14 @@ export function ShelfScreen() {
                 </>
               )}
               {!!pantryError && (
-                <View style={common.errorBox}><Text style={common.errorText}>{pantryError}</Text></View>
+                <View style={common.errorBox}>
+                  <Text style={common.errorText}>{pantryError}</Text>
+                </View>
               )}
               {!!photoError && (
-                <View style={common.errorBox}><Text style={common.errorText}>{photoError}</Text></View>
+                <View style={common.errorBox}>
+                  <Text style={common.errorText}>{photoError}</Text>
+                </View>
               )}
             </View>
           </Animated.View>
@@ -200,39 +242,80 @@ export function ShelfScreen() {
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  headerIcon: {
-    width: 30, height: 30, borderRadius: 10, borderCurve: 'continuous',
-    backgroundColor: `${colors.carbs}22`, alignItems: 'center', justifyContent: 'center',
-  },
-  countPill: {
-    flexDirection: 'row', alignItems: 'baseline', gap: 5,
-    backgroundColor: colors.surfaceAlt, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12, marginTop: 4,
-  },
-  countPillDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.protein, marginBottom: 1 },
-  countPillText: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink },
-  countPillLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.5, color: colors.inkMuted },
+function makeStyles(colors) {
+  return StyleSheet.create({
+    headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+    headerIcon: {
+      width: 30,
+      height: 30,
+      borderRadius: 10,
+      borderCurve: 'continuous',
+      backgroundColor: `${colors.carbs}22`,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    countPill: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: 5,
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 999,
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      marginTop: 4,
+    },
+    countPillDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.protein, marginBottom: 1 },
+    countPillText: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink },
+    countPillLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.5, color: colors.inkMuted },
 
-  clearAllRow: { alignSelf: 'flex-end', marginBottom: 10 },
-  clearAllText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.destructive },
+    clearAllRow: { alignSelf: 'flex-end', marginBottom: 10 },
+    clearAllText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.destructive },
 
-  addRow: { flexDirection: 'row', gap: 8 },
-  addBtn: { paddingHorizontal: 20, minHeight: 48, justifyContent: 'center' },
-  addBtnText: { fontFamily: FONTS.bodyBold, fontSize: 15 },
+    addRow: { flexDirection: 'row', gap: 8 },
+    addBtn: { paddingHorizontal: 20, minHeight: 48, justifyContent: 'center' },
+    addBtnText: { fontFamily: FONTS.bodyBold, fontSize: 15 },
 
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
-  swipeHint: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 10, textAlign: 'center' },
-  emptyNote: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 6, lineHeight: 19, textAlign: 'center' },
-  emptyPanel: {
-    alignItems: 'center', gap: 8, backgroundColor: colors.surfaceSoft, borderRadius: 18, borderCurve: 'continuous',
-    borderWidth: 1, borderColor: colors.hairline, paddingVertical: 28, paddingHorizontal: 20, marginTop: 16,
-  },
-  emptyTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
-  suggestRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 6 },
-  suggestChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.bg,
-    borderWidth: 1.5, borderColor: colors.hairline, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 13,
-  },
-  suggestChipText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.ink },
-}); }
+    tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+    swipeHint: {
+      fontFamily: FONTS.bodyRegular,
+      fontSize: 11.5,
+      color: colors.inkMuted,
+      marginTop: 10,
+      textAlign: 'center',
+    },
+    emptyNote: {
+      fontFamily: FONTS.bodyRegular,
+      fontSize: 13,
+      color: colors.inkMuted,
+      marginTop: 6,
+      lineHeight: 19,
+      textAlign: 'center',
+    },
+    emptyPanel: {
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: colors.surfaceSoft,
+      borderRadius: 18,
+      borderCurve: 'continuous',
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      paddingVertical: 28,
+      paddingHorizontal: 20,
+      marginTop: 16,
+    },
+    emptyTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
+    suggestRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 6 },
+    suggestChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      backgroundColor: colors.bg,
+      borderWidth: 1.5,
+      borderColor: colors.hairline,
+      borderRadius: 999,
+      paddingVertical: 8,
+      paddingHorizontal: 13,
+    },
+    suggestChipText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.ink },
+  });
+}

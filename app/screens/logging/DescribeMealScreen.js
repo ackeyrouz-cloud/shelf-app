@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput,
-  ActivityIndicator, Platform, KeyboardAvoidingView,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
@@ -36,9 +42,11 @@ export function DescribeMealScreen({ navigation }) {
 
     if (result.error) {
       setError(
-        result.error === 'timeout' ? 'This is taking longer than expected — try again.'
-          : result.error === 'overloaded' ? 'The estimator is briefly overloaded — try again in a moment.'
-          : "Couldn't estimate that. Try rephrasing, or check your connection."
+        result.error === 'timeout'
+          ? 'This is taking longer than expected — try again.'
+          : result.error === 'overloaded'
+            ? 'The estimator is briefly overloaded — try again in a moment.'
+            : "Couldn't estimate that. Try rephrasing, or check your connection.",
       );
       return;
     }
@@ -49,7 +57,9 @@ export function DescribeMealScreen({ navigation }) {
     }
     const food = foodFromEstimate(result.estimate);
     navigation.navigate('FoodDetail', {
-      food, defaultQuantity: result.estimate.estimatedGrams, defaultUnit: 'g',
+      food,
+      defaultQuantity: result.estimate.estimatedGrams,
+      defaultUnit: 'g',
     });
   };
 
@@ -66,7 +76,10 @@ export function DescribeMealScreen({ navigation }) {
 
           {!clarifyingQuestion ? (
             <>
-              <Text style={common.tagline}>Describe what you ate — Claude will estimate the nutrition. A specific description (dish, rough portion) gets a better estimate.</Text>
+              <Text style={common.tagline}>
+                Describe what you ate — Claude will estimate the nutrition. A specific description (dish, rough portion)
+                gets a better estimate.
+              </Text>
               <View style={[common.card, { marginTop: 20 }]}>
                 <TextInput
                   style={[common.input, { minHeight: 100, textAlignVertical: 'top', paddingTop: 14 }]}
@@ -104,7 +117,9 @@ export function DescribeMealScreen({ navigation }) {
 
           {loading && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           {!!error && (
-            <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
+            <View style={common.errorBox}>
+              <Text style={common.errorText}>{error}</Text>
+            </View>
           )}
         </ScrollView>
       </KeyboardAvoidingView>

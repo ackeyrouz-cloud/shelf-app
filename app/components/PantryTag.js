@@ -3,7 +3,14 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  useSharedValue, useAnimatedStyle, withSpring, withTiming, withDelay, runOnJS, interpolate, Extrapolation,
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  withDelay,
+  runOnJS,
+  interpolate,
+  Extrapolation,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
@@ -111,11 +118,18 @@ export function PantryTag({ name, onRemove, disabled, drop = false, dropDelay = 
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  tag: {
-    flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colors.surfaceAlt,
-    borderRadius: 999, paddingVertical: 8, paddingHorizontal: 13,
-  },
-  tagDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
-  tagText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.ink },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    tag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 999,
+      paddingVertical: 8,
+      paddingHorizontal: 13,
+    },
+    tagDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
+    tagText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.ink },
+  });
+}

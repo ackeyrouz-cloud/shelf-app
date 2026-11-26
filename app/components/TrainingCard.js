@@ -24,9 +24,22 @@ import { createTrainingType, describeTrainingTypeError } from '../lib/trainingTy
 // is enough to make them move — this card's own job is just the editing
 // surface plus the floating "+48g carbs" confirmation.
 export function TrainingCard({
-  weekStart, selectedDate, todayKey, trainingMap, types,
-  selectedTypeId, selectedIntensity, baseTargets, userId,
-  onSelectDate, onChangeWeek, onChangeType, onChangeIntensity, onOpenTraining, onOpenAIBuilder, onTypeCreated,
+  weekStart,
+  selectedDate,
+  todayKey,
+  trainingMap,
+  types,
+  selectedTypeId,
+  selectedIntensity,
+  baseTargets,
+  userId,
+  onSelectDate,
+  onChangeWeek,
+  onChangeType,
+  onChangeIntensity,
+  onOpenTraining,
+  onOpenAIBuilder,
+  onTypeCreated,
 }) {
   const { colors } = useTheme();
   const common = useCommonStyles();
@@ -43,7 +56,11 @@ export function TrainingCard({
   // see rather than always scrolling past Rest/Push/Pull/Legs/Cardio
   // first.
   const orderedTypes = useMemo(() => {
-    const usedIds = new Set(Object.values(trainingMap || {}).map((e) => e?.typeId).filter(Boolean));
+    const usedIds = new Set(
+      Object.values(trainingMap || {})
+        .map((e) => e?.typeId)
+        .filter(Boolean),
+    );
     const used = types.filter((t) => usedIds.has(t.id));
     const rest = types.filter((t) => !usedIds.has(t.id));
     return [...used, ...rest];
@@ -143,7 +160,13 @@ export function TrainingCard({
           const active = selectedTypeId === type.id;
           const label = `${type.emoji} ${type.name}`;
           return active ? (
-            <GradientPressable key={type.id} onPress={() => handleChangeType(type.id)} style={common.chip} accessibilityState={{ selected: true }} accessibilityLabel={label}>
+            <GradientPressable
+              key={type.id}
+              onPress={() => handleChangeType(type.id)}
+              style={common.chip}
+              accessibilityState={{ selected: true }}
+              accessibilityLabel={label}
+            >
               <Text style={[common.chipText, { color: colors.onGradient }]}>{label}</Text>
             </GradientPressable>
           ) : (
@@ -159,21 +182,27 @@ export function TrainingCard({
             </SpringPressable>
           );
         })}
-        <SpringPressable onPress={() => setCreatingOpen(true)} haptic={null} style={[common.chip, styles.actionChip]} accessibilityLabel="New custom training type">
+        <SpringPressable
+          onPress={() => setCreatingOpen(true)}
+          haptic={null}
+          style={[common.chip, styles.actionChip]}
+          accessibilityLabel="New custom training type"
+        >
           <Text style={[common.chipText, { color: colors.inkMuted }]}>+ Custom</Text>
         </SpringPressable>
-        <SpringPressable onPress={onOpenAIBuilder} haptic={null} style={[common.chip, styles.actionChip]} accessibilityLabel="Build my training week with AI">
+        <SpringPressable
+          onPress={onOpenAIBuilder}
+          haptic={null}
+          style={[common.chip, styles.actionChip]}
+          accessibilityLabel="Build my training week with AI"
+        >
           <Text style={[common.chipText, { color: colors.inkMuted }]}>✨ Build with AI</Text>
         </SpringPressable>
       </ScrollView>
 
       <View style={styles.intensityBlock}>
         <View style={{ position: 'relative' }}>
-          <IntensitySlider
-            value={selectedIntensity}
-            onChange={onChangeIntensity}
-            disabled={!selectedType}
-          />
+          <IntensitySlider value={selectedIntensity} onChange={onChangeIntensity} disabled={!selectedType} />
           <DiffChip text={diffText} style={styles.diffChip} />
         </View>
         {!selectedType && <Text style={styles.intensityHint}>Pick a type above to dial in intensity.</Text>}
@@ -189,19 +218,49 @@ export function TrainingCard({
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerIcon: {
-    width: 26, height: 26, borderRadius: 9, borderCurve: 'continuous',
-    backgroundColor: `${colors.primary}22`, alignItems: 'center', justifyContent: 'center',
-  },
-  typeRow: { flexDirection: 'row', gap: 8, paddingRight: 4 },
-  inactiveChip: { backgroundColor: colors.bg, borderWidth: 1.5, borderColor: colors.hairline },
-  actionChip: { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.hairline },
-  intensityBlock: { marginTop: 16 },
-  intensityHint: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 8, textAlign: 'center' },
-  diffChip: { top: -10, right: 4 },
-  summaryLine: { fontFamily: FONTS.bodySemiBold, fontSize: 12.5, color: colors.inkMuted, marginTop: 12, textAlign: 'center' },
-  sheetTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 19, letterSpacing: -0.3, marginBottom: 12, color: colors.ink },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+    headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    headerIcon: {
+      width: 26,
+      height: 26,
+      borderRadius: 9,
+      borderCurve: 'continuous',
+      backgroundColor: `${colors.primary}22`,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    typeRow: { flexDirection: 'row', gap: 8, paddingRight: 4 },
+    inactiveChip: { backgroundColor: colors.bg, borderWidth: 1.5, borderColor: colors.hairline },
+    actionChip: {
+      backgroundColor: 'transparent',
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: colors.hairline,
+    },
+    intensityBlock: { marginTop: 16 },
+    intensityHint: {
+      fontFamily: FONTS.bodyRegular,
+      fontSize: 11.5,
+      color: colors.inkMuted,
+      marginTop: 8,
+      textAlign: 'center',
+    },
+    diffChip: { top: -10, right: 4 },
+    summaryLine: {
+      fontFamily: FONTS.bodySemiBold,
+      fontSize: 12.5,
+      color: colors.inkMuted,
+      marginTop: 12,
+      textAlign: 'center',
+    },
+    sheetTitle: {
+      fontFamily: FONTS.displayExtraBold,
+      fontSize: 19,
+      letterSpacing: -0.3,
+      marginBottom: 12,
+      color: colors.ink,
+    },
+  });
+}

@@ -21,7 +21,7 @@ export const DIET_CONFLICTS = {
   vegetarian: ['pescatarian'],
   pescatarian: ['vegan', 'vegetarian'],
 };
-export const dietLabel = (v) => (DIETS.find(d => d.v === v) || {}).label || v;
+export const dietLabel = (v) => (DIETS.find((d) => d.v === v) || {}).label || v;
 
 export const TIMES = [
   { v: 'any', label: 'Any' },

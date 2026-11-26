@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { SafeAreaView, ScrollView, View, Text, Switch, StyleSheet, Linking, ActivityIndicator, Alert } from 'react-native';
+import {
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  Switch,
+  StyleSheet,
+  Linking,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
@@ -49,7 +59,9 @@ export function SettingsScreen({ navigation }) {
     getNotificationPermissionStatus().then((status) => {
       if (!cancelled) setNotifPermission(status);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleToggleTheme = () => {
@@ -151,7 +163,11 @@ export function SettingsScreen({ navigation }) {
             <View style={{ flex: 1 }}>
               <Text style={styles.rowLabel}>Notifications</Text>
               <Text style={styles.rowSublabel}>
-                {notifPermission === 'denied' && !notificationsOn ? 'Blocked — enable in device Settings' : notificationsOn ? 'On' : 'Off'}
+                {notifPermission === 'denied' && !notificationsOn
+                  ? 'Blocked — enable in device Settings'
+                  : notificationsOn
+                    ? 'On'
+                    : 'Off'}
               </Text>
             </View>
             {notifPermission === null ? (
@@ -256,9 +272,18 @@ export function SettingsScreen({ navigation }) {
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 },
-  rowIcon: { width: 36, height: 36, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  rowLabel: { fontFamily: FONTS.bodyBold, fontSize: 15, color: colors.ink },
-  rowSublabel: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: colors.inkMuted, marginTop: 2 },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 },
+    rowIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      borderCurve: 'continuous',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    rowLabel: { fontFamily: FONTS.bodyBold, fontSize: 15, color: colors.ink },
+    rowSublabel: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: colors.inkMuted, marginTop: 2 },
+  });
+}

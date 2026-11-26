@@ -17,13 +17,17 @@ const MAX_ALLERGY_LENGTH = 30;
 // server's deterministic blocklist for the religious/health-critical
 // ones) — see ProfileScreen/RecipesScreen for where this gets read back.
 export function DietScreen({ navigation }) {
-  const { dietTags, setDietTags, allergies, setAllergies, totalSteps, needsPace, applyMaintainTarget } = useOnboarding();
+  const { dietTags, setDietTags, allergies, setAllergies, totalSteps, needsPace, applyMaintainTarget } =
+    useOnboarding();
   const { colors } = useTheme();
   const common = useCommonStyles();
   const [allergyText, setAllergyText] = useState('');
 
   const toggleDiet = (v) => {
-    if (v === 'none') { setDietTags([]); return; }
+    if (v === 'none') {
+      setDietTags([]);
+      return;
+    }
     setDietTags((prev) => (prev.includes(v) ? prev.filter((d) => d !== v) : [...prev, v]));
   };
 
@@ -47,7 +51,10 @@ export function DietScreen({ navigation }) {
       subtitle="Pick as many as apply. We'll use these as your default filters everywhere — editable later in Settings."
       icon="coffee"
       onContinue={() => {
-        if (needsPace) { navigation.navigate('TargetWeight'); return; }
+        if (needsPace) {
+          navigation.navigate('TargetWeight');
+          return;
+        }
         applyMaintainTarget();
         navigation.navigate('TrainingSetup');
       }}
@@ -55,11 +62,7 @@ export function DietScreen({ navigation }) {
       <View style={{ gap: 20 }}>
         <View>
           <Text style={common.filterTitle}>Diet</Text>
-          <MultiChipRow
-            options={DIETS.filter((d) => d.v !== 'none')}
-            values={dietTags}
-            onToggle={toggleDiet}
-          />
+          <MultiChipRow options={DIETS.filter((d) => d.v !== 'none')} values={dietTags} onToggle={toggleDiet} />
         </View>
         <View>
           <Text style={common.filterTitle}>Allergies or foods to avoid</Text>

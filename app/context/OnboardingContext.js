@@ -68,13 +68,23 @@ export function OnboardingProvider({ children }) {
   // seeded here so a first-time save writes a sensible default rather than
   // needing a special case.
   const waterUnitLabel = displayUnitLabel(unitSystem);
-  const [waterInput, setWaterInput] = useState(() => String(Math.round(mlToDisplay(profile?.target_water_ml ?? 2000, unitSystem))));
+  const [waterInput, setWaterInput] = useState(() =>
+    String(Math.round(mlToDisplay(profile?.target_water_ml ?? 2000, unitSystem))),
+  );
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
 
   const calculated = useMemo(() => {
-    if (!sex || !activityLevel || !(age > 0) || !(height > 0) || !(weight > 0) || !(targetWeight > 0) || !(targetTimeframeWeeks >= 1)) {
+    if (
+      !sex ||
+      !activityLevel ||
+      !(age > 0) ||
+      !(height > 0) ||
+      !(weight > 0) ||
+      !(targetWeight > 0) ||
+      !(targetTimeframeWeeks >= 1)
+    ) {
       return null;
     }
     return calculateTargets({ weight, height, age, sex, activityLevel, targetWeight, targetTimeframeWeeks });
@@ -90,9 +100,8 @@ export function OnboardingProvider({ children }) {
   const PACE_LOSS_PCT_PER_WEEK = { gentle: 0.0025, steady: 0.005, aggressive: 0.0075 };
   const PACE_GAIN_KG_PER_WEEK = { gentle: 0.1, steady: 0.2, aggressive: 0.35 };
 
-  const weeklyRateForPace = (paceKey, atWeight = weight, atTargetWeight = targetWeight) => (
-    atTargetWeight < atWeight ? atWeight * PACE_LOSS_PCT_PER_WEEK[paceKey] : PACE_GAIN_KG_PER_WEEK[paceKey]
-  );
+  const weeklyRateForPace = (paceKey, atWeight = weight, atTargetWeight = targetWeight) =>
+    atTargetWeight < atWeight ? atWeight * PACE_LOSS_PCT_PER_WEEK[paceKey] : PACE_GAIN_KG_PER_WEEK[paceKey];
 
   const applyPace = (paceKey) => {
     setPace(paceKey);
@@ -130,7 +139,7 @@ export function OnboardingProvider({ children }) {
     const finalCarbs = parseFloat(carbsInput);
     const finalFat = parseFloat(fatInput);
     const finalFiber = parseFloat(fiberInput);
-    if ([finalCalories, finalProtein, finalCarbs, finalFat, finalFiber].some(n => !(n >= 0))) {
+    if ([finalCalories, finalProtein, finalCarbs, finalFat, finalFiber].some((n) => !(n >= 0))) {
       setSaveError('Enter valid numbers for all targets.');
       return false;
     }
@@ -178,25 +187,49 @@ export function OnboardingProvider({ children }) {
   const value = {
     isEditingExisting,
     unitSystem,
-    sex, setSex,
-    age, setAge,
-    height, setHeight,
-    weight, setWeight,
-    activityLevel, setActivityLevel,
-    goal, setGoal, needsPace, totalSteps,
-    pace, applyPace, applyMaintainTarget, weeklyRateForPace,
-    dietTags, setDietTags, allergies, setAllergies,
-    targetWeight, setTargetWeight,
-    targetTimeframeWeeks, setTargetTimeframeWeeks,
+    sex,
+    setSex,
+    age,
+    setAge,
+    height,
+    setHeight,
+    weight,
+    setWeight,
+    activityLevel,
+    setActivityLevel,
+    goal,
+    setGoal,
+    needsPace,
+    totalSteps,
+    pace,
+    applyPace,
+    applyMaintainTarget,
+    weeklyRateForPace,
+    dietTags,
+    setDietTags,
+    allergies,
+    setAllergies,
+    targetWeight,
+    setTargetWeight,
+    targetTimeframeWeeks,
+    setTargetTimeframeWeeks,
     calculated,
-    caloriesInput, setCaloriesInput,
-    proteinInput, setProteinInput,
-    carbsInput, setCarbsInput,
-    fatInput, setFatInput,
-    fiberInput, setFiberInput,
-    waterInput, setWaterInput, waterUnitLabel,
+    caloriesInput,
+    setCaloriesInput,
+    proteinInput,
+    setProteinInput,
+    carbsInput,
+    setCarbsInput,
+    fatInput,
+    setFatInput,
+    fiberInput,
+    setFiberInput,
+    waterInput,
+    setWaterInput,
+    waterUnitLabel,
     seedInputsFromCalculated,
-    saving, saveError,
+    saving,
+    saveError,
     save,
   };
 

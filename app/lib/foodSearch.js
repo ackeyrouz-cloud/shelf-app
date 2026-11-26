@@ -27,10 +27,8 @@ export async function searchFoods(query, { signal } = {}) {
     throw err;
   }
 
-  const dbResults = dbResult.status === 'fulfilled' ? (dbResult.value.results || []) : [];
-  const sources = dbResult.status === 'fulfilled'
-    ? dbResult.value.sources
-    : { off: 'error', usda: 'error' };
+  const dbResults = dbResult.status === 'fulfilled' ? dbResult.value.results || [] : [];
+  const sources = dbResult.status === 'fulfilled' ? dbResult.value.sources : { off: 'error', usda: 'error' };
   const customFoods = customResult.status === 'fulfilled' ? customResult.value : [];
 
   return { results: [...customFoods, ...dbResults], sources };
@@ -48,11 +46,15 @@ export function foodFromRecentLog(log) {
   // still fires for a reopened Open Food Facts item. photo/voice are read
   // directly off the row's own source column rather than inferred, since
   // neither sets off_code/usda_id/custom_food_id to distinguish them.
-  const source = log.custom_food_id ? 'custom'
-    : log.off_code ? 'off'
-    : log.usda_id ? 'usda'
-    : log.source === 'photo' ? 'photo'
-    : 'voice';
+  const source = log.custom_food_id
+    ? 'custom'
+    : log.off_code
+      ? 'off'
+      : log.usda_id
+        ? 'usda'
+        : log.source === 'photo'
+          ? 'photo'
+          : 'voice';
   return {
     id: `log:${log.id}`,
     source,

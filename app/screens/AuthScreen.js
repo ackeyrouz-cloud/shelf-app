@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput,
-  ActivityIndicator, Platform, KeyboardAvoidingView,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { supabase } from '../lib/supabase';
@@ -87,12 +93,19 @@ export function AuthScreen() {
 
   const ctaLabel = loading
     ? 'Please wait…'
-    : mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Send reset link' : 'Sign in';
+    : mode === 'signup'
+      ? 'Create account'
+      : mode === 'forgot'
+        ? 'Send reset link'
+        : 'Sign in';
 
   return (
     <SafeAreaView style={common.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={[common.wrap, { flexGrow: 1, justifyContent: 'center' }]} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[common.wrap, { flexGrow: 1, justifyContent: 'center' }]}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={common.header}>
             <Text style={common.eyebrow}>SHELF</Text>
             <Text style={common.h1}>{title}</Text>
@@ -130,7 +143,11 @@ export function AuthScreen() {
           </View>
 
           {mode === 'signin' && (
-            <SpringPressable haptic={null} style={{ marginTop: 12, alignItems: 'flex-end' }} onPress={() => switchMode('forgot')}>
+            <SpringPressable
+              haptic={null}
+              style={{ marginTop: 12, alignItems: 'flex-end' }}
+              onPress={() => switchMode('forgot')}
+            >
               <Text style={common.expandHint}>Forgot password?</Text>
             </SpringPressable>
           )}
@@ -139,10 +156,14 @@ export function AuthScreen() {
 
           {loading && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           {!!error && (
-            <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
+            <View style={common.errorBox}>
+              <Text style={common.errorText}>{error}</Text>
+            </View>
           )}
           {!!message && (
-            <View style={common.errorBox}><Text style={common.errorText}>{message}</Text></View>
+            <View style={common.errorBox}>
+              <Text style={common.errorText}>{message}</Text>
+            </View>
           )}
 
           <SpringPressable
@@ -151,9 +172,11 @@ export function AuthScreen() {
             onPress={() => switchMode(mode === 'signup' ? 'signin' : mode === 'forgot' ? 'signin' : 'signup')}
           >
             <Text style={common.expandHint}>
-              {mode === 'signup' ? 'Already have an account? Sign in'
-                : mode === 'forgot' ? '‹ Back to sign in'
-                : "Don't have an account? Create one"}
+              {mode === 'signup'
+                ? 'Already have an account? Sign in'
+                : mode === 'forgot'
+                  ? '‹ Back to sign in'
+                  : "Don't have an account? Create one"}
             </Text>
           </SpringPressable>
         </ScrollView>

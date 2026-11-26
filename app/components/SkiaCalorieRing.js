@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
+import { Canvas, Path, Circle, Group, SweepGradient, BlurMask, Skia, vec } from '@shopify/react-native-skia';
 import {
-  Canvas, Path, Circle, Group, SweepGradient, BlurMask, Skia, vec,
-} from '@shopify/react-native-skia';
-import {
-  useSharedValue, useDerivedValue,
-  withTiming, withRepeat, withSequence, Easing, useReducedMotion,
+  useSharedValue,
+  useDerivedValue,
+  withTiming,
+  withRepeat,
+  withSequence,
+  Easing,
+  useReducedMotion,
 } from 'react-native-reanimated';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
@@ -49,7 +52,10 @@ export function SkiaCalorieRing({ value, target, size = 148, onHero = false, pul
   const fraction = target > 0 ? Math.max(0, Math.min(1, value / target)) : DECORATIVE_ARC_FRACTION;
 
   const circlePath = useMemo(() => Skia.Path.Make().addCircle(cx, cy, radius), [cx, cy, radius]);
-  const clipPath = useMemo(() => Skia.Path.Make().addCircle(cx, cy, radius - trackStroke), [cx, cy, radius, trackStroke]);
+  const clipPath = useMemo(
+    () => Skia.Path.Make().addCircle(cx, cy, radius - trackStroke),
+    [cx, cy, radius, trackStroke],
+  );
   // The canvas is larger than the ring's layout box by this much on every
   // side, so the burst and glow are never cut off at the ring's edges.
   const bleed = Math.ceil(Math.max(radius * BURST_REACH + PARTICLE_MAX_R - size / 2, stroke * 3));
@@ -69,12 +75,17 @@ export function SkiaCalorieRing({ value, target, size = 148, onHero = false, pul
   useEffect(() => {
     if (reducedMotion || !isFocused) return undefined;
     wavePhase.value = withRepeat(withTiming(Math.PI * 2, { duration: 2600, easing: Easing.linear }), -1, false);
-    return () => { wavePhase.value = 0; };
+    return () => {
+      wavePhase.value = 0;
+    };
   }, [reducedMotion, isFocused]);
 
   const waterLevel = useSharedValue(cy + radius);
   useEffect(() => {
-    waterLevel.value = withTiming(cy + radius - fraction * (radius * 2), { duration: 900, easing: Easing.out(Easing.cubic) });
+    waterLevel.value = withTiming(cy + radius - fraction * (radius * 2), {
+      duration: 900,
+      easing: Easing.out(Easing.cubic),
+    });
   }, [fraction, cy, radius]);
 
   const wavePath = useDerivedValue(() => {
@@ -100,17 +111,19 @@ export function SkiaCalorieRing({ value, target, size = 148, onHero = false, pul
   // drives every particle's position/opacity, not one animation per
   // particle, so the cost stays flat regardless of count.
   const burst = useSharedValue(0);
-  const burstSeeds = useMemo(() => (
-    Array.from({ length: PARTICLE_COUNT }, (_, i) => {
-      const angle = (i / PARTICLE_COUNT) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
-      return {
-        angle,
-        distance: radius * (0.9 + Math.random() * (BURST_REACH - 0.9)),
-        r: 1.5 + Math.random() * (PARTICLE_MAX_R - 1.5),
-        color: HARVEST_GRADIENT[i % HARVEST_GRADIENT.length],
-      };
-    })
-  ), [radius]);
+  const burstSeeds = useMemo(
+    () =>
+      Array.from({ length: PARTICLE_COUNT }, (_, i) => {
+        const angle = (i / PARTICLE_COUNT) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+        return {
+          angle,
+          distance: radius * (0.9 + Math.random() * (BURST_REACH - 0.9)),
+          r: 1.5 + Math.random() * (PARTICLE_MAX_R - 1.5),
+          color: HARVEST_GRADIENT[i % HARVEST_GRADIENT.length],
+        };
+      }),
+    [radius],
+  );
   const glow = useSharedValue(0);
   // Only a pulseKey that CHANGES while mounted celebrates. The parent
   // remounts this card on every tab focus, so reacting to any non-zero
@@ -154,7 +167,15 @@ export function SkiaCalorieRing({ value, target, size = 148, onHero = false, pul
               {/* Resting halo: one blurred, wider, lower-opacity copy BEHIND the
                   crisp stroke — blurring the crisp stroke itself would soften
                   away its own sharpness instead of haloing it. */}
-              <Path path={circlePath} style="stroke" strokeWidth={stroke * 1.7} strokeCap="round" start={0} end={animatedEnd} opacity={0.55}>
+              <Path
+                path={circlePath}
+                style="stroke"
+                strokeWidth={stroke * 1.7}
+                strokeCap="round"
+                start={0}
+                end={animatedEnd}
+                opacity={0.55}
+              >
                 <SweepGradient c={vec(cx, cy)} colors={HARVEST_GRADIENT} />
                 <BlurMask blur={stroke * 0.6} style="normal" />
               </Path>
@@ -187,9 +208,16 @@ function BurstParticle({ seed, burst, cx, cy }) {
   return <Circle cx={x} cy={y} r={seed.r} color={seed.color} opacity={opacity} />;
 }
 
-function makeStyles(colors, onHero) { return StyleSheet.create({
-  wrap: { alignItems: 'center', justifyContent: 'center' },
-  center: { position: 'absolute', alignItems: 'center' },
-  value: { fontFamily: FONTS.displayExtraBold, color: onHero ? '#FFFFFF' : colors.ink, letterSpacing: -0.5 },
-  label: { fontFamily: FONTS.bodyBold, letterSpacing: 1.2, color: onHero ? 'rgba(255,255,255,0.68)' : colors.inkMuted, marginTop: 2 },
-}); }
+function makeStyles(colors, onHero) {
+  return StyleSheet.create({
+    wrap: { alignItems: 'center', justifyContent: 'center' },
+    center: { position: 'absolute', alignItems: 'center' },
+    value: { fontFamily: FONTS.displayExtraBold, color: onHero ? '#FFFFFF' : colors.ink, letterSpacing: -0.5 },
+    label: {
+      fontFamily: FONTS.bodyBold,
+      letterSpacing: 1.2,
+      color: onHero ? 'rgba(255,255,255,0.68)' : colors.inkMuted,
+      marginTop: 2,
+    },
+  });
+}

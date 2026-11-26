@@ -1,7 +1,14 @@
 import React, { useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
-import Animated, { useSharedValue, useAnimatedProps, useAnimatedStyle, withTiming, withSequence, Easing } from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedProps,
+  useAnimatedStyle,
+  withTiming,
+  withSequence,
+  Easing,
+} from 'react-native-reanimated';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
 import { HARVEST_GRADIENT } from '../theme/gradients';
@@ -25,7 +32,15 @@ const DECORATIVE_ARC_FRACTION = 0.82;
 // sits on a dark hero card rather than a plain light/dark-themed surface.
 // `pulseKey`, bumped by the caller whenever the ring's target is newly
 // hit, fires a one-shot warm glow pulse around the ring (no confetti).
-export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'KCAL / DAY', onHero = false, pulseKey = 0 }) {
+export function MacroRing({
+  value,
+  target,
+  size = 148,
+  unit = 'KCAL',
+  label = 'KCAL / DAY',
+  onHero = false,
+  pulseKey = 0,
+}) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors, onHero), [colors, onHero]);
   const stroke = Math.max(6, Math.round(size * 0.08));
@@ -62,7 +77,10 @@ export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'K
 
   return (
     <View style={[styles.wrap, { width: size, height: size }]}>
-      <Animated.View style={[styles.glow, glowStyle, { width: size * 1.3, height: size * 1.3, borderRadius: size * 0.65 }]} pointerEvents="none" />
+      <Animated.View
+        style={[styles.glow, glowStyle, { width: size * 1.3, height: size * 1.3, borderRadius: size * 0.65 }]}
+        pointerEvents="none"
+      />
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <Defs>
           <LinearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -72,12 +90,21 @@ export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'K
           </LinearGradient>
         </Defs>
         <Circle
-          cx={size / 2} cy={size / 2} r={radius}
-          stroke={colors.hairline} strokeWidth={trackStroke} strokeOpacity={0.6} fill="none"
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={colors.hairline}
+          strokeWidth={trackStroke}
+          strokeOpacity={0.6}
+          fill="none"
         />
         <AnimatedCircle
-          cx={size / 2} cy={size / 2} r={radius}
-          stroke={`url(#${gradientId})`} strokeWidth={stroke} fill="none"
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={`url(#${gradientId})`}
+          strokeWidth={stroke}
+          fill="none"
           strokeLinecap="round"
           strokeDasharray={`${circumference} ${circumference}`}
           animatedProps={animatedProps}
@@ -89,7 +116,9 @@ export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'K
       <View style={styles.center} pointerEvents="none">
         <Text style={[styles.value, { fontSize: valueFontSize }]}>{displayValue}</Text>
         {target > 0 ? (
-          <Text style={[styles.label, { fontSize: labelFontSize }]}>/ {displayTarget} {unit}</Text>
+          <Text style={[styles.label, { fontSize: labelFontSize }]}>
+            / {displayTarget} {unit}
+          </Text>
         ) : (
           <Text style={[styles.label, { fontSize: labelFontSize }]}>{label}</Text>
         )}
@@ -98,13 +127,25 @@ export function MacroRing({ value, target, size = 148, unit = 'KCAL', label = 'K
   );
 }
 
-function makeStyles(colors, onHero) { return StyleSheet.create({
-  wrap: { alignItems: 'center', justifyContent: 'center' },
-  center: { position: 'absolute', alignItems: 'center' },
-  glow: {
-    position: 'absolute', backgroundColor: 'transparent',
-    shadowColor: '#FF8A4C', shadowOffset: { width: 0, height: 0 }, shadowRadius: 30, shadowOpacity: 1, elevation: 12,
-  },
-  value: { fontFamily: FONTS.displayExtraBold, color: onHero ? '#FFFFFF' : colors.ink, letterSpacing: -0.5 },
-  label: { fontFamily: FONTS.bodyBold, letterSpacing: 1.2, color: onHero ? 'rgba(255,255,255,0.68)' : colors.inkMuted, marginTop: 2 },
-}); }
+function makeStyles(colors, onHero) {
+  return StyleSheet.create({
+    wrap: { alignItems: 'center', justifyContent: 'center' },
+    center: { position: 'absolute', alignItems: 'center' },
+    glow: {
+      position: 'absolute',
+      backgroundColor: 'transparent',
+      shadowColor: '#FF8A4C',
+      shadowOffset: { width: 0, height: 0 },
+      shadowRadius: 30,
+      shadowOpacity: 1,
+      elevation: 12,
+    },
+    value: { fontFamily: FONTS.displayExtraBold, color: onHero ? '#FFFFFF' : colors.ink, letterSpacing: -0.5 },
+    label: {
+      fontFamily: FONTS.bodyBold,
+      letterSpacing: 1.2,
+      color: onHero ? 'rgba(255,255,255,0.68)' : colors.inkMuted,
+      marginTop: 2,
+    },
+  });
+}

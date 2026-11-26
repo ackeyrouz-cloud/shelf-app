@@ -22,13 +22,22 @@ function DayButton({ date, isToday, isSelected, emoji, colors, onSelectDate }) {
   const styles = useMemo(() => makeBubbleStyles(colors), [colors]);
   const dayNum = date.getDate();
   return (
-    <Pressable onPress={() => { Haptics.selectionAsync(); onSelectDate(date); }} hitSlop={4} style={styles.col}>
+    <Pressable
+      onPress={() => {
+        Haptics.selectionAsync();
+        onSelectDate(date);
+      }}
+      hitSlop={4}
+      style={styles.col}
+    >
       <Text style={styles.letter}>{DAY_LETTERS[(date.getDay() + 6) % 7]}</Text>
       <View style={[styles.bubbleOuter, isSelected && !isToday && styles.bubbleSelected]}>
         {isToday ? (
           <View style={styles.ringWrap}>
             <LinearGradient
-              colors={HARVEST_GRADIENT} start={HARVEST_GRADIENT_START} end={HARVEST_GRADIENT_END}
+              colors={HARVEST_GRADIENT}
+              start={HARVEST_GRADIENT_START}
+              end={HARVEST_GRADIENT_END}
               style={StyleSheet.absoluteFillObject}
             />
             <View style={styles.bubbleInner}>
@@ -70,7 +79,9 @@ export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, type
   const pan = Gesture.Pan()
     .activeOffsetX([-12, 12])
     .failOffsetY([-10, 10])
-    .onUpdate((e) => { translateX.value = e.translationX; })
+    .onUpdate((e) => {
+      translateX.value = e.translationX;
+    })
     .onEnd((e) => {
       if (e.translationX < -SWIPE_THRESHOLD) {
         runOnJS(changeWeek)(1);
@@ -106,19 +117,31 @@ export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, type
   );
 }
 
-function makeBubbleStyles(colors) { return StyleSheet.create({
-  col: { alignItems: 'center', gap: 6, width: 38 },
-  letter: { fontFamily: FONTS.bodyBold, fontSize: 10, color: colors.inkMuted, letterSpacing: 0.4 },
-  bubbleOuter: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  bubbleSelected: { borderWidth: 2, borderColor: colors.primary, borderRadius: 18 },
-  ringWrap: {
-    width: 36, height: 36, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
-  },
-  bubbleInner: {
-    width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surfaceAlt,
-    alignItems: 'center', justifyContent: 'center', margin: 3,
-  },
-  bubbleGlyph: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.ink },
-  bubbleGlyphMuted: { color: colors.inkMuted, fontFamily: FONTS.bodySemiBold },
-}); }
+function makeBubbleStyles(colors) {
+  return StyleSheet.create({
+    col: { alignItems: 'center', gap: 6, width: 38 },
+    letter: { fontFamily: FONTS.bodyBold, fontSize: 10, color: colors.inkMuted, letterSpacing: 0.4 },
+    bubbleOuter: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+    bubbleSelected: { borderWidth: 2, borderColor: colors.primary, borderRadius: 18 },
+    ringWrap: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      overflow: 'hidden',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
+    },
+    bubbleInner: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: colors.surfaceAlt,
+      alignItems: 'center',
+      justifyContent: 'center',
+      margin: 3,
+    },
+    bubbleGlyph: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.ink },
+    bubbleGlyphMuted: { color: colors.inkMuted, fontFamily: FONTS.bodySemiBold },
+  });
+}

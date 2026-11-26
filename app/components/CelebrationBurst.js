@@ -1,7 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
 import Animated, {
-  useSharedValue, useAnimatedStyle, withTiming, withSequence, Easing, useReducedMotion,
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSequence,
+  Easing,
+  useReducedMotion,
 } from 'react-native-reanimated';
 
 const PARTICLES = 8;

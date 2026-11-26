@@ -4,7 +4,16 @@ import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  useSharedValue, useAnimatedStyle, withTiming, withSpring, withDelay, runOnJS, Easing, LinearTransition, FadeIn, FadeOut,
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+  withDelay,
+  runOnJS,
+  Easing,
+  LinearTransition,
+  FadeIn,
+  FadeOut,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
@@ -34,7 +43,11 @@ function AssignButton({ recipe, onAssign, colors }) {
   if (!canAssign) return null;
   return (
     <View style={{ marginTop: 12 }}>
-      <GradientPressable onPress={() => onAssign(recipe)} style={sharedStyles.actionBtn} accessibilityLabel="Assign to plan">
+      <GradientPressable
+        onPress={() => onAssign(recipe)}
+        style={sharedStyles.actionBtn}
+        accessibilityLabel="Assign to plan"
+      >
         <Feather name="calendar" size={16} color={colors.onGradient} />
         <Text style={[sharedStyles.actionBtnText, { color: colors.onGradient }]}>Assign to plan</Text>
       </GradientPressable>
@@ -58,7 +71,12 @@ function ReadyBadge({ colors }) {
 
   return (
     <View style={sharedStyles.badgeWrap}>
-      <LinearGradient colors={HARVEST_GRADIENT} start={HARVEST_GRADIENT_START} end={HARVEST_GRADIENT_END} style={StyleSheet.absoluteFillObject} />
+      <LinearGradient
+        colors={HARVEST_GRADIENT}
+        start={HARVEST_GRADIENT_START}
+        end={HARVEST_GRADIENT_END}
+        style={StyleSheet.absoluteFillObject}
+      />
       <Text style={[sharedStyles.matchBadgeText, { color: colors.onGradient }]}>Ready now</Text>
       <Animated.View style={[sharedStyles.shimmerStrip, sweepStyle]} pointerEvents="none" />
     </View>
@@ -77,7 +95,7 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
   const fraction = totalRelevant > 0 ? usesFromShelf.length / totalRelevant : 0;
   const [checked, setChecked] = useState({});
   const toggleIngredient = (i) => {
-    setChecked(prev => ({ ...prev, [i]: !prev[i] }));
+    setChecked((prev) => ({ ...prev, [i]: !prev[i] }));
   };
   const handleToggle = () => {
     Haptics.selectionAsync();
@@ -102,9 +120,13 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
   const swipeStartX = useSharedValue(0);
   const pressVisual = useSharedValue(0);
   const openRef = useSharedValue(open);
-  useEffect(() => { openRef.value = open; }, [open]);
+  useEffect(() => {
+    openRef.value = open;
+  }, [open]);
 
-  const closeSwipe = () => { swipeX.value = withSpring(0, SWIPE_SPRING); };
+  const closeSwipe = () => {
+    swipeX.value = withSpring(0, SWIPE_SPRING);
+  };
   const runSwipeAction = () => {
     Haptics.selectionAsync();
     if (!openRef.value) onToggle();
@@ -113,7 +135,9 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
   const pan = Gesture.Pan()
     .activeOffsetX([-16, 16])
     .failOffsetY([-14, 14])
-    .onStart(() => { swipeStartX.value = swipeX.value; })
+    .onStart(() => {
+      swipeStartX.value = swipeX.value;
+    })
     .onUpdate((e) => {
       swipeX.value = Math.min(0, Math.max(-SWIPE_REVEAL, swipeStartX.value + e.translationX));
     })
@@ -127,8 +151,12 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
 
   const tap = Gesture.Tap()
     .maxDistance(10)
-    .onBegin(() => { pressVisual.set(withTiming(1, { duration: 80 })); })
-    .onFinalize(() => { pressVisual.set(withTiming(0, { duration: 150 })); })
+    .onBegin(() => {
+      pressVisual.set(withTiming(1, { duration: 80 }));
+    })
+    .onFinalize(() => {
+      pressVisual.set(withTiming(0, { duration: 150 }));
+    })
     .onEnd(() => {
       if (swipeX.get() < -4) {
         swipeX.set(withSpring(0, SWIPE_SPRING));
@@ -151,12 +179,20 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
     <View style={styles.swipeWrap}>
       <Animated.View style={[styles.swipeAction, actionStyle]} pointerEvents="box-none">
         <SpringPressable
-          onPress={() => { runSwipeAction(); closeSwipe(); }}
+          onPress={() => {
+            runSwipeAction();
+            closeSwipe();
+          }}
           haptic={null}
           style={styles.swipeActionBtn}
           accessibilityLabel="Log this meal"
         >
-          <LinearGradient colors={HARVEST_GRADIENT} start={HARVEST_GRADIENT_START} end={HARVEST_GRADIENT_END} style={StyleSheet.absoluteFillObject} />
+          <LinearGradient
+            colors={HARVEST_GRADIENT}
+            start={HARVEST_GRADIENT_START}
+            end={HARVEST_GRADIENT_END}
+            style={StyleSheet.absoluteFillObject}
+          />
           <Feather name="zap" size={18} color={colors.onGradient} />
           <Text style={[styles.swipeActionText, { color: colors.onGradient }]}>Log</Text>
         </SpringPressable>
@@ -170,11 +206,17 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
           <View style={styles.recipeTop}>
             <View style={{ flex: 1 }}>
               <Text style={styles.recipeTitle}>{recipe.title}</Text>
-              <Text style={styles.recipeMeta}>{recipe.time} · {recipe.difficulty} · Serves {servings}</Text>
+              <Text style={styles.recipeMeta}>
+                {recipe.time} · {recipe.difficulty} · Serves {servings}
+              </Text>
             </View>
-            {ready ? <ReadyBadge colors={colors} /> : (
+            {ready ? (
+              <ReadyBadge colors={colors} />
+            ) : (
               <View style={[sharedStyles.badgeWrap, { backgroundColor: `${colors.carbs}22` }]}>
-                <Text style={[sharedStyles.matchBadgeText, { color: colors.ink }]}>Needs {missing.length} item{missing.length > 1 ? 's' : ''}</Text>
+                <Text style={[sharedStyles.matchBadgeText, { color: colors.ink }]}>
+                  Needs {missing.length} item{missing.length > 1 ? 's' : ''}
+                </Text>
               </View>
             )}
           </View>
@@ -183,7 +225,8 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
             <View style={styles.usesBlock}>
               <View style={styles.usesLabelRow}>
                 <Text style={styles.usesNumber}>
-                  {usesFromShelf.length}<Text style={styles.usesNumberMuted}> / {totalRelevant} ingredients you have</Text>
+                  {usesFromShelf.length}
+                  <Text style={styles.usesNumberMuted}> / {totalRelevant} ingredients you have</Text>
                 </Text>
               </View>
               <View style={styles.usesTrack}>
@@ -193,7 +236,9 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
           )}
 
           {!ready && (
-            <Text style={styles.missingLine}>Pick up: <Text style={{ fontFamily: FONTS.bodyBold, color: colors.ink }}>{missing.join(', ')}</Text></Text>
+            <Text style={styles.missingLine}>
+              Pick up: <Text style={{ fontFamily: FONTS.bodyBold, color: colors.ink }}>{missing.join(', ')}</Text>
+            </Text>
           )}
 
           {/* Collapsed compact macro view — hidden once expanded, where the
@@ -235,9 +280,12 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
             </View>
           )}
 
-          {!open && (onAssign
-            ? <AssignButton recipe={recipe} onAssign={onAssign} colors={colors} />
-            : <LogMealButton recipe={recipe} />)}
+          {!open &&
+            (onAssign ? (
+              <AssignButton recipe={recipe} onAssign={onAssign} colors={colors} />
+            ) : (
+              <LogMealButton recipe={recipe} />
+            ))}
 
           <View style={styles.expandRow}>
             <Text style={common.expandHint}>{open ? 'Tap to collapse' : 'Tap for full recipe, or swipe to log'}</Text>
@@ -251,9 +299,33 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
                   <View style={{ alignItems: 'center', marginBottom: 16 }}>
                     <MacroRing value={recipe.calories} size={104} label="KCAL / SERVING" />
                   </View>
-                  {recipe.proteinG != null && <MacroBar label="Protein" grams={recipe.proteinG} kcalPerGram={4} totalCalories={recipe.calories} color={colors.protein} />}
-                  {recipe.carbsG != null && <MacroBar label="Carbs" grams={recipe.carbsG} kcalPerGram={4} totalCalories={recipe.calories} color={colors.carbs} />}
-                  {recipe.fatG != null && <MacroBar label="Fat" grams={recipe.fatG} kcalPerGram={9} totalCalories={recipe.calories} color={colors.fat} />}
+                  {recipe.proteinG != null && (
+                    <MacroBar
+                      label="Protein"
+                      grams={recipe.proteinG}
+                      kcalPerGram={4}
+                      totalCalories={recipe.calories}
+                      color={colors.protein}
+                    />
+                  )}
+                  {recipe.carbsG != null && (
+                    <MacroBar
+                      label="Carbs"
+                      grams={recipe.carbsG}
+                      kcalPerGram={4}
+                      totalCalories={recipe.calories}
+                      color={colors.carbs}
+                    />
+                  )}
+                  {recipe.fatG != null && (
+                    <MacroBar
+                      label="Fat"
+                      grams={recipe.fatG}
+                      kcalPerGram={9}
+                      totalCalories={recipe.calories}
+                      color={colors.fat}
+                    />
+                  )}
                   {/* Fiber has no separate calorie share to fill a composition
                       bar with (it's already counted inside carbs) — a plain
                       stat is the honest treatment here, not a bar stuck at 0%. */}
@@ -264,9 +336,11 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
                       <Text style={styles.fiberStatValue}>{Math.round(recipe.fiberG)}g</Text>
                     </View>
                   )}
-                  {onAssign
-                    ? <AssignButton recipe={recipe} onAssign={onAssign} colors={colors} />
-                    : <LogMealButton recipe={recipe} />}
+                  {onAssign ? (
+                    <AssignButton recipe={recipe} onAssign={onAssign} colors={colors} />
+                  ) : (
+                    <LogMealButton recipe={recipe} />
+                  )}
                 </View>
               )}
 
@@ -290,7 +364,9 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
               <Text style={[styles.detailHeading, { marginTop: 18 }]}>Steps</Text>
               {(recipe.steps || []).map((s, i) => (
                 <View key={i} style={styles.stepRow}>
-                  <View style={styles.stepNumber}><Text style={styles.stepNumberText}>{i + 1}</Text></View>
+                  <View style={styles.stepNumber}>
+                    <Text style={styles.stepNumberText}>{i + 1}</Text>
+                  </View>
                   <Text style={styles.stepText}>{s}</Text>
                 </View>
               ))}
@@ -304,76 +380,145 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
 
 const sharedStyles = StyleSheet.create({
   actionBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-    minHeight: 44, paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    minHeight: 44,
+    paddingHorizontal: 16,
   },
   actionBtnText: { fontFamily: FONTS.bodyBold, fontSize: 14 },
   badgeWrap: {
-    borderRadius: 999, paddingVertical: 6, paddingHorizontal: 11, overflow: 'hidden', position: 'relative',
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 11,
+    overflow: 'hidden',
+    position: 'relative',
     backgroundColor: HARVEST_GRADIENT[0], // fallback for ReadyBadge if the gradient layer fails to paint; the "Needs N items" badge overrides this with its own flat color
   },
   shimmerStrip: {
-    position: 'absolute', top: 0, bottom: 0, left: '-30%', width: '45%',
-    backgroundColor: 'rgba(255,255,255,0.55)', transform: [{ skewX: '-20deg' }],
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: '-30%',
+    width: '45%',
+    backgroundColor: 'rgba(255,255,255,0.55)',
+    transform: [{ skewX: '-20deg' }],
   },
   matchBadgeText: { fontFamily: FONTS.bodyBold, fontSize: 11.5 },
 });
 
-function makeStyles(colors) { return StyleSheet.create({
-  swipeWrap: { marginBottom: 16 },
-  swipeAction: {
-    position: 'absolute', top: 0, bottom: 0, right: 0, width: 96,
-    alignItems: 'center', justifyContent: 'center', paddingRight: 4,
-  },
-  swipeActionBtn: {
-    width: 72, height: 72, borderRadius: 20, borderCurve: 'continuous',
-    alignItems: 'center', justifyContent: 'center', gap: 2, overflow: 'hidden',
-    backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
-  },
-  swipeActionText: { fontFamily: FONTS.bodyBold, fontSize: 11 },
+function makeStyles(colors) {
+  return StyleSheet.create({
+    swipeWrap: { marginBottom: 16 },
+    swipeAction: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      right: 0,
+      width: 96,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingRight: 4,
+    },
+    swipeActionBtn: {
+      width: 72,
+      height: 72,
+      borderRadius: 20,
+      borderCurve: 'continuous',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+      overflow: 'hidden',
+      backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
+    },
+    swipeActionText: { fontFamily: FONTS.bodyBold, fontSize: 11 },
 
-  recipe: {
-    backgroundColor: colors.bg, borderLeftWidth: 4, borderRadius: 18, borderCurve: 'continuous',
-    borderWidth: 1, borderColor: colors.hairline,
-    padding: 16, boxShadow: '0 10px 24px -10px rgba(61,42,20,0.14)',
-  },
-  recipeTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  recipeTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 17, color: colors.ink, letterSpacing: -0.2 },
-  recipeMeta: { fontFamily: FONTS.bodySemiBold, fontSize: 12, color: colors.inkMuted, marginTop: 4 },
+    recipe: {
+      backgroundColor: colors.bg,
+      borderLeftWidth: 4,
+      borderRadius: 18,
+      borderCurve: 'continuous',
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      padding: 16,
+      boxShadow: '0 10px 24px -10px rgba(61,42,20,0.14)',
+    },
+    recipeTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    recipeTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 17, color: colors.ink, letterSpacing: -0.2 },
+    recipeMeta: { fontFamily: FONTS.bodySemiBold, fontSize: 12, color: colors.inkMuted, marginTop: 4 },
 
-  usesBlock: { marginTop: 16 },
-  usesLabelRow: { marginBottom: 7 },
-  usesNumber: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink },
-  usesNumberMuted: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.inkMuted },
-  usesTrack: { height: 8, borderRadius: 999, backgroundColor: colors.hairline, overflow: 'hidden' },
-  usesFill: { height: '100%', width: '100%', borderRadius: 999, transformOrigin: 'left' },
+    usesBlock: { marginTop: 16 },
+    usesLabelRow: { marginBottom: 7 },
+    usesNumber: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink },
+    usesNumberMuted: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.inkMuted },
+    usesTrack: { height: 8, borderRadius: 999, backgroundColor: colors.hairline, overflow: 'hidden' },
+    usesFill: { height: '100%', width: '100%', borderRadius: 999, transformOrigin: 'left' },
 
-  missingLine: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 10 },
+    missingLine: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: colors.inkMuted, marginTop: 10 },
 
-  macroChips: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  macroChip: { flex: 1, backgroundColor: colors.surfaceSoft, borderRadius: 12, borderCurve: 'continuous', padding: 8, alignItems: 'flex-start' },
-  macroDot: { width: 6, height: 6, borderRadius: 3, marginBottom: 4 },
-  macroChipLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.5, color: colors.inkMuted },
-  macroChipValue: { fontFamily: FONTS.displaySemiBold, fontSize: 13, color: colors.ink, marginTop: 2 },
-  fiberStat: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 2 },
-  fiberStatLabel: { fontFamily: FONTS.bodyBold, fontSize: 11.5, letterSpacing: 0.6, color: colors.inkMuted },
-  fiberStatValue: { fontFamily: FONTS.displaySemiBold, fontSize: 14, color: colors.ink, marginLeft: 'auto' },
-  expandRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 },
-  recipeDetail: { marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.hairline },
-  fullMacros: { marginBottom: 20 },
-  detailHeading: { fontFamily: FONTS.bodyBold, fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.6, color: colors.inkMuted, marginBottom: 8 },
+    macroChips: { flexDirection: 'row', gap: 8, marginTop: 12 },
+    macroChip: {
+      flex: 1,
+      backgroundColor: colors.surfaceSoft,
+      borderRadius: 12,
+      borderCurve: 'continuous',
+      padding: 8,
+      alignItems: 'flex-start',
+    },
+    macroDot: { width: 6, height: 6, borderRadius: 3, marginBottom: 4 },
+    macroChipLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.5, color: colors.inkMuted },
+    macroChipValue: { fontFamily: FONTS.displaySemiBold, fontSize: 13, color: colors.ink, marginTop: 2 },
+    fiberStat: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 2 },
+    fiberStatLabel: { fontFamily: FONTS.bodyBold, fontSize: 11.5, letterSpacing: 0.6, color: colors.inkMuted },
+    fiberStatValue: { fontFamily: FONTS.displaySemiBold, fontSize: 14, color: colors.ink, marginLeft: 'auto' },
+    expandRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 },
+    recipeDetail: { marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.hairline },
+    fullMacros: { marginBottom: 20 },
+    detailHeading: {
+      fontFamily: FONTS.bodyBold,
+      fontSize: 11.5,
+      textTransform: 'uppercase',
+      letterSpacing: 0.6,
+      color: colors.inkMuted,
+      marginBottom: 8,
+    },
 
-  ingredientRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 4, marginBottom: 6 },
-  ingredientCheck: {
-    width: 20, height: 20, borderWidth: 1.5, borderColor: colors.hairline, borderRadius: 6, borderCurve: 'continuous',
-    backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
-  },
-  ingredientCheckActive: { backgroundColor: colors.success, borderColor: colors.success },
-  ingredientText: { flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 14, color: colors.ink, lineHeight: 20 },
-  ingredientTextChecked: { color: colors.inkMuted, textDecorationLine: 'line-through' },
+    ingredientRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      minHeight: 44,
+      paddingVertical: 4,
+      marginBottom: 6,
+    },
+    ingredientCheck: {
+      width: 20,
+      height: 20,
+      borderWidth: 1.5,
+      borderColor: colors.hairline,
+      borderRadius: 6,
+      borderCurve: 'continuous',
+      backgroundColor: colors.surfaceAlt,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    ingredientCheckActive: { backgroundColor: colors.success, borderColor: colors.success },
+    ingredientText: { flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 14, color: colors.ink, lineHeight: 20 },
+    ingredientTextChecked: { color: colors.inkMuted, textDecorationLine: 'line-through' },
 
-  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 16 },
-  stepNumber: { width: 22, height: 22, marginTop: 1, borderRadius: 8, borderCurve: 'continuous', backgroundColor: `${colors.primary}22`, alignItems: 'center', justifyContent: 'center' },
-  stepNumberText: { fontFamily: FONTS.bodyBold, fontSize: 11, color: colors.ink },
-  stepText: { flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 14, color: colors.ink, lineHeight: 21 },
-}); }
+    stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 16 },
+    stepNumber: {
+      width: 22,
+      height: 22,
+      marginTop: 1,
+      borderRadius: 8,
+      borderCurve: 'continuous',
+      backgroundColor: `${colors.primary}22`,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepNumberText: { fontFamily: FONTS.bodyBold, fontSize: 11, color: colors.ink },
+    stepText: { flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 14, color: colors.ink, lineHeight: 21 },
+  });
+}

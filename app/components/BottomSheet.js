@@ -56,9 +56,7 @@ export function BottomSheet({ visible, onClose, children }) {
         ]}
       >
         <View style={[styles.grabber, { backgroundColor: colors.hairline }]} />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          {children}
-        </KeyboardAvoidingView>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>{children}</KeyboardAvoidingView>
       </Animated.View>
     </Modal>
   );
@@ -67,9 +65,15 @@ export function BottomSheet({ visible, onClose, children }) {
 const styles = StyleSheet.create({
   backdrop: { backgroundColor: 'rgba(11,36,28,0.45)' },
   sheet: {
-    position: 'absolute', left: 0, right: 0, bottom: 0,
-    borderTopLeftRadius: 26, borderTopRightRadius: 26, borderCurve: 'continuous',
-    paddingTop: 10, paddingHorizontal: 16,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderCurve: 'continuous',
+    paddingTop: 10,
+    paddingHorizontal: 16,
     boxShadow: '0 -12px 32px -8px rgba(61,42,20,0.25)',
     maxHeight: '80%',
   },

@@ -7,7 +7,9 @@ import { API_BASE_URL, REQUEST_TIMEOUT_MS } from './config';
 // server-side). This calls our own backend, which verifies the caller's
 // token server-side before using its own admin credential to actually delete.
 export async function deleteAccount() {
-  const { data: { session } } = await supabase.auth.getSession();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
   if (!session) throw new Error('Not signed in.');
 
   const controller = new AbortController();

@@ -48,9 +48,7 @@ const OBESITY_BMI_THRESHOLD = 30;
 // math. See lib/__tests__/targets.test.mjs for the invariant check
 // (protein×4 + carbs×4 + fat×9 ≈ calories) across 10 profiles.
 export function calculateTargets({ weight, height, age, sex, activityLevel, targetWeight, targetTimeframeWeeks }) {
-  const bmr = sex === 'male'
-    ? 10 * weight + 6.25 * height - 5 * age + 5
-    : 10 * weight + 6.25 * height - 5 * age - 161;
+  const bmr = sex === 'male' ? 10 * weight + 6.25 * height - 5 * age + 5 : 10 * weight + 6.25 * height - 5 * age - 161;
 
   const tdee = bmr * (ACTIVITY_MULTIPLIERS[activityLevel] || ACTIVITY_MULTIPLIERS.sedentary);
 
@@ -68,12 +66,11 @@ export function calculateTargets({ weight, height, age, sex, activityLevel, targ
   const calorieFloor = Math.max(bmr, MIN_CALORIES_KCAL[sex] ?? MIN_CALORIES_KCAL.female);
   const estimatedCalories = Math.max(tdee + dailyAdjustment, calorieFloor);
 
-  const bmi = weight / ((height / 100) ** 2);
+  const bmi = weight / (height / 100) ** 2;
   // Boer formula lean body mass — the standard estimate used here since
   // profile data has no directly-measured body-fat%.
-  const leanMassEstimate = sex === 'male'
-    ? 0.407 * weight + 0.267 * height - 19.2
-    : 0.252 * weight + 0.473 * height - 48.3;
+  const leanMassEstimate =
+    sex === 'male' ? 0.407 * weight + 0.267 * height - 19.2 : 0.252 * weight + 0.473 * height - 48.3;
   const referenceWeight = bmi >= OBESITY_BMI_THRESHOLD ? Math.min(leanMassEstimate, weight) : weight;
 
   const proteinPerKg = weeklyGoalRateKg < 0 ? 2.0 : weeklyGoalRateKg > 0 ? 1.8 : 1.6;

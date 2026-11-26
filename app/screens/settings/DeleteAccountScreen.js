@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { SafeAreaView, ScrollView, View, Text, TextInput, ActivityIndicator, Platform, KeyboardAvoidingView } from 'react-native';
+import {
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
@@ -43,57 +52,67 @@ export function DeleteAccountScreen({ navigation }) {
   return (
     <SafeAreaView style={common.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
-        <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-          <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
-            <Feather name="chevron-left" size={24} color={colors.ink} />
-          </SpringPressable>
-          <Text style={[common.h1, { marginTop: 0, fontSize: 26 }]}>Delete Account</Text>
-        </View>
-
-        <View style={[common.card, { marginTop: 20, borderColor: `${colors.destructive}40`, borderWidth: 1.5 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-            <Feather name="alert-triangle" size={20} color={colors.destructive} />
-            <Text style={[common.filterTitle, { color: colors.destructive, marginBottom: 0 }]}>This cannot be undone</Text>
+        <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
+          <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+            <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
+              <Feather name="chevron-left" size={24} color={colors.ink} />
+            </SpringPressable>
+            <Text style={[common.h1, { marginTop: 0, fontSize: 26 }]}>Delete Account</Text>
           </View>
-          <Text style={common.tagline}>
-            Deleting your account permanently removes your profile, pantry, and every logged meal. There is no way to recover this data afterward.
-          </Text>
-        </View>
 
-        <View style={[common.card, { marginTop: 16 }]}>
-          <Text style={common.filterTitle}>Type {CONFIRM_PHRASE} to confirm</Text>
-          <TextInput
-            style={common.input}
-            placeholder={CONFIRM_PHRASE}
-            placeholderTextColor={colors.inkMuted}
-            value={confirmText}
-            onChangeText={setConfirmText}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            accessibilityLabel={`Type ${CONFIRM_PHRASE} to confirm account deletion`}
-          />
-        </View>
+          <View style={[common.card, { marginTop: 20, borderColor: `${colors.destructive}40`, borderWidth: 1.5 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+              <Feather name="alert-triangle" size={20} color={colors.destructive} />
+              <Text style={[common.filterTitle, { color: colors.destructive, marginBottom: 0 }]}>
+                This cannot be undone
+              </Text>
+            </View>
+            <Text style={common.tagline}>
+              Deleting your account permanently removes your profile, pantry, and every logged meal. There is no way to
+              recover this data afterward.
+            </Text>
+          </View>
 
-        <SpringPressable
-          onPress={handleDelete}
-          haptic={null}
-          disabled={!canDelete || deleting}
-          style={{
-            marginTop: 24, borderRadius: 999, minHeight: 52, alignItems: 'center', justifyContent: 'center',
-            backgroundColor: colors.destructive, opacity: canDelete && !deleting ? 1 : 0.4,
-          }}
-        >
-          <Text style={{ fontFamily: FONTS.displayExtraBold, fontSize: 16, color: colors.onDestructive }}>
-            {deleting ? 'Deleting…' : 'Permanently Delete My Account'}
-          </Text>
-        </SpringPressable>
+          <View style={[common.card, { marginTop: 16 }]}>
+            <Text style={common.filterTitle}>Type {CONFIRM_PHRASE} to confirm</Text>
+            <TextInput
+              style={common.input}
+              placeholder={CONFIRM_PHRASE}
+              placeholderTextColor={colors.inkMuted}
+              value={confirmText}
+              onChangeText={setConfirmText}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              accessibilityLabel={`Type ${CONFIRM_PHRASE} to confirm account deletion`}
+            />
+          </View>
 
-        {deleting && <ActivityIndicator style={{ marginTop: 16 }} color={colors.destructive} />}
-        {!!error && (
-          <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
-        )}
-      </ScrollView>
+          <SpringPressable
+            onPress={handleDelete}
+            haptic={null}
+            disabled={!canDelete || deleting}
+            style={{
+              marginTop: 24,
+              borderRadius: 999,
+              minHeight: 52,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.destructive,
+              opacity: canDelete && !deleting ? 1 : 0.4,
+            }}
+          >
+            <Text style={{ fontFamily: FONTS.displayExtraBold, fontSize: 16, color: colors.onDestructive }}>
+              {deleting ? 'Deleting…' : 'Permanently Delete My Account'}
+            </Text>
+          </SpringPressable>
+
+          {deleting && <ActivityIndicator style={{ marginTop: 16 }} color={colors.destructive} />}
+          {!!error && (
+            <View style={common.errorBox}>
+              <Text style={common.errorText}>{error}</Text>
+            </View>
+          )}
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

@@ -14,7 +14,14 @@ import { TrainingTypeForm } from './TrainingTypeForm';
 // anything closes the sheet itself with a haptic, so there's no separate
 // confirm step.
 export function TrainingTypePickerSheet({
-  visible, onClose, types, dayLabel, onPick, onCreateType, creating, createError,
+  visible,
+  onClose,
+  types,
+  dayLabel,
+  onPick,
+  onCreateType,
+  creating,
+  createError,
 }) {
   const { colors } = useTheme();
   const [showCreate, setShowCreate] = useState(false);
@@ -46,14 +53,23 @@ export function TrainingTypePickerSheet({
     <BottomSheet visible={visible} onClose={handleClose}>
       <Text style={[styles.title, { color: colors.ink }]}>{dayLabel ? `What's ${dayLabel}?` : 'Choose a type'}</Text>
       <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
-        <SpringPressable onPress={() => handlePick(null)} haptic={null} style={[styles.row, { backgroundColor: colors.surfaceAlt }]}>
+        <SpringPressable
+          onPress={() => handlePick(null)}
+          haptic={null}
+          style={[styles.row, { backgroundColor: colors.surfaceAlt }]}
+        >
           <Text style={styles.rowEmoji}>😌</Text>
           <Text style={[styles.rowLabel, { color: colors.ink }]}>Rest / not planned</Text>
         </SpringPressable>
 
         {builtIns.length > 0 && <Text style={[styles.sectionLabel, { color: colors.inkMuted }]}>PRESETS</Text>}
         {builtIns.map((type) => (
-          <SpringPressable key={type.id} onPress={() => handlePick(type.id)} haptic={null} style={[styles.row, { backgroundColor: colors.surfaceSoft }]}>
+          <SpringPressable
+            key={type.id}
+            onPress={() => handlePick(type.id)}
+            haptic={null}
+            style={[styles.row, { backgroundColor: colors.surfaceSoft }]}
+          >
             <Text style={styles.rowEmoji}>{type.emoji}</Text>
             <Text style={[styles.rowLabel, { color: colors.ink }]}>{type.name}</Text>
           </SpringPressable>
@@ -61,14 +77,23 @@ export function TrainingTypePickerSheet({
 
         {customs.length > 0 && <Text style={[styles.sectionLabel, { color: colors.inkMuted }]}>MY TYPES</Text>}
         {customs.map((type) => (
-          <SpringPressable key={type.id} onPress={() => handlePick(type.id)} haptic={null} style={[styles.row, { backgroundColor: colors.surfaceSoft }]}>
+          <SpringPressable
+            key={type.id}
+            onPress={() => handlePick(type.id)}
+            haptic={null}
+            style={[styles.row, { backgroundColor: colors.surfaceSoft }]}
+          >
             <Text style={styles.rowEmoji}>{type.emoji}</Text>
             <Text style={[styles.rowLabel, { color: colors.ink }]}>{type.name}</Text>
           </SpringPressable>
         ))}
 
         {!showCreate ? (
-          <SpringPressable onPress={() => setShowCreate(true)} haptic={null} style={[styles.row, styles.newRow, { borderColor: colors.hairline }]}>
+          <SpringPressable
+            onPress={() => setShowCreate(true)}
+            haptic={null}
+            style={[styles.row, styles.newRow, { borderColor: colors.hairline }]}
+          >
             <Feather name="plus" size={16} color={colors.inkMuted} />
             <Text style={[styles.rowLabel, { color: colors.inkMuted }]}>New type</Text>
           </SpringPressable>
@@ -86,8 +111,14 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.displayExtraBold, fontSize: 19, letterSpacing: -0.3, marginBottom: 12 },
   sectionLabel: { fontFamily: FONTS.bodyBold, fontSize: 10.5, letterSpacing: 0.8, marginTop: 14, marginBottom: 6 },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52,
-    borderRadius: 14, borderCurve: 'continuous', paddingHorizontal: 14, marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    paddingHorizontal: 14,
+    marginBottom: 8,
   },
   newRow: { borderWidth: 1.5, borderStyle: 'dashed', backgroundColor: 'transparent' },
   rowEmoji: { fontSize: 20 },

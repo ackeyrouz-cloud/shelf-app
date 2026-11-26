@@ -35,7 +35,11 @@ export function ShoppingListScreen({ navigation, route }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekStartDate]);
 
-  useFocusEffect(useCallback(() => { fetchList(); }, [fetchList]));
+  useFocusEffect(
+    useCallback(() => {
+      fetchList();
+    }, [fetchList]),
+  );
 
   const handleGenerate = async () => {
     Haptics.selectionAsync();
@@ -47,15 +51,24 @@ export function ShoppingListScreen({ navigation, route }) {
       setError("Couldn't load your meal plan. Check your connection and try again.");
       return;
     }
-    const { data, error: genError, empty } = await generateShoppingList({
-      userId, weekStartDate, plans, pantry: pantry.map((p) => p.name),
+    const {
+      data,
+      error: genError,
+      empty,
+    } = await generateShoppingList({
+      userId,
+      weekStartDate,
+      plans,
+      pantry: pantry.map((p) => p.name),
     });
     setGenerating(false);
     if (genError) {
       setError(
-        genError === 'timeout' ? 'This is taking longer than expected — try again.'
-          : genError === 'overloaded' ? 'The list builder is briefly overloaded — try again in a moment.'
-          : "Couldn't generate a shopping list. Try again."
+        genError === 'timeout'
+          ? 'This is taking longer than expected — try again.'
+          : genError === 'overloaded'
+            ? 'The list builder is briefly overloaded — try again in a moment.'
+            : "Couldn't generate a shopping list. Try again.",
       );
       return;
     }
@@ -94,8 +107,15 @@ export function ShoppingListScreen({ navigation, route }) {
           </View>
         </View>
 
-        <SpringPressable haptic={null} onPress={handleGenerate} disabled={generating} style={[styles.generateBtn, generating && { opacity: 0.6 }]}>
-          {generating ? <ActivityIndicator color={colors.onFill} /> : (
+        <SpringPressable
+          haptic={null}
+          onPress={handleGenerate}
+          disabled={generating}
+          style={[styles.generateBtn, generating && { opacity: 0.6 }]}
+        >
+          {generating ? (
+            <ActivityIndicator color={colors.onFill} />
+          ) : (
             <>
               <Feather name="refresh-cw" size={16} color={colors.onFill} />
               <Text style={styles.generateBtnText}>{items.length ? 'Refresh list' : 'Generate list'}</Text>
@@ -103,11 +123,15 @@ export function ShoppingListScreen({ navigation, route }) {
           )}
         </SpringPressable>
         {items.length > 0 && (
-          <Text style={[common.tagline, { textAlign: 'center', marginTop: 8 }]}>Regenerating may reset some checked items.</Text>
+          <Text style={[common.tagline, { textAlign: 'center', marginTop: 8 }]}>
+            Regenerating may reset some checked items.
+          </Text>
         )}
 
         {!!error && (
-          <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
+          <View style={common.errorBox}>
+            <Text style={common.errorText}>{error}</Text>
+          </View>
         )}
 
         {loading ? (
@@ -131,7 +155,9 @@ export function ShoppingListScreen({ navigation, route }) {
           </View>
         ) : (
           <View style={{ marginTop: 20 }}>
-            <Text style={common.filterTitle}>{uncheckedCount} of {items.length} left</Text>
+            <Text style={common.filterTitle}>
+              {uncheckedCount} of {items.length} left
+            </Text>
             <View style={[common.card, { marginTop: 8, paddingVertical: 4 }]}>
               {items.map((item) => (
                 <SpringPressable
@@ -160,25 +186,48 @@ export function ShoppingListScreen({ navigation, route }) {
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  generateBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: colors.success, borderRadius: 999, borderCurve: 'continuous', minHeight: 48,
-  },
-  generateBtnText: { fontFamily: FONTS.bodyBold, fontSize: 14, color: colors.onFill },
+function makeStyles(colors) {
+  return StyleSheet.create({
+    generateBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      backgroundColor: colors.success,
+      borderRadius: 999,
+      borderCurve: 'continuous',
+      minHeight: 48,
+    },
+    generateBtnText: { fontFamily: FONTS.bodyBold, fontSize: 14, color: colors.onFill },
 
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 6 },
-  emptyPanel: {
-    alignItems: 'center', gap: 8, backgroundColor: colors.surfaceSoft, borderRadius: 18, borderCurve: 'continuous',
-    borderWidth: 1, borderColor: colors.hairline, paddingVertical: 28, paddingHorizontal: 20, marginTop: 20,
-  },
-  emptyTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
-  checkbox: {
-    width: 22, height: 22, borderWidth: 1.5, borderColor: colors.hairline, borderRadius: 7, borderCurve: 'continuous',
-    backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
-  },
-  checkboxActive: { backgroundColor: colors.success, borderColor: colors.success },
-  itemName: { fontFamily: FONTS.bodySemiBold, fontSize: 14.5, color: colors.ink },
-  itemNameChecked: { color: colors.inkMuted, textDecorationLine: 'line-through' },
-  itemNote: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 1 },
-}); }
+    itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 6 },
+    emptyPanel: {
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: colors.surfaceSoft,
+      borderRadius: 18,
+      borderCurve: 'continuous',
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      paddingVertical: 28,
+      paddingHorizontal: 20,
+      marginTop: 20,
+    },
+    emptyTitle: { fontFamily: FONTS.displayExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
+    checkbox: {
+      width: 22,
+      height: 22,
+      borderWidth: 1.5,
+      borderColor: colors.hairline,
+      borderRadius: 7,
+      borderCurve: 'continuous',
+      backgroundColor: colors.surfaceAlt,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    checkboxActive: { backgroundColor: colors.success, borderColor: colors.success },
+    itemName: { fontFamily: FONTS.bodySemiBold, fontSize: 14.5, color: colors.ink },
+    itemNameChecked: { color: colors.inkMuted, textDecorationLine: 'line-through' },
+    itemNote: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 1 },
+  });
+}

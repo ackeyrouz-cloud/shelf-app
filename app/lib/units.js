@@ -76,9 +76,12 @@ export async function fetchOffNamedServing(code) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 6000);
   try {
-    const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=serving_size`, {
-      signal: controller.signal,
-    });
+    const res = await fetch(
+      `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=serving_size`,
+      {
+        signal: controller.signal,
+      },
+    );
     if (!res.ok) return null;
     const data = await res.json();
     return parseServingSize(data?.product?.serving_size);

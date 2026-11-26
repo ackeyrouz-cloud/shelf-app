@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput,
-  ActivityIndicator, Platform, KeyboardAvoidingView,
+  SafeAreaView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -73,7 +79,12 @@ export function AssignMealScreen({ navigation, route }) {
         fatG: parseFloat(fat),
         fiberG: fiber.trim() ? parseFloat(fiber) : null,
       };
-      for (const [field, label] of [['calories', 'Calories'], ['proteinG', 'Protein'], ['carbsG', 'Carbs'], ['fatG', 'Fat']]) {
+      for (const [field, label] of [
+        ['calories', 'Calories'],
+        ['proteinG', 'Protein'],
+        ['carbsG', 'Carbs'],
+        ['fatG', 'Fat'],
+      ]) {
         if (!Number.isFinite(macros[field]) || macros[field] < 0) {
           setError(`Enter a valid ${label.toLowerCase()} value.`);
           return;
@@ -115,7 +126,9 @@ export function AssignMealScreen({ navigation, route }) {
 
         {!!error && (
           <View style={{ paddingHorizontal: 16 }}>
-            <View style={common.errorBox}><Text style={common.errorText}>{error}</Text></View>
+            <View style={common.errorBox}>
+              <Text style={common.errorText}>{error}</Text>
+            </View>
           </View>
         )}
 
@@ -136,40 +149,70 @@ export function AssignMealScreen({ navigation, route }) {
               </FilterBlock>
               <FilterBlock title="Calories — optional" style={{ marginTop: 16 }}>
                 <TextInput
-                  style={common.input} placeholder="0" placeholderTextColor={colors.inkMuted}
-                  keyboardType="decimal-pad" value={calories} onChangeText={setCalories} accessibilityLabel="Calories"
+                  style={common.input}
+                  placeholder="0"
+                  placeholderTextColor={colors.inkMuted}
+                  keyboardType="decimal-pad"
+                  value={calories}
+                  onChangeText={setCalories}
+                  accessibilityLabel="Calories"
                 />
               </FilterBlock>
               <FilterBlock title="Protein (g)" style={{ marginTop: 16 }}>
                 <TextInput
-                  style={common.input} placeholder="0" placeholderTextColor={colors.inkMuted}
-                  keyboardType="decimal-pad" value={protein} onChangeText={setProtein} accessibilityLabel="Protein in grams"
+                  style={common.input}
+                  placeholder="0"
+                  placeholderTextColor={colors.inkMuted}
+                  keyboardType="decimal-pad"
+                  value={protein}
+                  onChangeText={setProtein}
+                  accessibilityLabel="Protein in grams"
                 />
               </FilterBlock>
               <FilterBlock title="Carbs (g)" style={{ marginTop: 16 }}>
                 <TextInput
-                  style={common.input} placeholder="0" placeholderTextColor={colors.inkMuted}
-                  keyboardType="decimal-pad" value={carbs} onChangeText={setCarbs} accessibilityLabel="Carbs in grams"
+                  style={common.input}
+                  placeholder="0"
+                  placeholderTextColor={colors.inkMuted}
+                  keyboardType="decimal-pad"
+                  value={carbs}
+                  onChangeText={setCarbs}
+                  accessibilityLabel="Carbs in grams"
                 />
               </FilterBlock>
               <FilterBlock title="Fat (g)" style={{ marginTop: 16 }}>
                 <TextInput
-                  style={common.input} placeholder="0" placeholderTextColor={colors.inkMuted}
-                  keyboardType="decimal-pad" value={fat} onChangeText={setFat} accessibilityLabel="Fat in grams"
+                  style={common.input}
+                  placeholder="0"
+                  placeholderTextColor={colors.inkMuted}
+                  keyboardType="decimal-pad"
+                  value={fat}
+                  onChangeText={setFat}
+                  accessibilityLabel="Fat in grams"
                 />
               </FilterBlock>
               <FilterBlock title="Fiber (g) — optional" style={{ marginTop: 16 }}>
                 <TextInput
-                  style={common.input} placeholder="0" placeholderTextColor={colors.inkMuted}
-                  keyboardType="decimal-pad" value={fiber} onChangeText={setFiber} accessibilityLabel="Fiber in grams, optional"
+                  style={common.input}
+                  placeholder="0"
+                  placeholderTextColor={colors.inkMuted}
+                  keyboardType="decimal-pad"
+                  value={fiber}
+                  onChangeText={setFiber}
+                  accessibilityLabel="Fiber in grams, optional"
                 />
               </FilterBlock>
               <Text style={[common.tagline, { marginTop: 12 }]}>
-                Leave nutrition blank to just block off the slot — you can add it later, but you'll need it before this can be logged.
+                Leave nutrition blank to just block off the slot — you can add it later, but you'll need it before this
+                can be logged.
               </Text>
             </View>
 
-            <PrimaryButton label={saving ? 'Saving…' : 'Assign to plan'} onPress={handleManualSubmit} disabled={saving} />
+            <PrimaryButton
+              label={saving ? 'Saving…' : 'Assign to plan'}
+              onPress={handleManualSubmit}
+              disabled={saving}
+            />
             {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           </ScrollView>
         )}

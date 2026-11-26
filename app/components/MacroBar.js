@@ -37,11 +37,19 @@ export function MacroBar({ label, grams, kcalPerGram, totalCalories, color }) {
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  row: { marginBottom: 14 },
-  labelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  label: { fontFamily: FONTS.bodyBold, fontSize: 11.5, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.inkMuted },
-  grams: { fontFamily: FONTS.displaySemiBold, fontSize: 14, color: colors.ink },
-  track: { height: 9, borderRadius: 999, backgroundColor: colors.hairline, overflow: 'hidden' },
-  fill: { height: '100%', width: '100%', borderRadius: 999, transformOrigin: 'left' },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    row: { marginBottom: 14 },
+    labelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+    label: {
+      fontFamily: FONTS.bodyBold,
+      fontSize: 11.5,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: colors.inkMuted,
+    },
+    grams: { fontFamily: FONTS.displaySemiBold, fontSize: 14, color: colors.ink },
+    track: { height: 9, borderRadius: 999, backgroundColor: colors.hairline, overflow: 'hidden' },
+    fill: { height: '100%', width: '100%', borderRadius: 999, transformOrigin: 'left' },
+  });
+}

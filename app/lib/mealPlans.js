@@ -35,21 +35,24 @@ export async function getMealPlansForWeek(startDate = new Date()) {
 export async function assignGeneratedRecipe({ userId, planDate, mealSlot, recipe, servings = 1 }) {
   return supabase
     .from('meal_plans')
-    .upsert({
-      user_id: userId,
-      plan_date: localDateString(planDate),
-      meal_slot: mealSlot,
-      recipe_source: 'generated',
-      recipe_title: recipe.title,
-      recipe_json: recipe,
-      calories_per_serving: recipe.calories ?? null,
-      protein_g_per_serving: recipe.proteinG ?? null,
-      carbs_g_per_serving: recipe.carbsG ?? null,
-      fat_g_per_serving: recipe.fatG ?? null,
-      fiber_g_per_serving: recipe.fiberG ?? null,
-      servings,
-      meal_log_id: null,
-    }, { onConflict: 'user_id,plan_date,meal_slot' })
+    .upsert(
+      {
+        user_id: userId,
+        plan_date: localDateString(planDate),
+        meal_slot: mealSlot,
+        recipe_source: 'generated',
+        recipe_title: recipe.title,
+        recipe_json: recipe,
+        calories_per_serving: recipe.calories ?? null,
+        protein_g_per_serving: recipe.proteinG ?? null,
+        carbs_g_per_serving: recipe.carbsG ?? null,
+        fat_g_per_serving: recipe.fatG ?? null,
+        fiber_g_per_serving: recipe.fiberG ?? null,
+        servings,
+        meal_log_id: null,
+      },
+      { onConflict: 'user_id,plan_date,meal_slot' },
+    )
     .select()
     .single();
 }
@@ -61,21 +64,24 @@ export async function assignGeneratedRecipe({ userId, planDate, mealSlot, recipe
 export async function assignManualMeal({ userId, planDate, mealSlot, title, macros, servings = 1 }) {
   return supabase
     .from('meal_plans')
-    .upsert({
-      user_id: userId,
-      plan_date: localDateString(planDate),
-      meal_slot: mealSlot,
-      recipe_source: 'manual',
-      recipe_title: title,
-      recipe_json: null,
-      calories_per_serving: macros?.calories ?? null,
-      protein_g_per_serving: macros?.proteinG ?? null,
-      carbs_g_per_serving: macros?.carbsG ?? null,
-      fat_g_per_serving: macros?.fatG ?? null,
-      fiber_g_per_serving: macros?.fiberG ?? null,
-      servings,
-      meal_log_id: null,
-    }, { onConflict: 'user_id,plan_date,meal_slot' })
+    .upsert(
+      {
+        user_id: userId,
+        plan_date: localDateString(planDate),
+        meal_slot: mealSlot,
+        recipe_source: 'manual',
+        recipe_title: title,
+        recipe_json: null,
+        calories_per_serving: macros?.calories ?? null,
+        protein_g_per_serving: macros?.proteinG ?? null,
+        carbs_g_per_serving: macros?.carbsG ?? null,
+        fat_g_per_serving: macros?.fatG ?? null,
+        fiber_g_per_serving: macros?.fiberG ?? null,
+        servings,
+        meal_log_id: null,
+      },
+      { onConflict: 'user_id,plan_date,meal_slot' },
+    )
     .select()
     .single();
 }

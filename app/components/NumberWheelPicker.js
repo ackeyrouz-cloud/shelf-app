@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Animated, {
-  useSharedValue, useAnimatedStyle, useAnimatedScrollHandler,
-  interpolate, Extrapolation,
+  useSharedValue,
+  useAnimatedStyle,
+  useAnimatedScrollHandler,
+  interpolate,
+  Extrapolation,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
@@ -93,16 +96,29 @@ export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, f
       // when a fractional number (e.g. a 0.5kg-step weight like 74.5) is
       // passed here (facebook/react-native#47635). Use the integer step
       // index instead and let `text` carry the exact decimal value.
-      accessibilityValue={{ min: 0, max: items.length - 1, now: indexOf(value), text: `${display(value)}${unit ? ` ${unit}` : ''}` }}
+      accessibilityValue={{
+        min: 0,
+        max: items.length - 1,
+        now: indexOf(value),
+        text: `${display(value)}${unit ? ` ${unit}` : ''}`,
+      }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => step_(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
     >
-      <View pointerEvents="none" style={[styles.selectionWindow, { borderColor: resolvedAccentColor, backgroundColor: `${resolvedAccentColor}14` }]} />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.selectionWindow,
+          { borderColor: resolvedAccentColor, backgroundColor: `${resolvedAccentColor}14` },
+        ]}
+      />
       <Animated.FlatList
         ref={listRef}
         data={items}
         keyExtractor={(item) => String(item)}
-        renderItem={({ item, index }) => <WheelItem label={display(item)} index={index} scrollY={scrollY} styles={styles} />}
+        renderItem={({ item, index }) => (
+          <WheelItem label={display(item)} index={index} scrollY={scrollY} styles={styles} />
+        )}
         showsVerticalScrollIndicator={false}
         snapToInterval={ITEM_HEIGHT}
         decelerationRate="fast"
@@ -119,21 +135,28 @@ export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, f
   );
 }
 
-function makeStyles(colors) { return StyleSheet.create({
-  wrap: { height: CONTAINER_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  selectionWindow: {
-    position: 'absolute',
-    top: (CONTAINER_HEIGHT - ITEM_HEIGHT) / 2,
-    height: ITEM_HEIGHT,
-    left: 0,
-    right: 0,
-    borderTopWidth: 1.5,
-    borderBottomWidth: 1.5,
-  },
-  item: { height: ITEM_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  itemText: { fontFamily: FONTS.displayExtraBold, fontSize: 26, color: colors.ink },
-  unit: {
-    position: 'absolute', right: 28, top: '50%', marginTop: -8,
-    fontFamily: FONTS.bodySemiBold, fontSize: 12, color: colors.inkMuted,
-  },
-}); }
+function makeStyles(colors) {
+  return StyleSheet.create({
+    wrap: { height: CONTAINER_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+    selectionWindow: {
+      position: 'absolute',
+      top: (CONTAINER_HEIGHT - ITEM_HEIGHT) / 2,
+      height: ITEM_HEIGHT,
+      left: 0,
+      right: 0,
+      borderTopWidth: 1.5,
+      borderBottomWidth: 1.5,
+    },
+    item: { height: ITEM_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+    itemText: { fontFamily: FONTS.displayExtraBold, fontSize: 26, color: colors.ink },
+    unit: {
+      position: 'absolute',
+      right: 28,
+      top: '50%',
+      marginTop: -8,
+      fontFamily: FONTS.bodySemiBold,
+      fontSize: 12,
+      color: colors.inkMuted,
+    },
+  });
+}
