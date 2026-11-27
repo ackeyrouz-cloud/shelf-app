@@ -10,7 +10,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { SPRING } from '../../theme/motion';
-import { SkiaCalorieRing } from '../SkiaCalorieRing';
+import { CalorieRing } from '../CalorieRing';
 
 const SWIPE_DISTANCE = 56;
 const RING_SIZE = 256;
@@ -62,7 +62,7 @@ export function CalorieHero({ value, target, pulseKey, canGoForward, onPreviousD
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.wrap, style]}>
         <View>
-          <SkiaCalorieRing value={value} target={target} size={RING_SIZE} pulseKey={pulseKey} />
+          <CalorieRing value={value} target={target} size={RING_SIZE} pulseKey={pulseKey} />
         </View>
       </Animated.View>
     </GestureDetector>

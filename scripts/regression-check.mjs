@@ -58,6 +58,12 @@ for (const file of files) {
   traverse(ast, {
     MemberExpression(p) {
       const n = p.node;
+      // Skia.Path.Make().addCircle(...) etc.: SkPath has no mutators in Skia 2.x.
+      const o = n.object;
+      if (o.type === 'CallExpression' && o.callee.type === 'MemberExpression' &&
+          o.callee.property.name === 'Make' && o.callee.object.type === 'MemberExpression' &&
+          o.callee.object.object.name === 'Skia' && o.callee.object.property.name === 'Path')
+        report(file, n, 'skia-path', `Skia.Path.Make().${n.property.name} — paths are immutable; use Skia.Path.Circle/Rect/... or Skia.PathBuilder`);
       if (n.object.name === 'AbortSignal' && (n.property.name === 'timeout' || n.property.value === 'timeout'))
         report(file, n, 'abort-timeout', 'bare AbortSignal.timeout — use AbortController + setTimeout');
     },

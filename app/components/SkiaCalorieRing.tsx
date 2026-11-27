@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import type { SharedValue } from 'react-native-reanimated';
+import type { ThemeColors } from '../theme/colors';
 import { View, Text, StyleSheet } from 'react-native';
 import {
   Canvas,
@@ -44,7 +46,14 @@ const PARTICLE_MAX_R = 3.5;
 //
 // Reduce Motion: the sweep and count-up go through withTiming, which follows
 // the system setting; the celebration is skipped outright.
-export function SkiaCalorieRing({ value, target, size = 256, pulseKey = 0 }) {
+export interface CalorieRingProps {
+  value: number;
+  target: number;
+  size?: number;
+  pulseKey?: number;
+}
+
+export function SkiaCalorieRing({ value, target, size = 256, pulseKey = 0 }: CalorieRingProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const reducedMotion = useReducedMotion();
@@ -54,7 +63,9 @@ export function SkiaCalorieRing({ value, target, size = 256, pulseKey = 0 }) {
   const cy = size / 2;
   const fraction = target > 0 ? Math.max(0, Math.min(1, value / target)) : 0;
 
-  const circlePath = useMemo(() => Skia.Path.Make().addCircle(cx, cy, radius), [cx, cy, radius]);
+  // Skia 2.x paths are immutable: build shapes with a factory (or
+  // Skia.PathBuilder), never by mutating Skia.Path.Make().
+  const circlePath = useMemo(() => Skia.Path.Circle(cx, cy, radius), [cx, cy, radius]);
   // The canvas is larger than the ring's layout box by this much on every
   // side, so the halo, burst and glow are never cut off at the ring's edges.
   const bleed = Math.ceil(Math.max(GLOW_REACH, radius * BURST_REACH + PARTICLE_MAX_R - size / 2));
@@ -171,14 +182,21 @@ export function SkiaCalorieRing({ value, target, size = 256, pulseKey = 0 }) {
   );
 }
 
-function BurstParticle({ seed, burst, cx, cy }) {
+interface Seed {
+  angle: number;
+  distance: number;
+  r: number;
+  color: string;
+}
+
+function BurstParticle({ seed, burst, cx, cy }: { seed: Seed; burst: SharedValue<number>; cx: number; cy: number }) {
   const x = useDerivedValue(() => cx + Math.cos(seed.angle) * seed.distance * burst.value, [burst]);
   const y = useDerivedValue(() => cy + Math.sin(seed.angle) * seed.distance * burst.value, [burst]);
   const opacity = useDerivedValue(() => Math.max(0, 1 - burst.value) * (burst.value > 0 ? 1 : 0), [burst]);
   return <Circle cx={x} cy={y} r={seed.r} color={seed.color} opacity={opacity} />;
 }
 
-function makeStyles(colors) {
+function makeStyles(colors: ThemeColors) {
   return StyleSheet.create({
     wrap: { alignItems: 'center', justifyContent: 'center' },
     center: { position: 'absolute', alignItems: 'center' },
