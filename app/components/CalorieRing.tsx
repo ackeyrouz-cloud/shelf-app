@@ -1,23 +1,32 @@
-import React, { Component, type ReactNode } from 'react';
+import React, { Component, useMemo, type ReactNode } from 'react';
+import Animated from 'react-native-reanimated';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeColors } from '../theme/colors';
 import { FONTS } from '../theme/fonts';
 import { HARVEST_GRADIENT } from '../theme/gradients';
 import { SPACE, TYPE } from '../theme/layout';
-import { SkiaCalorieRing, type CalorieRingProps } from './SkiaCalorieRing';
+import { useTransitionMs } from '../hooks/useTransitionMs';
+import { DURATION } from '../theme/motion';
+import {
+  RING_GLOW_REACH,
+  RING_INSET,
+  RING_STROKE,
+  RING_TRACK_STROKE,
+  SkiaCalorieRing,
+  type CalorieRingProps,
+} from './SkiaCalorieRing';
 
-const STROKE = 16;
-const TRACK_STROKE = 6;
-const INSET = 12;
-
-// Plain SVG version of the ring: same layout and numbers, no halo or burst.
+// Plain SVG version of the ring: same halo, layout and numbers; no sweep,
+// glow or burst.
 // Shown only if the Skia ring throws.
-export function FallbackCalorieRing({ value, target, size = 256 }: CalorieRingProps) {
+export function FallbackCalorieRing({ value, target, size = 256, pending = false }: CalorieRingProps) {
   const { colors } = useTheme();
-  const styles = makeStyles(colors);
-  const radius = size / 2 - INSET;
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const dimMs = useTransitionMs(DURATION.fast);
+  const radius = size / 2 - RING_INSET;
+  const halo = size + RING_GLOW_REACH * 2;
   const circumference = 2 * Math.PI * radius;
   const fraction = target > 0 ? Math.max(0, Math.min(1, value / target)) : 0;
   const eaten = Math.round(value);
@@ -33,35 +42,62 @@ export function FallbackCalorieRing({ value, target, size = 256 }: CalorieRingPr
       accessibilityRole="image"
       accessibilityLabel={`${eaten} of ${goal} calories`}
     >
-      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+      <Svg
+        width={halo}
+        height={halo}
+        style={{ position: 'absolute', top: -RING_GLOW_REACH, left: -RING_GLOW_REACH }}
+        pointerEvents="none"
+      >
         <Defs>
+          <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
+            <Stop offset={0} stopColor={colors.glowInner} />
+            <Stop offset={0.55} stopColor={colors.glowMid} />
+            <Stop offset={1} stopColor={colors.glowOuter} />
+          </RadialGradient>
           <LinearGradient id="harvest" x1="0" y1="0" x2="1" y2="1">
             {HARVEST_GRADIENT.map((color, i) => (
               <Stop key={color} offset={i / (HARVEST_GRADIENT.length - 1)} stopColor={color} />
             ))}
           </LinearGradient>
         </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={colors.track} strokeWidth={TRACK_STROKE} />
+        <Circle cx={halo / 2} cy={halo / 2} r={halo / 2} fill="url(#halo)" />
+        <Circle
+          cx={halo / 2}
+          cy={halo / 2}
+          r={radius}
+          fill="none"
+          stroke={colors.track}
+          strokeWidth={RING_TRACK_STROKE}
+        />
         {fraction > 0 && (
           <Circle
-            cx={size / 2}
-            cy={size / 2}
+            cx={halo / 2}
+            cy={halo / 2}
             r={radius}
             fill="none"
             stroke="url(#harvest)"
-            strokeWidth={STROKE}
+            strokeWidth={RING_STROKE}
             strokeLinecap="round"
             strokeDasharray={`${circumference * fraction} ${circumference}`}
-            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            transform={`rotate(-90 ${halo / 2} ${halo / 2})`}
           />
         )}
       </Svg>
-      <Text style={styles.value} maxFontSizeMultiplier={1.2}>
-        {eaten.toLocaleString()}
-      </Text>
-      <Text style={styles.label} maxFontSizeMultiplier={1.2}>
-        of {goal.toLocaleString()} kcal · {remaining}
-      </Text>
+      <Animated.View
+        style={{
+          alignItems: 'center',
+          opacity: pending ? 0.4 : 1,
+          transitionProperty: 'opacity',
+          transitionDuration: dimMs,
+        }}
+      >
+        <Text style={styles.value} maxFontSizeMultiplier={1.2}>
+          {eaten.toLocaleString()}
+        </Text>
+        <Text style={styles.label} maxFontSizeMultiplier={1.2}>
+          of {goal.toLocaleString()} kcal · {remaining}
+        </Text>
+      </Animated.View>
     </View>
   );
 }

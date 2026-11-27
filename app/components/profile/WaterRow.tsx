@@ -1,6 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { DURATION, SCALE, SPRING } from '../../theme/motion';
 import { useTheme } from '../../context/ThemeContext';
 import type { ThemeColors } from '../../theme/colors';
 import { FONTS } from '../../theme/fonts';
@@ -20,6 +28,8 @@ interface Props {
   editable: boolean;
   busy: boolean;
   pulseKey: number;
+  /** Bumped after each successful add; the total gives a small pop. */
+  addedKey: number;
   quickAdd: { label: string; ml: number };
   onQuickAdd: (ml: number) => void;
   onOpenOptions: () => void;
@@ -35,6 +45,7 @@ export function WaterRow({
   editable,
   busy,
   pulseKey,
+  addedKey,
   quickAdd,
   onQuickAdd,
   onOpenOptions,
@@ -42,6 +53,17 @@ export function WaterRow({
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { current, rest } = formatWaterProgress(amountMl, targetMl, unitSystem);
+
+  // The total gives a small bump when the user's add lands. Timings and
+  // springs follow Reduce Motion, so it stays still there.
+  const pop = useSharedValue(1);
+  const seenAdd = useRef(addedKey);
+  useEffect(() => {
+    if (addedKey === seenAdd.current) return;
+    seenAdd.current = addedKey;
+    pop.value = withSequence(withTiming(SCALE.pop, { duration: DURATION.fast / 2 }), withSpring(1, SPRING.snap));
+  }, [addedKey, pop]);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
 
   return (
     <View style={styles.row}>
@@ -65,10 +87,12 @@ export function WaterRow({
         {loading ? (
           <Skeleton width={96} height={TYPE.body} />
         ) : (
-          <Text style={styles.value}>
-            {current}
-            <Text style={styles.unit}>{rest}</Text>
-          </Text>
+          <Animated.View style={[styles.valueWrap, popStyle]}>
+            <Text style={styles.value}>
+              {current}
+              <Text style={styles.unit}>{rest}</Text>
+            </Text>
+          </Animated.View>
         )}
       </SpringPressable>
 
@@ -77,7 +101,7 @@ export function WaterRow({
           label={quickAdd.label}
           icon="plus"
           tone="raised"
-          disabled={busy || loading}
+          disabled={loading}
           onPress={() => onQuickAdd(quickAdd.ml)}
           accessibilityLabel={`Add ${quickAdd.label} of water`}
         />
@@ -93,6 +117,7 @@ function makeStyles(colors: ThemeColors) {
     head: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s },
     dot: { width: SPACE.s, height: SPACE.s, borderRadius: SPACE.xs, backgroundColor: colors.water },
     label: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted },
+    valueWrap: { alignSelf: 'flex-start', transformOrigin: 'left center' },
     value: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.body, color: colors.ink },
     unit: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted },
   });

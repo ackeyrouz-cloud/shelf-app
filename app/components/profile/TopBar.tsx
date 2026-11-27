@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../context/ThemeContext';
 import type { ThemeColors } from '../../theme/colors';
 import { FONTS } from '../../theme/fonts';
@@ -20,6 +21,15 @@ interface Props {
 export function TopBar({ dayLabel, isToday, streak, onPreviousDay, onNextDay, onOpenSettings }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  // Same haptic as swiping the ring between days.
+  const previous = () => {
+    Haptics.selectionAsync();
+    onPreviousDay();
+  };
+  const next = () => {
+    Haptics.selectionAsync();
+    onNextDay();
+  };
 
   // VoiceOver says the new day after a change (not on first appearance).
   const announced = useRef(dayLabel);
@@ -33,24 +43,26 @@ export function TopBar({ dayLabel, isToday, streak, onPreviousDay, onNextDay, on
     <View style={styles.row}>
       <View style={styles.dayPill}>
         <SpringPressable
-          onPress={onPreviousDay}
+          onPress={previous}
+          haptic={null}
           style={styles.iconButton}
           accessible
           accessibilityRole="button"
           accessibilityLabel="Previous day"
-          onAccessibilityTap={onPreviousDay}
+          onAccessibilityTap={previous}
         >
           <Feather name="chevron-left" size={TYPE.body} color={colors.ink} />
         </SpringPressable>
         <Text style={styles.dayLabel}>{dayLabel}</Text>
         <SpringPressable
-          onPress={onNextDay}
+          onPress={next}
+          haptic={null}
           disabled={isToday}
           style={[styles.iconButton, isToday && styles.disabled]}
           accessible
           accessibilityRole="button"
           accessibilityLabel="Next day"
-          onAccessibilityTap={isToday ? undefined : onNextDay}
+          onAccessibilityTap={isToday ? undefined : next}
         >
           <Feather name="chevron-right" size={TYPE.body} color={colors.ink} />
         </SpringPressable>

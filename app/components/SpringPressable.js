@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
-
-const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
+import { SCALE, SPRING } from '../theme/motion';
 
 // Drop-in replacement for React Native's Pressable, used everywhere a
 // plain (non-gradient) tappable needs the app's one shared feel: a 0.96
@@ -54,7 +54,7 @@ export function SpringPressable({
   accessibilityState,
   accessibilityHint,
   haptic = Haptics.ImpactFeedbackStyle.Light,
-  scaleTo = 0.96,
+  scaleTo = SCALE.press,
   ...rest
 }) {
   const [pressed, setPressed] = useState(false);
@@ -63,24 +63,24 @@ export function SpringPressable({
   const tap = Gesture.Tap()
     .enabled(!disabled)
     .onBegin(() => {
-      scale.set(withSpring(scaleTo, PRESS_SPRING));
-      runOnJS(setPressed)(true);
+      scale.set(withSpring(scaleTo, SPRING.press));
+      scheduleOnRN(setPressed, true);
     })
     .onFinalize(() => {
-      scale.set(withSpring(1, PRESS_SPRING));
-      runOnJS(setPressed)(false);
+      scale.set(withSpring(1, SPRING.press));
+      scheduleOnRN(setPressed, false);
     })
     .onEnd(() => {
-      if (haptic) runOnJS(Haptics.impactAsync)(haptic);
-      if (onPress) runOnJS(onPress)();
+      if (haptic) scheduleOnRN(Haptics.impactAsync, haptic);
+      if (onPress) scheduleOnRN(onPress);
     });
 
   const longPress = Gesture.LongPress()
     .enabled(!disabled && !!onLongPress)
     .minDuration(450)
     .onStart(() => {
-      runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
-      if (onLongPress) runOnJS(onLongPress)();
+      scheduleOnRN(Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Medium);
+      if (onLongPress) scheduleOnRN(onLongPress);
     });
 
   const gesture = onLongPress ? Gesture.Race(longPress, tap) : tap;

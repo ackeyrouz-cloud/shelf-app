@@ -1,18 +1,14 @@
 import React, { useMemo } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Text, Pressable, StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  useReducedMotion,
-  withSpring,
-  runOnJS,
-} from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, useReducedMotion, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
 import { SPACE, TYPE } from '../theme/layout';
-import { SPRING } from '../theme/motion';
+import { DURATION, SPRING } from '../theme/motion';
+import { useTransitionMs } from '../hooks/useTransitionMs';
 import { localDateString } from '../lib/mealLogs';
 import { trainingWeekDates } from '../lib/trainingDay';
 
@@ -29,7 +25,7 @@ const WEEK_ACTIONS = [
 
 // No press-scale here: the selected circle is the feedback, and scaling would
 // make the number and type name harder to read mid-tap.
-function DayButton({ date, isToday, isSelected, type, styles, onSelectDate, onChangeWeek }) {
+function DayButton({ date, isToday, isSelected, type, styles, fade, onSelectDate, onChangeWeek }) {
   const typeName = type?.name;
   const shortName = typeName && typeName.length > MAX_NAME_LENGTH ? type.emoji : typeName;
   const strong = isSelected && styles.strong;
@@ -49,16 +45,25 @@ function DayButton({ date, isToday, isSelected, type, styles, onSelectDate, onCh
       }${isToday ? ', today' : ''}`}
     >
       <Text style={[styles.text, strong]}>{DAY_LETTERS[(date.getDay() + 6) % 7]}</Text>
-      <View
+      <Animated.View
         style={[
           styles.circle,
           !typeName && styles.circleEmpty,
           isToday && styles.circleToday,
           isSelected && styles.circleSelected,
+          { transitionProperty: ['backgroundColor', 'borderColor'], transitionDuration: fade },
         ]}
       >
-        <Text style={[styles.number, isSelected && styles.numberSelected]}>{date.getDate()}</Text>
-      </View>
+        <Animated.Text
+          style={[
+            styles.number,
+            isSelected && styles.numberSelected,
+            { transitionProperty: 'color', transitionDuration: fade },
+          ]}
+        >
+          {date.getDate()}
+        </Animated.Text>
+      </Animated.View>
       <Text style={[styles.text, strong]} numberOfLines={1}>
         {shortName || '—'}
       </Text>
@@ -74,6 +79,7 @@ export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, type
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const translateX = useSharedValue(0);
   const reducedMotion = useReducedMotion();
+  const fade = useTransitionMs(DURATION.fast);
   const dates = useMemo(() => trainingWeekDates(weekStart), [weekStart]);
   const typeById = useMemo(() => {
     const map = {};
@@ -94,9 +100,9 @@ export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, type
     })
     .onEnd((e) => {
       if (e.translationX < -SWIPE_THRESHOLD) {
-        runOnJS(changeWeek)(1);
+        scheduleOnRN(changeWeek, 1);
       } else if (e.translationX > SWIPE_THRESHOLD) {
-        runOnJS(changeWeek)(-1);
+        scheduleOnRN(changeWeek, -1);
       }
     })
     .onFinalize(() => {
@@ -120,6 +126,7 @@ export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, type
               isSelected={key === localDateString(selectedDate)}
               type={type}
               styles={styles}
+              fade={fade}
               onSelectDate={onSelectDate}
               onChangeWeek={changeWeek}
             />

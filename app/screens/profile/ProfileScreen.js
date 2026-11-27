@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View, Alert, StyleSheet, RefreshControl } from 'react-native';
+import { ScrollView, Alert, StyleSheet, RefreshControl } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
@@ -66,6 +66,11 @@ export function ProfileScreen({ navigation }) {
   const [waterMl, setWaterMl] = useState(0);
   const [waterLoading, setWaterLoading] = useState(true);
   const [waterBusy, setWaterBusy] = useState(false);
+  const [waterAddedKey, setWaterAddedKey] = useState(0);
+  // Adds in flight, and the highest total the server has confirmed among
+  // them (increments only grow the total, so the highest is the latest).
+  const waterPendingRef = useRef(0);
+  const waterConfirmedRef = useRef(0);
   const [waterSheetOpen, setWaterSheetOpen] = useState(false);
   const [trainingSheetOpen, setTrainingSheetOpen] = useState(false);
 
@@ -105,9 +110,10 @@ export function ProfileScreen({ navigation }) {
   const [streak, setStreak] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Bumped once per focus — passed as a `key` to the cards below so their
-  // entrance animation (fade up 12px, staggered) and the ring/bars' 0->value
-  // fill replay every time this tab regains focus, not just on first mount.
+  // Keys the cards below: bumping it replays their staggered entrance and
+  // the ring/bar fill. Bumped on the first focus of each day and on
+  // pull-to-refresh, not on every tab switch (that would be spectacle on a
+  // plain navigation).
   const [focusKey, setFocusKey] = useState(0);
 
   // Restrained target-hit celebration: a haptic + a warm glow pulse on the
@@ -198,8 +204,12 @@ export function ProfileScreen({ navigation }) {
 
   // Separate and stable: changing day must not replay the entrance, or the
   // ring would remount under the finger mid-swipe.
+  const entranceDayRef = useRef(null);
   useFocusEffect(
     useCallback(() => {
+      const today = localDateString(new Date());
+      if (entranceDayRef.current === today) return;
+      entranceDayRef.current = today;
       setFocusKey((k) => k + 1);
     }, []),
   );
@@ -254,18 +264,28 @@ export function ProfileScreen({ navigation }) {
     }
   };
 
+  // Optimistic: the total moves on tap, so quick repeated taps all count and
+  // the button never blinks. The server's total replaces the guess once every
+  // add in flight has answered; a failed add is taken back out.
   const applyWaterAdd = async (ml) => {
-    setWaterBusy(true);
     const day = selectedDayKey;
+    setWaterMl((current) => current + ml);
+    setWaterAddedKey((k) => k + 1);
+    waterPendingRef.current += 1;
     const { amountMl, error } = await addWater(ml, selectedDate);
-    setWaterBusy(false);
+    waterPendingRef.current -= 1;
+    if (day !== selectedDayRef.current) return;
     if (error) {
+      setWaterMl((current) => Math.max(0, current - ml));
       Alert.alert("Couldn't log that", 'Check your connection and try again.');
       return;
     }
-    if (day !== selectedDayRef.current) return;
-    setWaterMl(amountMl);
-    setWaterDate(day);
+    waterConfirmedRef.current = Math.max(waterConfirmedRef.current, amountMl);
+    if (waterPendingRef.current === 0) {
+      setWaterMl(waterConfirmedRef.current);
+      waterConfirmedRef.current = 0;
+      setWaterDate(day);
+    }
   };
 
   // Adding from the sheet closes it, so the new total is visible.
@@ -433,6 +453,8 @@ export function ProfileScreen({ navigation }) {
                 value={totals.calories}
                 target={adjustedTargets.calories}
                 pulseKey={caloriesPulseKey}
+                dayKey={selectedDayKey}
+                settled={logsDate === selectedDayKey}
                 canGoForward={!isToday}
                 onPreviousDay={goPrevDay}
                 onNextDay={goNextDay}
@@ -458,6 +480,7 @@ export function ProfileScreen({ navigation }) {
             editable={isToday}
             busy={waterBusy}
             pulseKey={waterPulseKey}
+            addedKey={waterAddedKey}
             quickAdd={waterQuickAdds[0]}
             onQuickAdd={applyWaterAdd}
             onOpenOptions={() => setWaterSheetOpen(true)}

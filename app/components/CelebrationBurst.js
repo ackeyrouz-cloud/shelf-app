@@ -8,6 +8,7 @@ import Animated, {
   Easing,
   useReducedMotion,
 } from 'react-native-reanimated';
+import { DURATION } from '../theme/motion';
 
 const PARTICLES = 8;
 const REACH = 24;
@@ -27,7 +28,7 @@ export function CelebrationBurst({ pulseKey, color, children }) {
     if (reducedMotion) return;
     burst.value = 0;
     burst.value = withSequence(
-      withTiming(1, { duration: 550, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: DURATION.burst, easing: Easing.out(Easing.cubic) }),
       withTiming(0, { duration: 1, easing: Easing.linear }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps

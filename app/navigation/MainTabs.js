@@ -1,15 +1,24 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
 import { HIT, RADIUS, SPACE, TAB_BAR, TYPE, tabBarOffset } from '../theme/layout';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useTransitionMs } from '../hooks/useTransitionMs';
 import { SpringPressable } from '../components/SpringPressable';
+import { DURATION, resizeTransition } from '../theme/motion';
 import { ShelfScreen } from '../screens/shelf/ShelfScreen';
 import { RecipesScreen } from '../screens/recipes/RecipesScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
+
+// Tabs resize as the label moves to the new active tab. Both follow the
+// system Reduce Motion setting.
+const TAB_LAYOUT = resizeTransition();
+const LABEL_IN = FadeIn.duration(DURATION.fast);
+const LABEL_OUT = FadeOut.duration(DURATION.fast);
 
 const Tab = createBottomTabNavigator();
 
@@ -26,6 +35,8 @@ function CustomTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  // The ink pill fades in as it springs to its new width.
+  const fill = { transitionProperty: 'backgroundColor', transitionDuration: useTransitionMs(DURATION.fast) };
 
   return (
     <View style={[styles.bar, { bottom: tabBarOffset(insets.bottom) }]} accessibilityRole="tablist">
@@ -46,7 +57,8 @@ function CustomTabBar({ state, descriptors, navigation }) {
           <SpringPressable
             key={route.key}
             onPress={onPress}
-            style={[styles.tab, focused && styles.tabActive]}
+            style={[styles.tab, focused && styles.tabActive, fill]}
+            layout={TAB_LAYOUT}
             accessible
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
@@ -58,7 +70,11 @@ function CustomTabBar({ state, descriptors, navigation }) {
               size={22}
               color={focused ? colors.onSolid : colors.inkMuted}
             />
-            {focused && <Text style={styles.label}>{label}</Text>}
+            {focused && (
+              <Animated.Text entering={LABEL_IN} exiting={LABEL_OUT} style={styles.label} numberOfLines={1}>
+                {label}
+              </Animated.Text>
+            )}
           </SpringPressable>
         );
       })}
@@ -102,6 +118,9 @@ function makeStyles(colors) {
       justifyContent: 'center',
       gap: SPACE.s,
       borderRadius: RADIUS.pill,
+      // The label is laid out at its final width while the pill springs.
+      overflow: 'hidden',
+      backgroundColor: 'transparent',
     },
     tabActive: { backgroundColor: colors.solid, paddingHorizontal: SPACE.m },
     label: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.small, color: colors.onSolid },

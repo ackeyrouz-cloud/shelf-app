@@ -1,11 +1,15 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { resizeTransition } from '../../theme/motion';
 import { useTheme } from '../../context/ThemeContext';
 import type { ThemeColors } from '../../theme/colors';
 import { FONTS } from '../../theme/fonts';
 import { HIT, RADIUS, SPACE, TYPE } from '../../theme/layout';
 import { SpringPressable } from '../SpringPressable';
+
+// Follows the system Reduce Motion setting.
+const RESIZE = resizeTransition();
 
 interface Props {
   label: string;
@@ -23,6 +27,7 @@ export function TrainingChip({ label, detail, onPress }: Props) {
     <SpringPressable
       onPress={onPress}
       style={styles.chip}
+      layout={RESIZE}
       accessible
       accessibilityRole="button"
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
@@ -51,6 +56,8 @@ function makeStyles(colors: ThemeColors) {
       paddingHorizontal: SPACE.m,
       borderRadius: RADIUS.pill,
       backgroundColor: colors.chip,
+      // Text is laid out at its final width while the chip springs.
+      overflow: 'hidden',
     },
     label: { flexShrink: 1, fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.ink },
     detail: { fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.ink },

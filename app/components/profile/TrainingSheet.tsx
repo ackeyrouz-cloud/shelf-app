@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import Animated from 'react-native-reanimated';
+import { useTransitionMs } from '../../hooks/useTransitionMs';
+import { DURATION } from '../../theme/motion';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../context/ThemeContext';
 import type { ThemeColors } from '../../theme/colors';
@@ -75,6 +78,12 @@ export function TrainingSheet({
 }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const fade = useTransitionMs(DURATION.fast);
+  const chipFade = useMemo(
+    () => ({ transitionProperty: ['backgroundColor', 'opacity'], transitionDuration: fade }) as const,
+    [fade],
+  );
+  const textFade = useMemo(() => ({ transitionProperty: 'color', transitionDuration: fade }) as const, [fade]);
   const [creatingOpen, setCreatingOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -177,14 +186,16 @@ export function TrainingSheet({
                     key={type.id}
                     onPress={press}
                     disabled={off}
-                    style={[styles.type, active && styles.typeActive, off && styles.off]}
+                    style={[styles.type, active && styles.typeActive, off && styles.off, chipFade]}
                     accessible
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
                     accessibilityLabel={type.name}
                     onAccessibilityTap={off ? undefined : press}
                   >
-                    <Text style={[styles.typeText, active && styles.typeTextActive]}>{type.name}</Text>
+                    <Animated.Text style={[styles.typeText, active && styles.typeTextActive, textFade]}>
+                      {type.name}
+                    </Animated.Text>
                   </SpringPressable>
                 );
               })}

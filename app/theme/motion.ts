@@ -1,3 +1,5 @@
+import { LinearTransition } from 'react-native-reanimated';
+
 // Shelf's one motion language. Values are taken from the springs already in
 // the app; components move onto these during the redesign.
 export const SPRING = {
@@ -7,6 +9,31 @@ export const SPRING = {
   arrive: { damping: 11, stiffness: 190, mass: 0.7 }, // one visible bounce: hero moments only
 } as const;
 
-export const DURATION = { fast: 180, base: 300, enter: 320, hero: 900 } as const;
+export const DURATION = {
+  fast: 180,
+  base: 300,
+  enter: 320,
+  hero: 900,
+  // Target-hit celebration: the glow rises and fades, particles fly out.
+  glowIn: 220,
+  glowOut: 650,
+  burst: 550,
+} as const;
 
 export const STAGGER_MS = 70;
+
+// How far a pressed element shrinks: 0.96 for buttons and chips, 0.98 for the
+// large hero ring (a big surface needs less travel to read as pressed). `pop`
+// is the small bump that confirms an amount went up.
+export const SCALE = { press: 0.96, hero: 0.98, pop: 1.06 } as const;
+
+// How far the ring slides in from the side after a day change.
+export const SLIDE = 24;
+
+// Springs a view to its new size; layout transitions follow Reduce Motion.
+export function resizeTransition() {
+  return LinearTransition.springify()
+    .damping(SPRING.snap.damping)
+    .stiffness(SPRING.snap.stiffness)
+    .mass(SPRING.snap.mass);
+}
