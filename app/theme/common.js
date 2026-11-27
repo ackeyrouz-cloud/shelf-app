@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { FONTS } from './fonts';
+import { tabContentPadding } from './layout';
 
 // Shared style atoms reused across screens — layout shells, the card
 // surface, text inputs, chip shape, the primary CTA's shape, the one dark
@@ -10,20 +11,13 @@ import { FONTS } from './fonts';
 // now isDark, for the hero's dark-mode glow halo) must be read at render
 // time via useCommonStyles() so styles pick up the active theme.
 export function makeCommonStyles(colors, isDark = false, tabBarInsetBottom = 0) {
-  // The floating pill tab bar (MainTabs): paddingTop 10 + paddingBottom 8
-  // + each tab's own minHeight 44, plus its own marginBottom 10 lifting
-  // it off the screen edge — the real, measured clearance a tab screen's
-  // scroll content needs above the safe-area inset, not a guessed flat
-  // number. A plain stack-pushed screen (no tab bar at all) uses `wrap`
-  // and gets a much smaller, fixed padding instead.
-  const TAB_BAR_CLEARANCE = 10 + 8 + 44 + 10 + 20; // + 20px gutter so content doesn't sit flush against it
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
     wrap: { paddingHorizontal: 16, paddingBottom: 40 },
-    // Only MainTabs' own 3 screens (Shelf, Recipes, Profile) use this —
-    // every other screen is stack-pushed with no floating tab bar
-    // beneath it and doesn't need this much clearance.
-    tabScreenWrap: { paddingHorizontal: 16, paddingBottom: TAB_BAR_CLEARANCE + tabBarInsetBottom },
+    // Only MainTabs' own screens use this: the tab bar floats over their
+    // content, so the last row needs room to scroll clear of it. Their
+    // SafeAreaView must leave the bottom edge to this padding.
+    tabScreenWrap: { paddingHorizontal: 16, paddingBottom: tabContentPadding(tabBarInsetBottom) },
     header: { paddingTop: 24, paddingBottom: 12 },
 
     // Screen-identifying label (PROFILE / RECIPES / SHELF / ...) — always

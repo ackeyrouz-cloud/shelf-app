@@ -41,9 +41,10 @@ import {
   deleteTrainingType,
   describeTrainingTypeError,
   INTENSITY_LEVELS,
+  nextIntensity,
 } from '../../lib/trainingTypes';
 import { buildPresetPlan } from '../../lib/trainingPresets';
-import { applyTrainingDayAdjustment, trainingCarbMultiplier } from '../../lib/targets';
+import { applyTrainingDayAdjustment, trainingCarbPercent, formatCarbPercent } from '../../lib/targets';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const ROW_HEIGHT = 56;
@@ -214,8 +215,7 @@ export function TrainingScreen({ navigation }) {
     () => applyTrainingDayAdjustment(baseTargets, todayType, todayEntry.intensity),
     [baseTargets, todayType, todayEntry.intensity],
   );
-  const multiplier = trainingCarbMultiplier(todayType, todayEntry.intensity);
-  const percent = Math.round((multiplier - 1) * 100);
+  const carbPercent = formatCarbPercent(trainingCarbPercent(todayType, todayEntry.intensity));
 
   const writeDay = async (index, nextEntry) => {
     const date = weekDates[index];
@@ -253,7 +253,8 @@ export function TrainingScreen({ navigation }) {
       return;
     }
     const type = types.find((t) => t.id === typeId);
-    const intensity = previous?.typeId ? previous.intensity : type?.intensity || 'moderate';
+    const previousType = types.find((t) => t.id === previous?.typeId);
+    const intensity = nextIntensity(previousType, previous, type);
     await writeDay(dayIndex, { typeId, intensity });
   };
 
@@ -435,8 +436,7 @@ export function TrainingScreen({ navigation }) {
                     {todayType.emoji} {todayType.name}
                   </Text>
                   <Text style={styles.todayIntensity}>
-                    {intensityLabel(todayEntry.intensity)} intensity · carbs {percent >= 0 ? '+' : ''}
-                    {percent}%
+                    {intensityLabel(todayEntry.intensity)} intensity · carbs {carbPercent}
                   </Text>
                   <View style={styles.compareRow}>
                     <View style={styles.compareCol}>

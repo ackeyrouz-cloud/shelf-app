@@ -1,4 +1,4 @@
-import { INTENSITY_SCALARS, type Intensity } from './trainingConstants';
+import { CARB_MULTIPLIERS, type Intensity } from './trainingConstants';
 
 export type Sex = 'male' | 'female';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
@@ -31,7 +31,6 @@ export interface CalculatedTargets extends MacroTargets {
 
 /** The fields of a training_types row the math needs. */
 export interface TrainingTypeLike {
-  carb_multiplier: number | string;
   intensity?: Intensity | null;
 }
 
@@ -151,25 +150,30 @@ export function calculateTargets({
 // displayed calorie target always matches what the macro bars actually sum
 // to.
 //
-// Two independent axes combine multiplicatively: the chosen type's own
-// carb_multiplier (a muscle-group/activity baseline, e.g. Legs runs higher
-// than Push) times that specific day's intensity scalar (see
-// lib/trainingConstants.ts's INTENSITY_SCALARS — "Rest" intensity pulls the
-// result back down toward a true rest day even if a muscle-group type is
-// still selected; "Hard" pushes it up further). Neither axis alone decides
-// the outcome, and this always multiplies against the caller's BASE
-// targets — never against an already-adjusted value — so switching types
-// several times in a row for the same day can't compound.
+// The day's intensity alone sets the multiplier (CARB_MULTIPLIERS). It always
+// applies to the caller's BASE targets, never to an already-adjusted value,
+// so switching intensity several times for the same day can't compound.
 
 // `type` is a training_types row (or null/undefined for "not set"); returns
-// 1 (no adjustment) when there's no type. Exposed separately from
-// applyTrainingDayAdjustment so callers that only need the percentage (the
-// Training card's "carbs +25%" summary line) don't have to re-derive it
-// from a full targets object.
-export function trainingCarbMultiplier(type: TrainingTypeLike | null | undefined, intensity?: Intensity | null): number {
+// 1 (no adjustment) when there's no type.
+export function trainingCarbMultiplier(
+  type: TrainingTypeLike | null | undefined,
+  intensity?: Intensity | null,
+): number {
   if (!type) return 1;
-  const resolvedIntensity = intensity || type.intensity || 'moderate';
-  return Number(type.carb_multiplier) * (INTENSITY_SCALARS[resolvedIntensity] ?? 1);
+  return CARB_MULTIPLIERS[intensity || type.intensity || 'moderate'] ?? 1;
+}
+
+/** Whole-percent carb change for a day, e.g. 10 or -15. */
+export function trainingCarbPercent(type: TrainingTypeLike | null | undefined, intensity?: Intensity | null): number {
+  return Math.round((trainingCarbMultiplier(type, intensity) - 1) * 100);
+}
+
+/** "+10%", "0%", "−15%". */
+export function formatCarbPercent(percent: number): string {
+  if (percent > 0) return `+${percent}%`;
+  if (percent < 0) return `\u2212${Math.abs(percent)}%`;
+  return '0%';
 }
 
 // baseTargets = { calories, proteinG, carbsG, fatG, fiberG } — the same shape

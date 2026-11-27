@@ -1,69 +1,79 @@
 import React, { useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  useReducedMotion,
+  withSpring,
+  runOnJS,
+} from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
-import { HARVEST_GRADIENT, HARVEST_GRADIENT_START, HARVEST_GRADIENT_END } from '../theme/gradients';
+import { SPACE, TYPE } from '../theme/layout';
+import { SPRING } from '../theme/motion';
 import { localDateString } from '../lib/mealLogs';
 import { trainingWeekDates } from '../lib/trainingDay';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const SWIPE_THRESHOLD = 50;
-const SPRING = { damping: 18, stiffness: 260, mass: 0.7 };
+const CIRCLE = 40;
+// Longer names don't fit a seventh of the width, so their emoji stands in.
+const MAX_NAME_LENGTH = 6;
+// The swipe's equivalent for VoiceOver.
+const WEEK_ACTIONS = [
+  { name: 'previousWeek', label: 'Previous week' },
+  { name: 'nextWeek', label: 'Next week' },
+];
 
-// A tiny wrapper so each bubble is independently tappable without a
-// spring-scale press effect (SpringPressable's scale would conflict with
-// reading the strip's own emoji/number at a glance — the "press
-// feedback" here is the selection ring, not a scale animation).
-function DayButton({ date, isToday, isSelected, emoji, colors, onSelectDate }) {
-  const styles = useMemo(() => makeBubbleStyles(colors), [colors]);
-  const dayNum = date.getDate();
+// No press-scale here: the selected circle is the feedback, and scaling would
+// make the number and type name harder to read mid-tap.
+function DayButton({ date, isToday, isSelected, type, styles, onSelectDate, onChangeWeek }) {
+  const typeName = type?.name;
+  const shortName = typeName && typeName.length > MAX_NAME_LENGTH ? type.emoji : typeName;
+  const strong = isSelected && styles.strong;
   return (
     <Pressable
       onPress={() => {
         Haptics.selectionAsync();
         onSelectDate(date);
       }}
-      hitSlop={4}
       style={styles.col}
+      accessibilityActions={WEEK_ACTIONS}
+      onAccessibilityAction={(e) => onChangeWeek(e.nativeEvent.actionName === 'nextWeek' ? 1 : -1)}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isSelected }}
+      accessibilityLabel={`${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric' })}, ${
+        typeName || 'no training set'
+      }${isToday ? ', today' : ''}`}
     >
-      <Text style={styles.letter}>{DAY_LETTERS[(date.getDay() + 6) % 7]}</Text>
-      <View style={[styles.bubbleOuter, isSelected && !isToday && styles.bubbleSelected]}>
-        {isToday ? (
-          <View style={styles.ringWrap}>
-            <LinearGradient
-              colors={HARVEST_GRADIENT}
-              start={HARVEST_GRADIENT_START}
-              end={HARVEST_GRADIENT_END}
-              style={StyleSheet.absoluteFillObject}
-            />
-            <View style={styles.bubbleInner}>
-              <Text style={styles.bubbleGlyph}>{emoji || dayNum}</Text>
-            </View>
-          </View>
-        ) : (
-          <View style={styles.bubbleInner}>
-            <Text style={[styles.bubbleGlyph, !emoji && styles.bubbleGlyphMuted]}>{emoji || dayNum}</Text>
-          </View>
-        )}
+      <Text style={[styles.text, strong]}>{DAY_LETTERS[(date.getDay() + 6) % 7]}</Text>
+      <View
+        style={[
+          styles.circle,
+          !typeName && styles.circleEmpty,
+          isToday && styles.circleToday,
+          isSelected && styles.circleSelected,
+        ]}
+      >
+        <Text style={[styles.number, isSelected && styles.numberSelected]}>{date.getDate()}</Text>
       </View>
+      <Text style={[styles.text, strong]} numberOfLines={1}>
+        {shortName || '—'}
+      </Text>
     </Pressable>
   );
 }
 
-// 7 day bubbles for one calendar week — today gets the harvest-gradient
-// ring, any day with a type set shows that type's emoji instead of its
-// date number. Swiping the strip left/right moves a whole week at a
-// time; tapping any bubble (past or future, within the shown week)
-// selects it. The horizontal Pan uses the same activeOffsetX/failOffsetY
-// shape as RecipeCard's swipe so it never fights the screen's own
-// vertical scroll.
+// 7 days of one calendar week. Swiping the strip moves a whole week; tapping
+// a day selects it. The horizontal Pan uses activeOffsetX/failOffsetY so it
+// never fights vertical scrolling.
 export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, types, onSelectDate, onChangeWeek }) {
   const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const translateX = useSharedValue(0);
+  const reducedMotion = useReducedMotion();
   const dates = useMemo(() => trainingWeekDates(weekStart), [weekStart]);
   const typeById = useMemo(() => {
     const map = {};
@@ -80,7 +90,7 @@ export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, type
     .activeOffsetX([-12, 12])
     .failOffsetY([-10, 10])
     .onUpdate((e) => {
-      translateX.value = e.translationX;
+      if (!reducedMotion) translateX.value = e.translationX;
     })
     .onEnd((e) => {
       if (e.translationX < -SWIPE_THRESHOLD) {
@@ -88,14 +98,16 @@ export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, type
       } else if (e.translationX > SWIPE_THRESHOLD) {
         runOnJS(changeWeek)(-1);
       }
-      translateX.value = withSpring(0, SPRING);
+    })
+    .onFinalize(() => {
+      translateX.value = withSpring(0, SPRING.snap);
     });
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: translateX.value }] }));
 
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View style={[{ flexDirection: 'row', justifyContent: 'space-between' }, style]}>
+      <Animated.View style={[styles.row, style]}>
         {dates.map((date) => {
           const key = localDateString(date);
           const entry = trainingMap[key];
@@ -106,9 +118,10 @@ export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, type
               date={date}
               isToday={key === todayKey}
               isSelected={key === localDateString(selectedDate)}
-              emoji={type?.emoji}
-              colors={colors}
+              type={type}
+              styles={styles}
               onSelectDate={onSelectDate}
+              onChangeWeek={changeWeek}
             />
           );
         })}
@@ -117,31 +130,26 @@ export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, type
   );
 }
 
-function makeBubbleStyles(colors) {
+function makeStyles(colors) {
   return StyleSheet.create({
-    col: { alignItems: 'center', gap: 6, width: 38 },
-    letter: { fontFamily: FONTS.bodyBold, fontSize: 10, color: colors.inkMuted, letterSpacing: 0.4 },
-    bubbleOuter: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-    bubbleSelected: { borderWidth: 2, borderColor: colors.primary, borderRadius: 18 },
-    ringWrap: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      overflow: 'hidden',
+    row: { flexDirection: 'row' },
+    col: { flex: 1, alignItems: 'center', gap: SPACE.s },
+    text: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted },
+    strong: { fontFamily: FONTS.displayExtraBold, color: colors.ink },
+    circle: {
+      width: CIRCLE,
+      height: CIRCLE,
+      borderRadius: CIRCLE / 2,
+      borderWidth: 2,
+      borderColor: 'transparent',
+      backgroundColor: colors.chip,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
     },
-    bubbleInner: {
-      width: 30,
-      height: 30,
-      borderRadius: 15,
-      backgroundColor: colors.surfaceAlt,
-      alignItems: 'center',
-      justifyContent: 'center',
-      margin: 3,
-    },
-    bubbleGlyph: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.ink },
-    bubbleGlyphMuted: { color: colors.inkMuted, fontFamily: FONTS.bodySemiBold },
+    circleEmpty: { backgroundColor: 'transparent', borderStyle: 'dashed', borderColor: colors.track },
+    circleToday: { borderStyle: 'solid', borderColor: colors.solid },
+    circleSelected: { borderStyle: 'solid', borderColor: colors.solid, backgroundColor: colors.solid },
+    number: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.small, color: colors.ink },
+    numberSelected: { color: colors.onSolid },
   });
 }

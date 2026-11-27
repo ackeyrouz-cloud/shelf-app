@@ -33,7 +33,7 @@ export function QuickSetupSheet({ visible, onClose, onPick, applying, onOpenAIBu
             onPress={() => handlePick(preset)}
             haptic={null}
             disabled={applying}
-            style={[styles.card, { backgroundColor: colors.surfaceSoft, borderColor: colors.hairline }]}
+            style={[styles.card, { backgroundColor: colors.chip, borderColor: colors.hairline }]}
           >
             {applying && pickedKey === preset.key ? (
               <ActivityIndicator size="small" color={colors.primary} />

@@ -60,6 +60,26 @@ export const LIGHT_COLORS = {
 
   errorBg: 'rgba(194,59,64,0.08)',
   errorText: '#C23B40',
+
+  // Redesign surfaces: a cream page, white cards, and solid ink for every
+  // action that isn't the screen's one gradient element.
+  canvas: '#FBF7EF',
+  card: '#FFFFFF',
+  chip: '#F5F1E8',
+  solid: '#0E2A22',
+  onSolid: '#FFFFFF',
+  track: '#ECE6DA',
+  scrim: 'rgba(14,42,34,0.32)',
+  sheetShadow: '0 -12px 32px -8px rgba(61,42,20,0.25)',
+  // The slider's white knob and its unfilled track.
+  thumb: '#FFFFFF',
+  sliderTrack: '#ECE6DA',
+  thumbShadow: '0 4px 12px rgba(0,0,0,0.24)',
+  shadow: '0 8px 24px rgba(61,42,20,0.08)',
+  // The warm halo behind the calorie ring, centre to edge.
+  glowInner: 'rgba(255,138,76,0.12)',
+  glowMid: 'rgba(255,201,77,0.08)',
+  glowOuter: 'rgba(255,201,77,0)',
 };
 
 export type ThemeColors = Record<keyof typeof LIGHT_COLORS, string>;
@@ -94,4 +114,20 @@ export const DARK_COLORS: ThemeColors = {
 
   errorBg: 'rgba(255,148,148,0.12)',
   errorText: '#FF9494',
+
+  canvas: '#0B241C',
+  card: '#123B2E',
+  chip: '#1A4A3A',
+  solid: '#FFFFFF',
+  onSolid: '#0E2A22',
+  track: 'rgba(255,255,255,0.12)',
+  scrim: 'rgba(0,0,0,0.48)',
+  sheetShadow: '0 -12px 32px -8px rgba(0,0,0,0.48)',
+  thumb: '#FFFFFF',
+  sliderTrack: 'rgba(255,255,255,0.24)',
+  thumbShadow: '0 4px 12px rgba(0,0,0,0.24)',
+  shadow: '0 8px 24px rgba(0,0,0,0.32)',
+  glowInner: 'rgba(255,138,76,0.12)',
+  glowMid: 'rgba(255,201,77,0.08)',
+  glowOuter: 'rgba(255,201,77,0)',
 };

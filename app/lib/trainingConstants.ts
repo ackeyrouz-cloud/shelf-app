@@ -12,23 +12,31 @@ export const INTENSITY_LEVELS: { v: Intensity; label: string }[] = [
   { v: 'hard', label: 'Hard' },
 ];
 
-// Plain-language meaning + an illustrative, fixed carb-effect badge shown
-// next to each option in pickers/the creation form — deliberately NOT the
-// same number trainingCarbMultiplier() computes (that depends on which
-// type intensity is paired with); this is just a rough mental model for
-// "what does Hard generally mean" while choosing, before a type is even
-// picked.
-export const INTENSITY_INFO: Record<Intensity, { description: string; effect: string }> = {
-  rest: { description: 'Recovery day', effect: '−15%' },
-  light: { description: 'Walk, yoga, easy session under 45 min', effect: '0%' },
-  moderate: { description: 'Normal workout or run', effect: '+10%' },
-  hard: { description: 'Heavy lifting, intense sport, long session', effect: '+25%' },
+// Plain-language meaning of each level, shown next to the option in the
+// creation form. The percent beside it comes from lib/targets, never from
+// a string here.
+export const INTENSITY_INFO: Record<Intensity, { description: string }> = {
+  rest: { description: 'Recovery day' },
+  light: { description: 'Walk, yoga, easy session under 45 min' },
+  moderate: { description: 'Normal workout or run' },
+  hard: { description: 'Heavy lifting, intense sport, long session' },
 };
 
-// Multiplies on top of a type's own carb_multiplier for the specific
-// day's dial — see applyTrainingDayAdjustment in targets.ts for how the
-// two combine. "Rest" intensity deliberately pulls a day back toward a
-// true rest day's adjustment even if a muscle-group type is still
-// selected (picked Legs but it was an easy session), rather than the
-// type alone deciding the outcome.
-export const INTENSITY_SCALARS: Record<Intensity, number> = { rest: 0.7, light: 0.9, moderate: 1.0, hard: 1.15 };
+// The one table of carb adjustments. A day's intensity alone decides how its
+// carb target moves; the training type does not (it still steers recipe
+// suggestions). Read it through lib/targets so every shown percent matches
+// the math.
+export const CARB_MULTIPLIERS: Record<Intensity, number> = { rest: 0.85, light: 1, moderate: 1.1, hard: 1.25 };
+
+// The intensity a day gets when its type changes. A day keeps what the user
+// dialed in, except around a rest type: picking one means Rest, and leaving
+// one takes the new type's own suggestion.
+export function nextIntensity(
+  previousType: { intensity?: Intensity | null } | null | undefined,
+  previousEntry: { typeId: string | null; intensity: Intensity } | null | undefined,
+  newType: { intensity?: Intensity | null } | null | undefined,
+): Intensity {
+  const suggested = newType?.intensity || 'moderate';
+  if (suggested === 'rest' || previousType?.intensity === 'rest') return suggested;
+  return previousEntry?.typeId ? previousEntry.intensity : suggested;
+}

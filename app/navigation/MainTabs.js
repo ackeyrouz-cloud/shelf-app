@@ -1,114 +1,67 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  useAnimatedProps,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-  interpolateColor,
-} from 'react-native-reanimated';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
-import { HARVEST_GRADIENT, HARVEST_GRADIENT_START, HARVEST_GRADIENT_END } from '../theme/gradients';
+import { HIT, RADIUS, SPACE, TAB_BAR, TYPE, tabBarOffset } from '../theme/layout';
 import { SpringPressable } from '../components/SpringPressable';
 import { ShelfScreen } from '../screens/shelf/ShelfScreen';
 import { RecipesScreen } from '../screens/recipes/RecipesScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 
 const Tab = createBottomTabNavigator();
-const AnimatedIonicons = Animated.createAnimatedComponent(Ionicons);
 
-// One signature color system for the tab bar, not a different hue per
-// tab: inactive is always inkMuted, active is always ink — sitting on the
-// small gradient pill that appears behind the active icon — so the only
-// thing that changes between tabs is which glyph is filled in, not which
-// color means "active." The outline->filled glyph swap is still a hard
-// cut (there's no interpolating between two different icon shapes); only
-// the color cross-fades, 150ms.
 const TAB_CONFIG = {
   Shelf: { icon: 'archive', iconOutline: 'archive-outline' },
   Recipes: { icon: 'restaurant', iconOutline: 'restaurant-outline' },
   Profile: { icon: 'person-circle', iconOutline: 'person-circle-outline' },
 };
 
-function TabIcon({ focused, activeIcon, inactiveIcon, activeColor, inactiveColor }) {
-  const progress = useSharedValue(focused ? 1 : 0);
-  const pillOpacity = useSharedValue(focused ? 1 : 0);
-  useEffect(() => {
-    progress.value = withTiming(focused ? 1 : 0, { duration: 150 });
-    pillOpacity.value = withTiming(focused ? 1 : 0, { duration: 150 });
-  }, [focused]);
-  const animatedProps = useAnimatedProps(() => ({
-    color: interpolateColor(progress.value, [0, 1], [inactiveColor, activeColor]),
-  }));
-  const pillStyle = useAnimatedStyle(() => ({
-    opacity: pillOpacity.value,
-    transform: [{ scale: 0.7 + pillOpacity.value * 0.3 }],
-  }));
-
-  return (
-    <View style={styles.iconWrap}>
-      <Animated.View style={[styles.activePill, pillStyle]} pointerEvents="none">
-        <LinearGradient
-          colors={HARVEST_GRADIENT}
-          start={HARVEST_GRADIENT_START}
-          end={HARVEST_GRADIENT_END}
-          style={StyleSheet.absoluteFillObject}
-        />
-      </Animated.View>
-      <AnimatedIonicons name={focused ? activeIcon : inactiveIcon} size={22} animatedProps={animatedProps} />
-    </View>
-  );
-}
-
+// A bar floating over the content. The active tab is an ink pill with its
+// name; the others are icons (still named for VoiceOver). No gradient here:
+// each screen keeps its one gradient element for itself.
 function CustomTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const barStyles = useMemo(() => makeStyles(colors), [colors]);
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   return (
-    <View style={[barStyles.outer, { paddingBottom: Math.max(insets.bottom, 0) }]}>
-      <View style={barStyles.bar}>
-        {state.routes.map((route, index) => {
-          const { options } = descriptors[route.key];
-          const label = options.tabBarLabel ?? options.title ?? route.name;
-          const focused = state.index === index;
-          const config = TAB_CONFIG[route.name];
+    <View style={[styles.bar, { bottom: tabBarOffset(insets.bottom) }]} accessibilityRole="tablist">
+      {state.routes.map((route, index) => {
+        const { options } = descriptors[route.key];
+        const label = options.tabBarLabel ?? options.title ?? route.name;
+        const focused = state.index === index;
+        const config = TAB_CONFIG[route.name];
 
-          const onPress = () => {
-            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
-            }
-          };
+        const onPress = () => {
+          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!focused && !event.defaultPrevented) {
+            navigation.navigate(route.name);
+          }
+        };
 
-          return (
-            <SpringPressable
-              key={route.key}
-              onPress={onPress}
-              style={barStyles.tab}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={label}
-            >
-              <TabIcon
-                focused={focused}
-                activeIcon={config.icon}
-                inactiveIcon={config.iconOutline}
-                activeColor={colors.onGradient}
-                inactiveColor={colors.inkMuted}
-              />
-              <Text style={[barStyles.label, focused && { color: colors.ink, fontFamily: FONTS.bodyBold }]}>
-                {label}
-              </Text>
-            </SpringPressable>
-          );
-        })}
-      </View>
+        return (
+          <SpringPressable
+            key={route.key}
+            onPress={onPress}
+            style={[styles.tab, focused && styles.tabActive]}
+            accessible
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={label}
+            onAccessibilityTap={onPress}
+          >
+            <Ionicons
+              name={focused ? config.icon : config.iconOutline}
+              size={22}
+              color={focused ? colors.onSolid : colors.inkMuted}
+            />
+            {focused && <Text style={styles.label}>{label}</Text>}
+          </SpringPressable>
+        );
+      })}
     </View>
   );
 }
@@ -123,45 +76,34 @@ export function MainTabs() {
   );
 }
 
-const styles = StyleSheet.create({
-  iconWrap: { width: 40, height: 32, alignItems: 'center', justifyContent: 'center' },
-  activePill: {
-    position: 'absolute',
-    width: 40,
-    height: 32,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
-  },
-});
-
 function makeStyles(colors) {
   return StyleSheet.create({
-    outer: { backgroundColor: colors.bg },
     bar: {
+      position: 'absolute',
+      left: TAB_BAR.side,
+      right: TAB_BAR.side,
+      height: TAB_BAR.height,
       flexDirection: 'row',
-      backgroundColor: colors.surfaceSoft,
-      borderRadius: 28,
+      alignItems: 'center',
+      justifyContent: 'space-around',
+      paddingHorizontal: SPACE.s,
+      borderRadius: RADIUS.sheet,
       borderCurve: 'continuous',
-      marginHorizontal: 16,
-      marginBottom: 10,
-      paddingTop: 10,
-      paddingBottom: 8,
       borderWidth: 1,
       borderColor: colors.hairline,
-      boxShadow: '0 12px 28px -8px rgba(255,138,76,0.28)',
+      backgroundColor: colors.card,
+      boxShadow: colors.shadow,
     },
     tab: {
-      flex: 1,
-      minHeight: 44,
+      minWidth: 64,
+      minHeight: HIT,
+      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 3,
+      gap: SPACE.s,
+      borderRadius: RADIUS.pill,
     },
-    label: {
-      fontFamily: FONTS.bodySemiBold,
-      fontSize: 11,
-      color: colors.inkMuted,
-    },
+    tabActive: { backgroundColor: colors.solid, paddingHorizontal: SPACE.m },
+    label: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.small, color: colors.onSolid },
   });
 }

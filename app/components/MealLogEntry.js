@@ -1,21 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Alert } from 'react-native';
-import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
+import { HIT, SPACE, TYPE } from '../theme/layout';
 import { updateMealLogServings, deleteMealLog } from '../lib/mealLogs';
-import { GradientPressable } from './GradientPressable';
+import { InkButton } from './InkButton';
 import { SpringPressable } from './SpringPressable';
 
 function formatTime(isoString) {
   return new Date(isoString).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
-// Tap-to-expand editing (servings adjust + delete), consistent with the
-// tap-to-expand pattern used everywhere else in the app, rather than a
-// swipe gesture — more discoverable and more accessible.
-export function MealLogEntry({ log, onChanged }) {
+// One row of the day's meal card. Tap to adjust servings or delete (more
+// discoverable and accessible than a swipe); long-press deletes.
+export function MealLogEntry({ log, onChanged, divider = false }) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [expanded, setExpanded] = useState(false);
@@ -47,7 +46,7 @@ export function MealLogEntry({ log, onChanged }) {
 
   const confirmDelete = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    Alert.alert('Delete this entry?', `Remove "${log.recipe_title}" from today's log.`, [
+    Alert.alert('Delete this entry?', `Remove "${log.recipe_title}" from your log.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -65,57 +64,75 @@ export function MealLogEntry({ log, onChanged }) {
   };
 
   const totalCalories = Math.round(log.calories_per_serving * log.servings_logged);
+  const time = formatTime(log.logged_at);
+  const meta = log.servings_logged === 1 ? time : `${time} · ${log.servings_logged} servings`;
 
   return (
-    <View style={styles.wrap}>
-      <SpringPressable onPress={toggle} onLongPress={confirmDelete} haptic={null} style={styles.row}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{log.recipe_title}</Text>
-          <Text style={styles.meta}>
-            {log.servings_logged} serving{log.servings_logged === 1 ? '' : 's'} · {formatTime(log.logged_at)}
+    <View style={divider && styles.divider}>
+      <SpringPressable
+        onPress={toggle}
+        onLongPress={confirmDelete}
+        haptic={null}
+        style={styles.row}
+        accessible
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={`${log.recipe_title}, ${totalCalories} calories, ${meta}`}
+        accessibilityHint="Edit or delete this meal"
+        onAccessibilityTap={toggle}
+      >
+        <View style={styles.main}>
+          <Text style={styles.title} numberOfLines={2}>
+            {log.recipe_title}
           </Text>
+          <Text style={styles.meta}>{meta}</Text>
         </View>
-        <Text style={styles.calories}>{totalCalories} kcal</Text>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.inkMuted} />
+        <Text style={styles.calories}>
+          {totalCalories}
+          <Text style={styles.meta}> kcal</Text>
+        </Text>
       </SpringPressable>
 
       {expanded && (
         <View style={styles.panel}>
-          <Text style={styles.panelLabel}>Servings eaten</Text>
           <View style={styles.stepperRow}>
-            <SpringPressable
-              onPress={() => stepServings(-0.5)}
-              haptic={null}
-              hitSlop={8}
-              style={styles.stepperBtn}
-              accessibilityLabel="Decrease servings"
-            >
-              <Feather name="minus" size={16} color={colors.ink} />
-            </SpringPressable>
-            <Text style={styles.stepperValue}>{servings}</Text>
-            <SpringPressable
-              onPress={() => stepServings(0.5)}
-              haptic={null}
-              hitSlop={8}
-              style={styles.stepperBtn}
-              accessibilityLabel="Increase servings"
-            >
-              <Feather name="plus" size={16} color={colors.ink} />
-            </SpringPressable>
+            <Text style={styles.meta}>Servings eaten</Text>
+            <View style={styles.stepper}>
+              <InkButton
+                icon="minus"
+                tone="soft"
+                haptic={null}
+                onPress={() => stepServings(-0.5)}
+                accessibilityLabel="Decrease servings"
+              />
+              <Text style={styles.stepperValue}>{servings}</Text>
+              <InkButton
+                icon="plus"
+                tone="soft"
+                haptic={null}
+                onPress={() => stepServings(0.5)}
+                accessibilityLabel="Increase servings"
+              />
+            </View>
           </View>
 
           <View style={styles.actions}>
-            <SpringPressable onPress={confirmDelete} haptic={null} style={styles.deleteBtn}>
-              <Feather name="trash-2" size={14} color={colors.destructive} />
+            <SpringPressable
+              onPress={confirmDelete}
+              haptic={null}
+              style={styles.deleteBtn}
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel="Delete meal"
+              onAccessibilityTap={confirmDelete}
+            >
               <Text style={styles.deleteText}>Delete</Text>
             </SpringPressable>
-            <GradientPressable
-              onPress={save}
+            <InkButton
+              label={saving ? 'Saving…' : 'Save'}
               disabled={saving || servings === log.servings_logged}
-              style={styles.saveBtn}
-            >
-              <Text style={[styles.saveText, { color: colors.onGradient }]}>{saving ? 'Saving…' : 'Save'}</Text>
-            </GradientPressable>
+              onPress={save}
+            />
           </View>
         </View>
       )}
@@ -125,60 +142,24 @@ export function MealLogEntry({ log, onChanged }) {
 
 function makeStyles(colors) {
   return StyleSheet.create({
-    wrap: {
-      backgroundColor: colors.surfaceAlt,
-      borderRadius: 14,
-      borderCurve: 'continuous',
-      marginBottom: 8,
-      overflow: 'hidden',
-    },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
-    title: { fontFamily: FONTS.bodyBold, fontSize: 14, color: colors.ink },
-    meta: { fontFamily: FONTS.bodyRegular, fontSize: 12, color: colors.inkMuted, marginTop: 2 },
-    calories: { fontFamily: FONTS.displaySemiBold, fontSize: 13, color: colors.ink },
-
-    panel: { paddingHorizontal: 12, paddingBottom: 14, paddingTop: 2 },
-    panelLabel: {
-      fontFamily: FONTS.bodyBold,
-      fontSize: 10.5,
-      letterSpacing: 0.6,
-      textTransform: 'uppercase',
-      color: colors.inkMuted,
-      marginBottom: 8,
-    },
-    stepperRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
-    stepperBtn: {
-      width: 32,
-      height: 32,
-      borderRadius: 10,
-      borderCurve: 'continuous',
-      backgroundColor: colors.bg,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.track },
+    row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m, minHeight: 64, paddingVertical: SPACE.s },
+    main: { flex: 1 },
+    title: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.body, color: colors.ink },
+    meta: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted },
+    calories: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.body, color: colors.ink },
+    panel: { paddingBottom: SPACE.m, gap: SPACE.m },
+    stepperRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    stepper: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m },
     stepperValue: {
-      fontFamily: FONTS.displaySemiBold,
-      fontSize: 17,
-      color: colors.ink,
-      minWidth: 36,
+      minWidth: SPACE.xl,
       textAlign: 'center',
+      fontFamily: FONTS.displayExtraBold,
+      fontSize: TYPE.body,
+      color: colors.ink,
     },
-
-    actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
-    deleteBtn: {
-      flex: 1,
-      flexDirection: 'row',
-      gap: 6,
-      minHeight: 44,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: 999,
-      borderCurve: 'continuous',
-      borderWidth: 1.5,
-      borderColor: `${colors.destructive}40`,
-    },
-    deleteText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.destructive },
-    saveBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-    saveText: { fontFamily: FONTS.bodyBold, fontSize: 12.5 },
+    actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    deleteBtn: { minHeight: HIT, justifyContent: 'center', paddingRight: SPACE.m },
+    deleteText: { fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.destructive },
   });
 }

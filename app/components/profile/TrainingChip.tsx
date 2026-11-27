@@ -1,0 +1,58 @@
+import React, { useMemo } from 'react';
+import { StyleSheet, Text } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
+import type { ThemeColors } from '../../theme/colors';
+import { FONTS } from '../../theme/fonts';
+import { HIT, RADIUS, SPACE, TYPE } from '../../theme/layout';
+import { SpringPressable } from '../SpringPressable';
+
+interface Props {
+  label: string;
+  /** Kept whole even when a long type name has to be cut. */
+  detail?: string;
+  onPress: () => void;
+}
+
+// What today's training does to the targets, in one line; opens the sheet.
+export function TrainingChip({ label, detail, onPress }: Props) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
+  return (
+    <SpringPressable
+      onPress={onPress}
+      style={styles.chip}
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={detail ? `${label}, ${detail}` : label}
+      accessibilityHint="Opens training for this week"
+      onAccessibilityTap={onPress}
+    >
+      <Feather name="activity" size={TYPE.body} color={colors.ink} />
+      <Text style={styles.label} numberOfLines={1}>
+        {label}
+      </Text>
+      {!!detail && <Text style={styles.detail}>· {detail}</Text>}
+      <Feather name="chevron-down" size={TYPE.small} color={colors.ink} />
+    </SpringPressable>
+  );
+}
+
+function makeStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    chip: {
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SPACE.s,
+      minHeight: HIT,
+      maxWidth: '100%',
+      paddingHorizontal: SPACE.m,
+      borderRadius: RADIUS.pill,
+      backgroundColor: colors.chip,
+    },
+    label: { flexShrink: 1, fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.ink },
+    detail: { fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.ink },
+  });
+}

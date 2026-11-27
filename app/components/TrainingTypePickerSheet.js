@@ -56,7 +56,7 @@ export function TrainingTypePickerSheet({
         <SpringPressable
           onPress={() => handlePick(null)}
           haptic={null}
-          style={[styles.row, { backgroundColor: colors.surfaceAlt }]}
+          style={[styles.row, { backgroundColor: colors.chip }]}
         >
           <Text style={styles.rowEmoji}>😌</Text>
           <Text style={[styles.rowLabel, { color: colors.ink }]}>Rest / not planned</Text>
@@ -68,7 +68,7 @@ export function TrainingTypePickerSheet({
             key={type.id}
             onPress={() => handlePick(type.id)}
             haptic={null}
-            style={[styles.row, { backgroundColor: colors.surfaceSoft }]}
+            style={[styles.row, { backgroundColor: colors.chip }]}
           >
             <Text style={styles.rowEmoji}>{type.emoji}</Text>
             <Text style={[styles.rowLabel, { color: colors.ink }]}>{type.name}</Text>
@@ -81,7 +81,7 @@ export function TrainingTypePickerSheet({
             key={type.id}
             onPress={() => handlePick(type.id)}
             haptic={null}
-            style={[styles.row, { backgroundColor: colors.surfaceSoft }]}
+            style={[styles.row, { backgroundColor: colors.chip }]}
           >
             <Text style={styles.rowEmoji}>{type.emoji}</Text>
             <Text style={[styles.rowLabel, { color: colors.ink }]}>{type.name}</Text>

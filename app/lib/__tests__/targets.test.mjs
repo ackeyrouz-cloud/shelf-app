@@ -7,12 +7,13 @@
 // this file imports it directly, unmodified.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateTargets, applyTrainingDayAdjustment } from '../targets.ts';
+import { calculateTargets, applyTrainingDayAdjustment, trainingCarbPercent, formatCarbPercent } from '../targets.ts';
+import { nextIntensity } from '../trainingConstants.ts';
 
 const INTENSITIES = ['rest', 'light', 'moderate', 'hard'];
-// A representative muscle-group type (Push's real carb_multiplier) used
-// to exercise every intensity against every profile below.
-const SAMPLE_TYPE = { carb_multiplier: 1.15 };
+// A representative type used to exercise every intensity against every
+// profile below.
+const SAMPLE_TYPE = { intensity: 'moderate' };
 
 // 10 profiles spanning small/large, male/female, and lose/maintain/gain.
 const PROFILES = [
@@ -195,3 +196,40 @@ for (const profile of PROFILES) {
     );
   });
 }
+
+const EXPECTED_PERCENT = { rest: -15, light: 0, moderate: 10, hard: 25 };
+
+for (const intensity of INTENSITIES) {
+  test(`${intensity}: carb percent is ${EXPECTED_PERCENT[intensity]}, whatever the type`, () => {
+    for (const type of [{ intensity: 'rest' }, { intensity: 'moderate' }, { carb_multiplier: 1.25 }]) {
+      assert.equal(trainingCarbPercent(type, intensity), EXPECTED_PERCENT[intensity]);
+    }
+  });
+
+  test(`${intensity}: shown percent matches the adjusted carb target`, () => {
+    const base = { calories: 2000, proteinG: 150, carbsG: 200, fatG: 60 };
+    const adjusted = applyTrainingDayAdjustment(base, SAMPLE_TYPE, intensity);
+    assert.equal(adjusted.carbsG, Math.round((200 * (100 + trainingCarbPercent(SAMPLE_TYPE, intensity))) / 100));
+  });
+}
+
+test('no type set: 0% and base targets unchanged', () => {
+  const base = { calories: 2000, proteinG: 150, carbsG: 200, fatG: 60 };
+  assert.equal(trainingCarbPercent(null, 'hard'), 0);
+  assert.equal(applyTrainingDayAdjustment(base, null, 'hard'), base);
+});
+
+test('formatCarbPercent signs', () => {
+  assert.equal(formatCarbPercent(10), '+10%');
+  assert.equal(formatCarbPercent(0), '0%');
+  assert.equal(formatCarbPercent(-15), '\u221215%');
+});
+
+test('nextIntensity: keeps the dialed-in value, except around rest types', () => {
+  const push = { intensity: 'moderate' };
+  const rest = { intensity: 'rest' };
+  assert.equal(nextIntensity(null, undefined, push), 'moderate');
+  assert.equal(nextIntensity(push, { typeId: 'a', intensity: 'hard' }, push), 'hard');
+  assert.equal(nextIntensity(push, { typeId: 'a', intensity: 'hard' }, rest), 'rest');
+  assert.equal(nextIntensity(rest, { typeId: 'r', intensity: 'rest' }, push), 'moderate');
+});

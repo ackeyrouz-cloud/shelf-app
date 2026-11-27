@@ -17,6 +17,7 @@ import { useTheme } from '../context/ThemeContext';
 // operation in the app (recipe generation, which can run past a minute)
 // keeps its own progressive status text instead — a skeleton sitting
 // still for 60+ seconds reads as broken, not "almost there."
+/** @param {{ width?: number | string, height?: number, radius?: number, style?: any }} props */
 export function Skeleton({ width = '100%', height = 14, radius = 7, style }) {
   const { colors } = useTheme();
   const pulse = useSharedValue(0.5);

@@ -1,126 +1,122 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
-import { HARVEST_GRADIENT, HARVEST_GRADIENT_START, HARVEST_GRADIENT_END } from '../theme/gradients';
+import { HIT, SPACE, TYPE } from '../theme/layout';
+import { SPRING } from '../theme/motion';
 import { INTENSITY_LEVELS } from '../lib/trainingTypes';
 
 const STEPS = INTENSITY_LEVELS.map((l) => l.v);
-const SPRING = { damping: 20, stiffness: 300, mass: 0.6 };
-const THUMB_SIZE = 40;
+const LAST = STEPS.length - 1;
+const THUMB = 28;
+const DOT = 8;
 
-// A 4-step segmented slider (not a continuous one — intensity only ever
-// takes one of 4 values) with a draggable gradient thumb. Every time the
-// drag crosses into a different step it fires a light haptic immediately
-// (the "tick"), independent of the final onChange, which only fires once
-// per distinct resting step so the caller isn't re-animating targets on
-// every intermediate frame of a drag. Labels sit in their own row BELOW
-// the track, never inside it, so the thumb can never slide over them.
+// A 4-step slider (intensity only takes 4 values). Drag the thumb or tap a
+// label; every step crossed ticks, and the choice is reported once, on
+// release, so one drag is one save. `value` stays the source of truth, so a
+// failed save that reverts it moves the thumb back.
 export function IntensitySlider({ value, onChange, disabled = false }) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [trackWidth, setTrackWidth] = useState(0);
-  // A ref mirrors activeIndex for synchronous reads inside the pan
-  // gesture's per-frame JS callback (it needs the latest value
-  // immediately, not whatever it was at the last render); the state
-  // alongside it is what the segment labels actually render from.
-  const [activeIndex, setActiveIndex] = useState(Math.max(0, STEPS.indexOf(value)));
-  const activeIndexRef = useRef(activeIndex);
+  const saved = Math.max(0, STEPS.indexOf(value));
+  // The step under the finger mid-drag; null when not dragging.
+  const [preview, setPreview] = useState(null);
+  const index = preview ?? saved;
+  const stepWidth = trackWidth / STEPS.length;
   const thumbX = useSharedValue(0);
-  const dragStartX = useSharedValue(0);
+  // Where the thumb is during a drag, kept on the UI thread.
+  const dragIndex = useSharedValue(saved);
+  const dragging = useSharedValue(false);
 
-  const stepWidth = trackWidth > 0 ? trackWidth / STEPS.length : 0;
-  const indexToX = (index) => index * stepWidth + stepWidth / 2 - THUMB_SIZE / 2;
-
-  // Re-sync the thumb's resting position when `value` changes from
-  // outside (e.g. switching to a different day) without a drag in
-  // flight. This has to live in an effect, not directly in the render
-  // body — React only tolerates a conditional setState mid-render when
-  // nothing else about the tree forces repeated remounts, and doing it
-  // here instead removes that fragility entirely (this is what was
-  // actually causing Profile's "Too many re-renders" crash).
   useEffect(() => {
-    if (trackWidth <= 0) return;
-    const targetIndex = Math.max(0, STEPS.indexOf(value));
-    if (activeIndexRef.current !== targetIndex) {
-      activeIndexRef.current = targetIndex;
-      setActiveIndex(targetIndex);
-      thumbX.value = withSpring(indexToX(targetIndex), SPRING);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, trackWidth]);
+    if (stepWidth <= 0 || dragging.value) return;
+    dragIndex.value = saved;
+    thumbX.value = withSpring(saved * stepWidth + (stepWidth - THUMB) / 2, SPRING.snap);
+  }, [saved, stepWidth, thumbX, dragIndex, dragging]);
 
-  const commitIndex = (index) => {
-    if (activeIndexRef.current !== index) {
-      activeIndexRef.current = index;
-      setActiveIndex(index);
-      onChange(STEPS[index]);
-    }
-  };
-  const tickHaptic = () => {
+  const select = (next) => {
+    if (disabled || next === saved) return;
     Haptics.selectionAsync();
+    onChange(STEPS[next]);
+  };
+
+  const showPreview = (next) => {
+    Haptics.selectionAsync();
+    setPreview(next);
+  };
+
+  const release = (next) => {
+    setPreview(null);
+    if (next !== saved) onChange(STEPS[next]);
   };
 
   const pan = Gesture.Pan()
     .enabled(!disabled)
+    .activeOffsetX([-8, 8])
+    .failOffsetY([-10, 10])
     .onStart(() => {
-      dragStartX.value = thumbX.value;
+      dragging.value = true;
     })
     .onUpdate((e) => {
-      const raw = dragStartX.value + e.translationX;
-      const clamped = Math.min(trackWidth - THUMB_SIZE, Math.max(0, raw));
-      thumbX.value = clamped;
-      const index = Math.min(STEPS.length - 1, Math.max(0, Math.round((clamped + THUMB_SIZE / 2) / stepWidth - 0.5)));
-      if (index !== activeIndexRef.current) {
-        runOnJS(tickHaptic)();
-        runOnJS(commitIndex)(index);
+      if (stepWidth <= 0) return;
+      thumbX.value = Math.min(trackWidth - THUMB, Math.max(0, e.x - THUMB / 2));
+      const next = Math.min(LAST, Math.max(0, Math.floor(e.x / stepWidth)));
+      if (next !== dragIndex.value) {
+        dragIndex.value = next;
+        runOnJS(showPreview)(next);
       }
     })
-    .onEnd(() => {
-      thumbX.value = withSpring(indexToX(activeIndexRef.current), SPRING);
+    .onFinalize((_, success) => {
+      if (!dragging.value) return;
+      dragging.value = false;
+      // A cancelled drag goes back to the saved step.
+      if (!success) dragIndex.value = saved;
+      thumbX.value = withSpring(dragIndex.value * stepWidth + (stepWidth - THUMB) / 2, SPRING.snap);
+      runOnJS(release)(dragIndex.value);
     });
 
   const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: thumbX.value }] }));
 
-  const tapStep = (index) => {
-    if (disabled || index === activeIndexRef.current) return;
-    Haptics.selectionAsync();
-    commitIndex(index);
-    thumbX.value = withSpring(indexToX(index), SPRING);
-  };
-
   return (
-    <View>
-      <View
-        style={[styles.track, disabled && styles.trackDisabled]}
-        onLayout={(e) => {
-          const w = e.nativeEvent.layout.width;
-          setTrackWidth(w);
-          thumbX.value = (w / STEPS.length) * activeIndexRef.current + w / STEPS.length / 2 - THUMB_SIZE / 2;
-        }}
-      >
-        {trackWidth > 0 && (
-          <GestureDetector gesture={pan}>
-            <Animated.View style={[styles.thumb, thumbStyle]}>
-              <LinearGradient
-                colors={HARVEST_GRADIENT}
-                start={HARVEST_GRADIENT_START}
-                end={HARVEST_GRADIENT_END}
-                style={StyleSheet.absoluteFillObject}
-              />
-            </Animated.View>
-          </GestureDetector>
-        )}
-      </View>
-      <View style={styles.labelsRow}>
+    <View
+      style={disabled && styles.disabled}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel="Intensity"
+      accessibilityState={{ disabled }}
+      accessibilityValue={{ min: 0, max: LAST, now: Math.round(index), text: INTENSITY_LEVELS[index].label }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => {
+        const delta = e.nativeEvent.actionName === 'increment' ? 1 : -1;
+        select(Math.min(LAST, Math.max(0, index + delta)));
+      }}
+    >
+      <GestureDetector gesture={pan}>
+        <View style={styles.touch} onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}>
+          {trackWidth > 0 && (
+            <>
+              <View style={[styles.line, { left: stepWidth / 2, width: stepWidth * LAST }]} />
+              <View style={[styles.line, styles.lineFilled, { left: stepWidth / 2, width: stepWidth * index }]} />
+              {STEPS.map((step, i) => (
+                <View
+                  key={step}
+                  style={[styles.dot, i <= index && styles.dotFilled, { left: stepWidth * (i + 0.5) - DOT / 2 }]}
+                />
+              ))}
+              <Animated.View style={[styles.thumb, thumbStyle]} />
+            </>
+          )}
+        </View>
+      </GestureDetector>
+      <View style={styles.labels}>
         {INTENSITY_LEVELS.map((level, i) => (
-          <View key={level.v} style={styles.segment} onTouchEnd={() => tapStep(i)}>
-            <Text style={[styles.segmentLabel, i === activeIndex && styles.segmentLabelActive]}>{level.label}</Text>
-          </View>
+          <Pressable key={level.v} style={styles.segment} onPress={() => select(i)} accessible={false}>
+            <Text style={[styles.label, i === index && styles.labelActive]}>{level.label}</Text>
+          </Pressable>
         ))}
       </View>
     </View>
@@ -129,29 +125,38 @@ export function IntensitySlider({ value, onChange, disabled = false }) {
 
 function makeStyles(colors) {
   return StyleSheet.create({
-    track: {
-      height: THUMB_SIZE,
-      borderRadius: THUMB_SIZE / 2,
-      borderCurve: 'continuous',
-      backgroundColor: colors.surfaceAlt,
-      justifyContent: 'center',
-      position: 'relative',
+    disabled: { opacity: 0.45 },
+    touch: { height: HIT, justifyContent: 'center' },
+    line: {
+      position: 'absolute',
+      top: (HIT - SPACE.xs) / 2,
+      height: SPACE.xs,
+      borderRadius: 2,
+      backgroundColor: colors.sliderTrack,
     },
-    trackDisabled: { opacity: 0.45 },
-    labelsRow: { flexDirection: 'row', marginTop: 6 },
-    segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 20 },
-    segmentLabel: { fontFamily: FONTS.bodyBold, fontSize: 10.5, color: colors.inkMuted },
-    segmentLabelActive: { color: colors.ink },
+    lineFilled: { backgroundColor: colors.solid },
+    dot: {
+      position: 'absolute',
+      top: (HIT - DOT) / 2,
+      width: DOT,
+      height: DOT,
+      borderRadius: DOT / 2,
+      backgroundColor: colors.sliderTrack,
+    },
+    dotFilled: { backgroundColor: colors.solid },
     thumb: {
       position: 'absolute',
-      top: 2,
-      left: 2,
-      width: THUMB_SIZE - 4,
-      height: THUMB_SIZE - 4,
-      borderRadius: (THUMB_SIZE - 4) / 2,
-      overflow: 'hidden',
-      boxShadow: '0 4px 10px rgba(255,138,76,0.5)',
-      backgroundColor: HARVEST_GRADIENT[0], // fallback if the gradient layer fails to paint
+      left: 0,
+      top: (HIT - THUMB) / 2,
+      width: THUMB,
+      height: THUMB,
+      borderRadius: THUMB / 2,
+      backgroundColor: colors.thumb,
+      boxShadow: colors.thumbShadow,
     },
+    labels: { flexDirection: 'row' },
+    segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: HIT },
+    label: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted },
+    labelActive: { fontFamily: FONTS.displayExtraBold, color: colors.ink },
   });
 }

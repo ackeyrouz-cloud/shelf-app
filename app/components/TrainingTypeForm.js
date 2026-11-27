@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { FONTS } from '../theme/fonts';
 import { useTheme, useCommonStyles } from '../context/ThemeContext';
-import { GradientPressable } from './GradientPressable';
+import { InkButton } from './InkButton';
 import { SpringPressable } from './SpringPressable';
 import { INTENSITY_LEVELS, INTENSITY_INFO } from '../lib/trainingTypes';
+import { formatCarbPercent, trainingCarbPercent } from '../lib/targets';
+import { RADIUS, SPACE, TYPE } from '../theme/layout';
 
 const MAX_NAME_LENGTH = 30;
 const EMOJI_OPTIONS = ['🏋️', '🏃', '🚴', '🏊', '🥊', '⚽', '🏀', '🎾', '🧘', '🤸', '🧗', '🥾', '⛹️', '🏐', '🛹', '💪'];
@@ -12,8 +14,8 @@ const EMOJI_OPTIONS = ['🏋️', '🏃', '🚴', '🏊', '🥊', '⚽', '🏀',
 // The "+ New type" creation form — name (trimmed, 30-char cap with a
 // live counter), an emoji grid instead of a single typed-emoji box (an
 // emoji keyboard on a plain text field is easy to miss is even possible),
-// and intensity as plain language + the same illustrative effect badge
-// the picker uses, Moderate pre-selected since it's the most common
+// and intensity as plain language + the carb change it causes, Moderate
+// pre-selected since it's the most common
 // case. "Create type" stays disabled until a name is actually entered.
 export function TrainingTypeForm({ onSubmit, submitting, error, submitLabel = 'Create type' }) {
   const { colors } = useTheme();
@@ -33,13 +35,13 @@ export function TrainingTypeForm({ onSubmit, submitting, error, submitLabel = 'C
   return (
     <View>
       <View style={styles.nameRow}>
-        <Text style={common.filterTitle}>Name</Text>
+        <Text style={[styles.heading, { color: colors.inkMuted }]}>Name</Text>
         <Text style={[styles.counter, { color: colors.inkMuted }]}>
           {name.length}/{MAX_NAME_LENGTH}
         </Text>
       </View>
       <TextInput
-        style={common.input}
+        style={[common.input, styles.input]}
         placeholder="e.g. Yoga, Swimming, Boxing"
         placeholderTextColor={colors.inkMuted}
         value={name}
@@ -48,7 +50,7 @@ export function TrainingTypeForm({ onSubmit, submitting, error, submitLabel = 'C
         accessibilityLabel="Training type name"
       />
 
-      <Text style={[common.filterTitle, { marginTop: 16 }]}>Emoji</Text>
+      <Text style={[styles.heading, styles.headingGap, { color: colors.inkMuted }]}>Emoji</Text>
       <View style={styles.emojiGrid}>
         {EMOJI_OPTIONS.map((e) => {
           const active = e === emoji;
@@ -60,12 +62,15 @@ export function TrainingTypeForm({ onSubmit, submitting, error, submitLabel = 'C
               style={[
                 styles.emojiCell,
                 {
-                  backgroundColor: active ? `${colors.primary}22` : colors.surfaceAlt,
-                  borderColor: active ? colors.primary : 'transparent',
+                  backgroundColor: colors.chip,
+                  borderColor: active ? colors.solid : 'transparent',
                 },
               ]}
+              accessible
+              accessibilityRole="button"
               accessibilityLabel={`Use emoji ${e}`}
               accessibilityState={{ selected: active }}
+              onAccessibilityTap={() => setEmoji(e)}
             >
               <Text style={styles.emojiCellText}>{e}</Text>
             </SpringPressable>
@@ -73,8 +78,8 @@ export function TrainingTypeForm({ onSubmit, submitting, error, submitLabel = 'C
         })}
       </View>
 
-      <Text style={[common.filterTitle, { marginTop: 16 }]}>Default intensity</Text>
-      <View style={{ gap: 8 }}>
+      <Text style={[styles.heading, styles.headingGap, { color: colors.inkMuted }]}>Default intensity</Text>
+      <View style={styles.intensityList}>
         {INTENSITY_LEVELS.map((level) => {
           const active = level.v === intensity;
           const info = INTENSITY_INFO[level.v];
@@ -86,56 +91,75 @@ export function TrainingTypeForm({ onSubmit, submitting, error, submitLabel = 'C
               style={[
                 styles.intensityRow,
                 {
-                  backgroundColor: active ? `${colors.primary}1A` : colors.surfaceAlt,
-                  borderColor: active ? colors.primary : 'transparent',
+                  backgroundColor: colors.chip,
+                  borderColor: active ? colors.solid : 'transparent',
                 },
               ]}
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel={`${level.label}: ${info.description}`}
               accessibilityState={{ selected: active }}
+              onAccessibilityTap={() => setIntensity(level.v)}
             >
-              <View style={{ flex: 1 }}>
+              <View style={styles.main}>
                 <Text style={[styles.intensityName, { color: colors.ink }]}>{level.label}</Text>
                 <Text style={[styles.intensityDesc, { color: colors.inkMuted }]}>{info.description}</Text>
               </View>
-              <Text style={[styles.intensityEffect, { color: colors.inkMuted }]}>{info.effect}</Text>
+              <Text style={[styles.intensityEffect, { color: colors.inkMuted }]}>
+                {formatCarbPercent(trainingCarbPercent({ intensity: level.v }))}
+              </Text>
             </SpringPressable>
           );
         })}
       </View>
 
-      {!!error && <Text style={[common.errorText, { marginTop: 10 }]}>{error}</Text>}
+      {!!error && <Text style={[common.errorText, styles.error]}>{error}</Text>}
 
-      <GradientPressable onPress={handleSubmit} disabled={!canSubmit} style={[common.cta, { marginTop: 18 }]}>
-        <Text style={common.ctaText}>{submitting ? 'Saving…' : submitLabel}</Text>
-      </GradientPressable>
+      <View style={styles.submit}>
+        <InkButton
+          label={submitting ? 'Saving…' : submitLabel}
+          size="large"
+          disabled={!canSubmit}
+          onPress={handleSubmit}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  counter: { fontFamily: FONTS.bodyRegular, fontSize: 11 },
-  emojiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  heading: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, marginBottom: SPACE.s },
+  headingGap: { marginTop: SPACE.m },
+  counter: { fontFamily: FONTS.bodyRegular, fontSize: TYPE.small },
+  input: { flex: 0, fontSize: TYPE.body },
+  emojiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.s },
   emojiCell: {
     width: 48,
     height: 48,
-    borderRadius: 14,
+    borderRadius: SPACE.m,
     borderCurve: 'continuous',
-    borderWidth: 1.5,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emojiCellText: { fontSize: 22 },
+  emojiCellText: { fontSize: TYPE.body },
+  intensityList: { gap: SPACE.s },
   intensityRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    minHeight: 52,
-    borderRadius: 14,
+    gap: SPACE.s,
+    minHeight: 56,
+    paddingVertical: SPACE.s,
+    borderRadius: RADIUS.card,
     borderCurve: 'continuous',
-    borderWidth: 1.5,
-    paddingHorizontal: 14,
+    borderWidth: 2,
+    paddingHorizontal: SPACE.m,
   },
-  intensityName: { fontFamily: FONTS.bodyBold, fontSize: 13.5 },
-  intensityDesc: { fontFamily: FONTS.bodyRegular, fontSize: 11, marginTop: 1 },
-  intensityEffect: { fontFamily: FONTS.bodyBold, fontSize: 12 },
+  main: { flex: 1 },
+  intensityName: { fontFamily: FONTS.bodyBold, fontSize: TYPE.small },
+  intensityDesc: { fontFamily: FONTS.bodyRegular, fontSize: TYPE.small },
+  intensityEffect: { fontFamily: FONTS.bodyBold, fontSize: TYPE.small },
+  error: { marginTop: SPACE.s },
+  submit: { marginTop: SPACE.m, marginBottom: SPACE.s },
 });

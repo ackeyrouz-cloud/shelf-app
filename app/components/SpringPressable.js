@@ -22,6 +22,26 @@ const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
 // Gesture.Race so a quick tap and a hold never both fire for the same
 // touch — a hold always wins over the tap once it crosses minDuration,
 // with its own (distinctly heavier) haptic.
+/**
+ * Typed here so .tsx callers can leave the optional props out; any other prop
+ * is passed through to the view.
+ *
+ * @param {{
+ *   onPress?: () => void,
+ *   onLongPress?: () => void,
+ *   disabled?: boolean,
+ *   style?: any,
+ *   children?: import('react').ReactNode,
+ *   hitSlop?: number,
+ *   accessibilityRole?: import('react-native').AccessibilityRole,
+ *   accessibilityLabel?: string,
+ *   accessibilityState?: import('react-native').AccessibilityState,
+ *   accessibilityHint?: string,
+ *   haptic?: Haptics.ImpactFeedbackStyle | null,
+ *   scaleTo?: number,
+ *   [prop: string]: any,
+ * }} props
+ */
 export function SpringPressable({
   onPress,
   onLongPress,

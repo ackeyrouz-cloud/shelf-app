@@ -19,10 +19,16 @@ Stack: Expo SDK 58 · Reanimated 4 + Skia · Supabase · Express on Render · An
 - Migrations 20261126000000 (hardening) + 20261126010000 (slug built-in only) run by owner
 
 ## In progress
-- C) Mockup v2 published with all 8 owner changes and self-check passed (https://claude.ai/artifact/DXspyMUTNaxfbXKqtk2nyg). Waiting for owner OK, then implement Profile → Shelf → Recipes.
+- C) Mockup v2 approved with 3 fixes (https://claude.ai/artifact/DXspyMUTNaxfbXKqtk2nyg). Order: Profile → Shelf → Recipes.
+  - **Profile: implemented, waiting for the owner's phone check.** Don't start Shelf before their OK.
+  - Carb change now depends on day intensity only: rest −15%, light 0, moderate +10%, hard +25% (one table in lib/trainingConstants, shown via lib/targets). `training_types.carb_multiplier` is no longer read.
+  - New shared pieces: theme/layout.ts, redesign color tokens, InkButton, floating tab bar (all 3 tabs), restyled BottomSheet.
+  - Checks: lint 0 errors, tsc, tests 121/121, greps, expo-doctor 20/20, iOS export. code-reviewer + design-critic run and findings fixed (code only; no screenshots).
+- Fix (2) for Recipes: diet chip comes only from the saved diet; none saved = no chip; never conflicts with listed recipes.
+- Fix (3) for Recipes: every recipe card shows kcal and P/C/F in one layout.
 
 ## Next
-1. C) owner OK on mockup → implement screen by screen
+1. C) owner phone check on Profile → Shelf → Recipes
 2. Server: rate limiter keys by user id / ipKeyGenerator (IPv6 bypass, protects Anthropic bill); test locally, no merge
 3. Device-test hero #1 + #2 (phone now; iPhone 13 sim when Xcode is ready) — gate for #3
 4. Hero #3 Recipes loader + card→detail
@@ -37,7 +43,10 @@ Stack: Expo SDK 58 · Reanimated 4 + Skia · Supabase · Express on Render · An
 What's-new sheet · parallax on hero cards
 
 ## Open questions
-- Lint: 53 warnings (React Compiler hook rules, exhaustive-deps) to fix gradually, then make them errors
+- TrainingScreen treats a failed week read as an empty week and offers Quick setup, which would overwrite the saved week (older bug, fix next time that screen is touched)
+- Days saved earlier as a Rest type with Moderate intensity now read +10% until the type is re-picked
+- Design leftovers: shared input/error-box spacing is off the 8-pt grid; some celebration timings aren't in theme/motion
+- Lint: 43 warnings (React Compiler hook rules, exhaustive-deps) to fix gradually, then make them errors
 - App npm audit: 3 moderate left (build tooling, needs a breaking Expo downgrade). Server: 2 moderate qs advisories left
 - app.json extra.eas.projectId is still "YOUR-EAS-PROJECT-ID" (set by `eas init` before building)
 - Heroes #1/#2 + water burst not yet verified on a device; snap.sh untested until Xcode is ready

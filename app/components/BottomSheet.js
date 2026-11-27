@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, View, StyleSheet, Platform, KeyboardAvoidingView } from 'react-native';
+import { Modal, Pressable, View, StyleSheet, Platform, KeyboardAvoidingView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, Easing } from 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTheme } from '../context/ThemeContext';
+import { RADIUS, SPACE } from '../theme/layout';
+import { DURATION, SPRING } from '../theme/motion';
 
-const SPRING = { damping: 22, stiffness: 260, mass: 0.9 };
-const CLOSE_DURATION = 180;
+const CLOSE_DURATION = DURATION.fast;
 
 // A plain RN core Modal (no extra library — gorhom/bottom-sheet-style
 // packages aren't in the Expo-Go-safe set this pass is restricted to)
@@ -19,17 +21,19 @@ const CLOSE_DURATION = 180;
 export function BottomSheet({ visible, onClose, children }) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  // The sheet slides from fully below the screen, however tall it is.
+  const { height: offscreen } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
-  const translateY = useSharedValue(400);
+  const translateY = useSharedValue(offscreen);
   const backdropOpacity = useSharedValue(0);
 
   useEffect(() => {
     if (visible) {
       setMounted(true);
-      translateY.value = withSpring(0, SPRING);
-      backdropOpacity.value = withTiming(1, { duration: 200 });
+      translateY.value = withSpring(0, SPRING.sheet);
+      backdropOpacity.value = withTiming(1, { duration: DURATION.fast });
     } else if (mounted) {
-      translateY.value = withTiming(400, { duration: CLOSE_DURATION, easing: Easing.in(Easing.cubic) });
+      translateY.value = withTiming(offscreen, { duration: CLOSE_DURATION, easing: Easing.in(Easing.cubic) });
       backdropOpacity.value = withTiming(0, { duration: CLOSE_DURATION });
       const timer = setTimeout(() => setMounted(false), CLOSE_DURATION);
       return () => clearTimeout(timer);
@@ -44,38 +48,58 @@ export function BottomSheet({ visible, onClose, children }) {
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} accessibilityLabel="Close">
-        <Animated.View style={[StyleSheet.absoluteFillObject, styles.backdrop, backdropStyle]} />
-      </Pressable>
-      <Animated.View
-        style={[
-          styles.sheet,
-          { backgroundColor: colors.bg, paddingBottom: Math.max(insets.bottom, 16), borderColor: colors.hairline },
-          isDark && { borderTopWidth: 1 },
-          sheetStyle,
-        ]}
-      >
-        <View style={[styles.grabber, { backgroundColor: colors.hairline }]} />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>{children}</KeyboardAvoidingView>
-      </Animated.View>
+      {/* A Modal is its own native window, so gestures need their own root. */}
+      <GestureHandlerRootView style={styles.root}>
+        <Pressable
+          style={StyleSheet.absoluteFillObject}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        >
+          <Animated.View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.scrim }, backdropStyle]} />
+        </Pressable>
+        {/* Full screen, so its frame is in screen coordinates and the keyboard
+            padding comes out right for a bottom-anchored sheet. */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.avoider}
+          pointerEvents="box-none"
+        >
+          <Animated.View
+            style={[
+              styles.sheet,
+              {
+                boxShadow: colors.sheetShadow,
+                backgroundColor: colors.card,
+                paddingBottom: Math.max(insets.bottom, SPACE.m),
+                borderColor: colors.hairline,
+              },
+              isDark && { borderTopWidth: 1 },
+              sheetStyle,
+            ]}
+            onAccessibilityEscape={onClose}
+          >
+            <View style={[styles.grabber, { backgroundColor: colors.track }]} />
+            <View style={styles.body}>{children}</View>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { backgroundColor: 'rgba(11,36,28,0.45)' },
+  root: { flex: 1 },
+  avoider: { flex: 1, justifyContent: 'flex-end' },
+  body: { flexShrink: 1 },
   sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    flexShrink: 1,
+    borderTopLeftRadius: RADIUS.sheet,
+    borderTopRightRadius: RADIUS.sheet,
     borderCurve: 'continuous',
-    paddingTop: 10,
-    paddingHorizontal: 16,
-    boxShadow: '0 -12px 32px -8px rgba(61,42,20,0.25)',
-    maxHeight: '80%',
+    paddingTop: SPACE.s,
+    paddingHorizontal: SPACE.l,
+    maxHeight: '85%',
   },
-  grabber: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 14 },
+  grabber: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: SPACE.m },
 });

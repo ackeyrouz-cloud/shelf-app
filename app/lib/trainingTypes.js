@@ -1,10 +1,11 @@
 import { supabase } from './supabase';
+import { CARB_MULTIPLIERS } from './trainingConstants';
 
 // Re-exported for every existing caller that imports these from here —
 // the constants themselves now live in trainingConstants.ts (no
 // Supabase import) so targets.ts and its unit test can use them without
 // pulling in a React Native module.
-export { INTENSITY_LEVELS, INTENSITY_INFO, INTENSITY_SCALARS } from './trainingConstants';
+export { INTENSITY_LEVELS, INTENSITY_INFO, nextIntensity } from './trainingConstants';
 
 // Built-in types (user_id null) plus this user's own custom ones — RLS
 // already scopes the select to exactly that set, so a plain select works.
@@ -18,12 +19,6 @@ export async function getTrainingTypes() {
   if (error) return { data: [], error };
   return { data: data || [], error: null };
 }
-
-// A sensible default multiplier derived from the chosen intensity alone —
-// custom types have no muscle-group category to key off the way built-ins
-// do, so intensity is the only signal available at creation time. Still
-// independently adjustable per day afterward, same as any other type.
-const DEFAULT_MULTIPLIER_BY_INTENSITY = { rest: 0.85, light: 1.05, moderate: 1.15, hard: 1.25 };
 
 // Turns a raw Supabase/Postgres error into something a user can actually
 // act on, instead of one generic "couldn't save" for every cause. Logged
@@ -50,7 +45,9 @@ export function describeTrainingTypeError(error, name) {
 }
 
 export async function createTrainingType({ userId, name, emoji, intensity = 'moderate' }) {
-  const carbMultiplier = DEFAULT_MULTIPLIER_BY_INTENSITY[intensity] ?? 1.15;
+  // The column is required by the table; targets are computed from the day's
+  // intensity, so it just records that intensity's multiplier.
+  const carbMultiplier = CARB_MULTIPLIERS[intensity] ?? 1;
   const { data, error } = await supabase
     .from('training_types')
     .insert({ user_id: userId, name: name.trim(), emoji, intensity, carb_multiplier: carbMultiplier })
