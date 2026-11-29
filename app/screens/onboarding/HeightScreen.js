@@ -1,17 +1,16 @@
 import React from 'react';
+import { View } from 'react-native';
 import { QuestionScreenLayout } from '../../components/QuestionScreenLayout';
-import { NumberWheelPicker } from '../../components/NumberWheelPicker';
+import { HeightPicker } from '../../components/HeightPicker';
+import { BodyUnitToggle } from '../../components/BodyUnitToggle';
 import { useTheme } from '../../context/ThemeContext';
 import { useOnboarding } from '../../context/OnboardingContext';
-import { cmToIn, inToCm } from '../../lib/measurements';
+import { validateHeight } from '../../lib/bodyUnits';
+import { SPACE } from '../../theme/layout';
 
-// Imperial deliberately uses a single relabeled "in" wheel rather than a
-// separate feet+inches picker — less polished, but a fundamentally
-// different widget wasn't worth building for a Settings-level toggle.
 export function HeightScreen({ navigation }) {
-  const { height, setHeight, unitSystem, totalSteps } = useOnboarding();
+  const { height, setHeight, unitSystem, setUnitSystem, unitError, totalSteps } = useOnboarding();
   const { colors } = useTheme();
-  const isImperial = unitSystem === 'imperial';
 
   return (
     <QuestionScreenLayout
@@ -23,16 +22,12 @@ export function HeightScreen({ navigation }) {
       iconColor={colors.fat}
       onBack={() => navigation.goBack()}
       onContinue={() => navigation.navigate('Weight')}
+      continueDisabled={!!validateHeight(height, unitSystem)}
     >
-      <NumberWheelPicker
-        value={isImperial ? cmToIn(height) : height}
-        onChange={(v) => setHeight(isImperial ? inToCm(v) : v)}
-        min={isImperial ? 47 : 120}
-        max={isImperial ? 87 : 220}
-        step={1}
-        unit={isImperial ? 'in' : 'cm'}
-        accentColor={colors.fat}
-      />
+      <View style={{ gap: SPACE.l }}>
+        <BodyUnitToggle kind="height" unit={unitSystem} onChange={setUnitSystem} error={unitError} />
+        <HeightPicker valueCm={height} unit={unitSystem} onChange={setHeight} />
+      </View>
     </QuestionScreenLayout>
   );
 }

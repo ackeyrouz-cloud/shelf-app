@@ -7,11 +7,13 @@ import Animated, {
   interpolate,
   Extrapolation,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
+import { SPACE, TYPE } from '../theme/layout';
 
-const ITEM_HEIGHT = 46;
+const ITEM_HEIGHT = 56; // on the 8-pt grid
 const VISIBLE_COUNT = 5;
 const CONTAINER_HEIGHT = ITEM_HEIGHT * VISIBLE_COUNT;
 
@@ -25,7 +27,9 @@ function WheelItem({ label, index, scrollY, styles }) {
   });
   return (
     <View style={styles.item}>
-      <Animated.Text style={[styles.itemText, style]}>{label}</Animated.Text>
+      <Animated.Text style={[styles.itemText, style]} maxFontSizeMultiplier={1.3}>
+        {label}
+      </Animated.Text>
     </View>
   );
 }
@@ -35,9 +39,26 @@ function WheelItem({ label, index, scrollY, styles }) {
 // identity instead of inheriting OS chrome. Exposes an "adjustable"
 // accessibility role with increment/decrement actions so it's still operable
 // without a precise drag gesture (VoiceOver/TalkBack, switch control).
-export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, formatValue, accentColor }) {
+// Light ticks at most this often while scrolling; a firmer one on snap.
+const TICK_MS = 40;
+const tick = () => Haptics.selectionAsync();
+
+/**
+ * accentColor is accepted for older callers; the selection band is neutral.
+ * @param {{
+ *   value: number,
+ *   onChange: (value: number) => void,
+ *   min: number,
+ *   max: number,
+ *   step?: number,
+ *   unit?: string,
+ *   formatValue?: (value: number) => string,
+ *   accentColor?: string,
+ *   accessibilityLabel?: string,
+ * }} props
+ */
+export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, formatValue, accessibilityLabel }) {
   const { colors } = useTheme();
-  const resolvedAccentColor = accentColor || colors.primary;
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const items = useMemo(() => {
     const out = [];
@@ -53,24 +74,43 @@ export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, f
   const listRef = useRef(null);
   const scrollY = useSharedValue(indexOf(value) * ITEM_HEIGHT);
 
+  // Re-sync when the value changes from outside (a linked wheel, a unit
+  // switch, VoiceOver): scroll there unless the wheel already shows it.
+  const dragging = useSharedValue(false);
   useEffect(() => {
     const idx = indexOf(value);
+    if (dragging.value || Math.round(scrollY.value / ITEM_HEIGHT) === idx) return;
     scrollY.value = idx * ITEM_HEIGHT;
     listRef.current?.scrollToOffset({ offset: idx * ITEM_HEIGHT, animated: false });
-    // Only re-sync on identity changes to min/max/step; user-driven scroll
-    // already keeps scrollY and `value` in lockstep via onMomentumScrollEnd.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [min, max, step]);
+  }, [value, min, max, step]);
 
-  const scrollHandler = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
+  const lastIdx = useSharedValue(indexOf(value));
+  const lastTick = useSharedValue(0);
+  const scrollHandler = useAnimatedScrollHandler({
+    onBeginDrag: () => {
+      dragging.value = true;
+    },
+    onScroll: (e) => {
+      scrollY.value = e.contentOffset.y;
+      const idx = Math.round(e.contentOffset.y / ITEM_HEIGHT);
+      if (idx !== lastIdx.value) {
+        lastIdx.value = idx;
+        const now = Date.now();
+        if (now - lastTick.value > TICK_MS) {
+          lastTick.value = now;
+          scheduleOnRN(tick);
+        }
+      }
+    },
   });
 
   const commitFromOffset = (offsetY) => {
+    dragging.value = false;
     const idx = Math.max(0, Math.min(items.length - 1, Math.round(offsetY / ITEM_HEIGHT)));
     const next = items[idx];
     if (next !== value) {
-      Haptics.selectionAsync();
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       onChange(next);
     }
   };
@@ -90,7 +130,7 @@ export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, f
     <View
       style={styles.wrap}
       accessibilityRole="adjustable"
-      accessibilityLabel={unit ? `${unit} picker` : 'Value picker'}
+      accessibilityLabel={accessibilityLabel ?? (unit ? `${unit} picker` : 'Value picker')}
       // accessibilityValue.now/min/max must be integers — React Native's New
       // Architecture throws "Loss of precision during arithmetic conversion"
       // when a fractional number (e.g. a 0.5kg-step weight like 74.5) is
@@ -107,10 +147,7 @@ export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, f
     >
       <View
         pointerEvents="none"
-        style={[
-          styles.selectionWindow,
-          { borderColor: resolvedAccentColor, backgroundColor: `${resolvedAccentColor}14` },
-        ]}
+        style={[styles.selectionWindow, { borderColor: colors.track, backgroundColor: colors.chip }]}
       />
       <Animated.FlatList
         ref={listRef}
@@ -125,6 +162,11 @@ export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, f
         onScroll={scrollHandler}
         scrollEventThrottle={16}
         onMomentumScrollEnd={(e) => commitFromOffset(e.nativeEvent.contentOffset.y)}
+        onScrollEndDrag={(e) => {
+          // Any velocity still glides to a snap and fires momentum-end, so
+          // only a dead-still release commits here.
+          if ((e.nativeEvent.velocity?.y ?? 0) === 0) commitFromOffset(e.nativeEvent.contentOffset.y);
+        }}
         contentContainerStyle={{ paddingVertical: (CONTAINER_HEIGHT - ITEM_HEIGHT) / 2 }}
         style={{ height: CONTAINER_HEIGHT }}
         importantForAccessibility="no-hide-descendants"
@@ -148,14 +190,14 @@ function makeStyles(colors) {
       borderBottomWidth: 1.5,
     },
     item: { height: ITEM_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-    itemText: { fontFamily: FONTS.displayExtraBold, fontSize: 26, color: colors.ink },
+    itemText: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.title, color: colors.ink },
     unit: {
       position: 'absolute',
-      right: 28,
+      right: SPACE.l,
       top: '50%',
-      marginTop: -8,
+      marginTop: -SPACE.s,
       fontFamily: FONTS.bodySemiBold,
-      fontSize: 12,
+      fontSize: TYPE.small,
       color: colors.inkMuted,
     },
   });

@@ -598,7 +598,11 @@ export function ProfileScreen({ navigation }) {
 
             {looksHigh && (
               <Animated.View entering={enter(2)} style={styles.training}>
-                <TargetsNotice onCheckActivity={() => navigation.navigate('EditTargets', { screen: 'Activity' })} />
+                <TargetsNotice
+                  onCheckActivity={() =>
+                    navigation.navigate('EditTargets', { screen: 'Activity', params: { returnTo: 'Review' } })
+                  }
+                />
               </Animated.View>
             )}
 

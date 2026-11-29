@@ -27,6 +27,11 @@ export interface Profile {
   targets_version?: number | null;
   /** The user typed their own targets: never recomputed automatically. */
   targets_custom?: boolean | null;
+  /** The user's own macro split (percent of calories); refresh never overwrites it. */
+  macro_split_custom?: boolean | null;
+  macro_protein_pct?: number | null;
+  macro_carbs_pct?: number | null;
+  macro_fat_pct?: number | null;
   unit_system: 'metric' | 'imperial';
   notifications_enabled: boolean;
   created_at: string;

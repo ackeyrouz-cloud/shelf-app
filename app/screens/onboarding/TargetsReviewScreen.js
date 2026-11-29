@@ -1,97 +1,47 @@
-import React, { useEffect, useState } from 'react';
-import {
-  SafeAreaView,
-  ScrollView,
-  View,
-  Text,
-  TextInput,
-  ActivityIndicator,
-  Platform,
-  KeyboardAvoidingView,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  FadeInUp,
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withSequence,
-  withTiming,
-  Easing,
-} from 'react-native-reanimated';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, View, Text, TextInput, Pressable, Platform, KeyboardAvoidingView, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated, { FadeIn, FadeInUp, useReducedMotion } from 'react-native-reanimated';
+import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
-import { SpringPressable } from '../../components/SpringPressable';
-import { FilterBlock } from '../../components/FilterBlock';
 import { QuestionHeader } from '../../components/QuestionHeader';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { MacroRing } from '../../components/MacroRing';
-import { MacroBar } from '../../components/MacroBar';
-import { HARVEST_GRADIENT, HARVEST_GRADIENT_START, HARVEST_GRADIENT_END } from '../../theme/gradients';
-import { FONTS } from '../../theme/fonts';
+import { SegmentedToggle } from '../../components/SegmentedToggle';
+import { MacroSplitEditor } from '../../components/MacroSplitEditor';
+import { SoftNote } from '../../components/SoftNote';
+import { InkButton } from '../../components/InkButton';
+import { Skeleton } from '../../components/Skeleton';
+import { KEYBOARD_DONE_ID, KeyboardDone } from '../../components/KeyboardDone';
+import { useCountUp } from '../../hooks/useCountUp';
 import { useOnboarding } from '../../context/OnboardingContext';
+import { paceCheck } from '../../lib/targets';
+import { kgToLb } from '../../lib/bodyUnits';
+import { FONTS } from '../../theme/fonts';
+import { HIT, RADIUS, SPACE, TYPE } from '../../theme/layout';
+import { DURATION } from '../../theme/motion';
 
-// A deliberate beat before the numbers appear — the math itself is
-// instant (plain client-side arithmetic from the already-collected
-// profile inputs, nothing async), but revealing it immediately reads as
-// nothing happened at all. Held just long enough to feel like a
-// calculation, then the ring/bars/form fade up together with one
-// success haptic — the "ta-da" moment for a number every onboarding
-// flow builds toward.
-const REVEAL_DELAY = 850;
-
-function CalculatingPlaceholder({ colors }) {
-  const pulse = useSharedValue(0.6);
-  useEffect(() => {
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 500, easing: Easing.inOut(Easing.sin) }),
-        withTiming(0.6, { duration: 500, easing: Easing.inOut(Easing.sin) }),
-      ),
-      -1,
-      false,
-    );
-  }, []);
-  const style = useAnimatedStyle(() => ({ opacity: pulse.value, transform: [{ scale: 0.9 + pulse.value * 0.1 }] }));
-
-  return (
-    <View style={{ alignItems: 'center', marginTop: 32, marginBottom: 32, gap: 14 }}>
-      <Animated.View
-        style={[
-          { width: 64, height: 64, borderRadius: 32, overflow: 'hidden', backgroundColor: HARVEST_GRADIENT[0] },
-          style,
-        ]}
-      >
-        <LinearGradient
-          colors={HARVEST_GRADIENT}
-          start={HARVEST_GRADIENT_START}
-          end={HARVEST_GRADIENT_END}
-          style={{ flex: 1 }}
-        />
-      </Animated.View>
-      <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.inkMuted }}>
-        Calculating your targets…
-      </Text>
-    </View>
-  );
-}
+const LABELS = { protein: 'Protein', carbs: 'Carbs', fat: 'Fat' };
 
 export function TargetsReviewScreen({ navigation }) {
   const {
     isEditingExisting,
+    unitSystem,
+    weight,
+    targetWeight,
     calculated,
-    caloriesInput,
-    setCaloriesInput,
-    proteinInput,
-    setProteinInput,
-    carbsInput,
-    setCarbsInput,
-    fatInput,
-    setFatInput,
-    fiberInput,
-    setFiberInput,
-    waterInput,
-    setWaterInput,
+    preview,
+    typedCalories,
+    setTypedCalories,
+    splitMode,
+    chooseSplitMode,
+    split,
+    setCustomSplit,
+    resetToRecommended,
+    splitCheck,
+    setTargetTimeframeWeeks,
+    waterDisplay,
+    setWaterFromDisplay,
     waterUnitLabel,
     saving,
     saveError,
@@ -100,226 +50,314 @@ export function TargetsReviewScreen({ navigation }) {
   } = useOnboarding();
   const { colors } = useTheme();
   const common = useCommonStyles();
-  const [revealed, setRevealed] = useState(false);
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const reducedMotion = useReducedMotion();
+  // The "working it out" beat is a first-time moment: editing goes straight in.
+  const skipBeat = isEditingExisting || reducedMotion;
+  const [revealed, setRevealed] = useState(skipBeat);
+  const [editingCalories, setEditingCalories] = useState(false);
+  const [editingSplit, setEditingSplit] = useState(false);
+  const [caloriesText, setCaloriesText] = useState('');
+  const [waterText, setWaterText] = useState(String(waterDisplay));
+  const closeTimer = useRef(null);
 
   useEffect(() => {
+    if (skipBeat) return undefined;
     const timer = setTimeout(() => {
       setRevealed(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }, REVEAL_DELAY);
+    }, DURATION.think);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  // The water field shows the goal in the current unit; the context keeps ml.
+  useEffect(() => {
+    setWaterText(String(waterDisplay));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waterUnitLabel]);
 
-  const calories = parseFloat(caloriesInput) || 0;
-  const protein = parseFloat(proteinInput) || 0;
-  const carbs = parseFloat(carbsInput) || 0;
-  const fat = parseFloat(fatInput) || 0;
+  const calories = preview?.calories ?? 0;
+  const shownCalories = useCountUp(revealed ? calories : 0, { duration: DURATION.hero });
+  const pace = calculated ? paceCheck(calculated.weeklyGoalRateKg, weight) : null;
+  const hard = splitCheck?.hard ?? [];
+  const soft = splitCheck?.soft ?? [];
+  const typing = editingCalories || editingSplit;
+  const blocked = !preview || preview.belowFloor || hard.length > 0;
+  let waitingOn = null;
+  if (typing) waitingOn = 'Finish typing, then tap Done.';
+  else if (preview?.belowFloor) waitingOn = 'Save unlocks once calories are back at the safe minimum.';
+  else if (hard.length) waitingOn = 'Save unlocks once the split is inside the limits above.';
+
+  const useSuggestedPace = () => {
+    if (!pace) return;
+    const diff = Math.abs(targetWeight - weight);
+    setTargetTimeframeWeeks(Math.max(1, Math.round(diff / Math.abs(pace.suggestedKgPerWeek))));
+  };
+  // "0.5 kg", "1 lb": no sign (the sentence says which way), no extra zeros.
+  const amount = (kg) => {
+    const v = unitSystem === 'imperial' ? kgToLb(Math.abs(kg)) : Math.abs(kg);
+    const text = v >= 1 ? String(Math.round(v * 10) / 10) : String(Math.round(v * 100) / 100);
+    return `${text} ${unitSystem === 'imperial' ? 'lb' : 'kg'}`;
+  };
+  const losing = (calculated?.weeklyGoalRateKg ?? 0) < 0;
+  const paceMessage = pace
+    ? losing
+      ? `At this pace you'd lose ${amount(calculated.weeklyGoalRateKg)} a week. About ${amount(pace.suggestedKgPerWeek)} a week is easier to keep up and protects muscle.`
+      : `At this pace you'd gain ${amount(calculated.weeklyGoalRateKg)} a week. About ${amount(pace.suggestedKgPerWeek)} a week keeps more of the gain as muscle.`
+    : null;
+
+  const startCalories = () => {
+    setCaloriesText(String(calories));
+    setEditingCalories(true);
+  };
+  const finishCalories = () => {
+    const v = Math.round(parseFloat(caloriesText));
+    setEditingCalories(false);
+    if (!Number.isFinite(v) || v <= 0) return;
+    setTypedCalories(calculated && v === calculated.calories ? null : v);
+  };
 
   const handleSave = async () => {
     const ok = await save();
-    // Editing from Settings: pop the modal back to wherever it was opened
-    // from. First-time onboarding: nothing to do, RootNavigator's own gate
-    // swaps away from Onboarding automatically once the profile updates.
-    if (ok && isEditingExisting) {
-      navigation.getParent()?.goBack();
-    }
+    if (!ok) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    // Editing from Settings: let the new number land, then close the modal.
+    // First-time onboarding: RootNavigator moves on by itself.
+    if (isEditingExisting) closeTimer.current = setTimeout(() => navigation.getParent()?.goBack(), DURATION.hero);
   };
 
+  const grams = preview ? { protein: preview.proteinG, carbs: preview.carbsG, fat: preview.fatG } : null;
+  const colorOf = { protein: colors.protein, carbs: colors.carbs, fat: colors.fat };
+
   return (
-    <SafeAreaView style={common.safe}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
-          keyboardShouldPersistTaps="handled"
-        >
+    <SafeAreaView style={common.safe} edges={['top', 'left', 'right']}>
+      <KeyboardDone />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <QuestionHeader
             step={totalSteps}
             totalSteps={totalSteps}
             onBack={() => navigation.goBack()}
             title="Your daily targets"
-            subtitle={`Based on an estimated maintenance of ${calculated ? calculated.tdee : '—'} kcal/day. Adjust any number below before saving.`}
           />
 
-          {calculated?.looksHigh && (
-            <View style={[common.card, { marginTop: 16, gap: 8 }]}>
-              <Text style={[common.tagline, { marginTop: 0, color: colors.ink }]}>
-                This looks high for your stats. Check your activity level.
-              </Text>
-              <SpringPressable
-                onPress={() => navigation.navigate('Activity')}
-                haptic={null}
-                style={{ minHeight: 44, justifyContent: 'center' }}
-                accessibilityRole="button"
-                accessibilityLabel="Check activity level"
-              >
-                <Text style={[common.ghostButtonText, { textDecorationLine: 'underline' }]}>Check activity level</Text>
-              </SpringPressable>
+          {!revealed || !preview ? (
+            <View style={styles.loading} accessible accessibilityLabel="Working out your targets">
+              <Skeleton width={200} height={TYPE.hero} radius={RADIUS.card} />
+              <Skeleton width="100%" height={SPACE.s} />
+              <Skeleton width="100%" height={SPACE.xl * 3} radius={RADIUS.card} />
             </View>
-          )}
-
-          {calculated?.showWarning && (
-            <View style={common.errorBox}>
-              <Text style={common.errorText}>
-                This rate may be too aggressive and isn't generally recommended — consider a slower pace or consult a
-                doctor.
-              </Text>
-            </View>
-          )}
-
-          {!revealed ? (
-            <CalculatingPlaceholder colors={colors} />
           ) : (
-            <Animated.View entering={FadeInUp.duration(380)}>
-              <View style={{ alignItems: 'center', marginTop: 20, marginBottom: 8 }}>
-                <MacroRing value={calories} />
-              </View>
-
-              <View style={{ marginTop: 12 }}>
-                <MacroBar
-                  label="Protein"
-                  grams={protein}
-                  kcalPerGram={4}
-                  totalCalories={calories}
-                  color={colors.protein}
-                />
-                <MacroBar label="Carbs" grams={carbs} kcalPerGram={4} totalCalories={calories} color={colors.carbs} />
-                <MacroBar label="Fat" grams={fat} kcalPerGram={9} totalCalories={calories} color={colors.fat} />
-              </View>
-
-              <View style={[common.card, { marginTop: 24 }]}>
-                <FilterBlock title="Daily calories">
+            <Animated.View entering={FadeInUp.duration(DURATION.enter)} style={styles.body}>
+              <View style={styles.hero}>
+                {editingCalories ? (
                   <TextInput
-                    style={common.input}
+                    style={[styles.calories, styles.caloriesEditing]}
+                    value={caloriesText}
+                    onChangeText={setCaloriesText}
                     keyboardType="number-pad"
-                    value={caloriesInput}
-                    onChangeText={setCaloriesInput}
+                    autoFocus
+                    selectTextOnFocus
+                    returnKeyType="done"
+                    inputAccessoryViewID={KEYBOARD_DONE_ID}
+                    onSubmitEditing={finishCalories}
+                    onBlur={finishCalories}
+                    onFocus={() => setEditingCalories(true)}
+                    maxFontSizeMultiplier={1.2}
                     accessibilityLabel="Daily calories"
                   />
-                </FilterBlock>
-                <Text
-                  style={{
-                    fontFamily: FONTS.bodyRegular,
-                    fontSize: 11.5,
-                    color: colors.inkMuted,
-                    marginTop: 6,
-                    marginLeft: 2,
-                  }}
-                >
-                  Your maintenance level, adjusted for your goal and pace.
+                ) : (
+                  <Pressable
+                    onPress={startCalories}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${calories} calories a day. Tap to type your own`}
+                  >
+                    <View style={styles.editableRow}>
+                      <Text style={styles.calories} maxFontSizeMultiplier={1.2}>
+                        {shownCalories.toLocaleString()}
+                      </Text>
+                      <Feather name="edit-2" size={TYPE.small} color={colors.inkMuted} />
+                    </View>
+                  </Pressable>
+                )}
+                <Text style={styles.muted}>
+                  kcal a day ·{' '}
+                  {typedCalories != null
+                    ? 'your own number'
+                    : `from about ${calculated.tdee.toLocaleString()} kcal to maintain`}
                 </Text>
-
-                <FilterBlock title="Protein (g)" style={{ marginTop: 16 }}>
-                  <TextInput
-                    style={common.input}
-                    keyboardType="number-pad"
-                    value={proteinInput}
-                    onChangeText={setProteinInput}
-                    accessibilityLabel="Protein in grams"
-                  />
-                </FilterBlock>
-                <Text
-                  style={{
-                    fontFamily: FONTS.bodyRegular,
-                    fontSize: 11.5,
-                    color: colors.inkMuted,
-                    marginTop: 6,
-                    marginLeft: 2,
-                  }}
-                >
-                  Keeps muscle while your weight changes — scaled to your goal.
-                </Text>
-
-                <FilterBlock title="Carbs (g)" style={{ marginTop: 16 }}>
-                  <TextInput
-                    style={common.input}
-                    keyboardType="number-pad"
-                    value={carbsInput}
-                    onChangeText={setCarbsInput}
-                    accessibilityLabel="Carbs in grams"
-                  />
-                </FilterBlock>
-                <Text
-                  style={{
-                    fontFamily: FONTS.bodyRegular,
-                    fontSize: 11.5,
-                    color: colors.inkMuted,
-                    marginTop: 6,
-                    marginLeft: 2,
-                  }}
-                >
-                  Fills what's left after protein and fat — goes up on training days.
-                </Text>
-
-                <FilterBlock title="Fat (g)" style={{ marginTop: 16 }}>
-                  <TextInput
-                    style={common.input}
-                    keyboardType="number-pad"
-                    value={fatInput}
-                    onChangeText={setFatInput}
-                    accessibilityLabel="Fat in grams"
-                  />
-                </FilterBlock>
-                <Text
-                  style={{
-                    fontFamily: FONTS.bodyRegular,
-                    fontSize: 11.5,
-                    color: colors.inkMuted,
-                    marginTop: 6,
-                    marginLeft: 2,
-                  }}
-                >
-                  At least 25% of calories — needed for hormone health.
-                </Text>
-
-                <FilterBlock title="Fiber (g)" style={{ marginTop: 16 }}>
-                  <TextInput
-                    style={common.input}
-                    keyboardType="number-pad"
-                    value={fiberInput}
-                    onChangeText={setFiberInput}
-                    accessibilityLabel="Fiber in grams"
-                  />
-                </FilterBlock>
-                <Text
-                  style={{
-                    fontFamily: FONTS.bodyRegular,
-                    fontSize: 11.5,
-                    color: colors.inkMuted,
-                    marginTop: 6,
-                    marginLeft: 2,
-                  }}
-                >
-                  14g per 1,000 calories, the standard dietary guideline.
-                </Text>
-                {isEditingExisting && (
-                  <FilterBlock title={`Daily water goal (${waterUnitLabel})`} style={{ marginTop: 16 }}>
-                    <TextInput
-                      style={common.input}
-                      keyboardType="number-pad"
-                      value={waterInput}
-                      onChangeText={setWaterInput}
-                      accessibilityLabel={`Daily water goal in ${waterUnitLabel}`}
-                    />
-                  </FilterBlock>
+                {typedCalories != null && !preview.belowFloor && (
+                  <Pressable
+                    onPress={() => setTypedCalories(null)}
+                    style={styles.link}
+                    accessibilityRole="button"
+                    accessibilityLabel="Use the calculated calories"
+                  >
+                    <Text style={styles.linkText}>Use calculated ({calculated.calories.toLocaleString()})</Text>
+                  </Pressable>
                 )}
               </View>
 
+              {preview.belowFloor && (
+                <SoftNote
+                  message={`For your stats, Shelf keeps daily calories at ${preview.floor.toLocaleString()} or more, so your body has enough to run on.`}
+                  actionLabel="Use calculated"
+                  onAction={() => setTypedCalories(null)}
+                />
+              )}
+              {!!pace && (
+                <SoftNote message={paceMessage} actionLabel="Use suggested pace" onAction={useSuggestedPace} />
+              )}
+              {calculated.looksHigh && typedCalories == null && (
+                <SoftNote
+                  message="This looks high for your stats. Check your activity level."
+                  actionLabel="Check activity level"
+                  onAction={() => navigation.navigate('Activity', { returnTo: 'Review' })}
+                />
+              )}
+
+              <SegmentedToggle
+                options={[
+                  { value: 'recommended', label: 'Recommended' },
+                  { value: 'custom', label: 'Custom' },
+                ]}
+                value={splitMode}
+                onChange={chooseSplitMode}
+                accessibilityLabel="Macro split"
+              />
+
+              {splitMode === 'custom' && split ? (
+                <View style={styles.card}>
+                  <MacroSplitEditor
+                    split={split}
+                    calories={calories}
+                    onChange={setCustomSplit}
+                    onEditingChange={setEditingSplit}
+                  />
+                  {hard.length + soft.length === 0 && (
+                    <InkButton label="Reset to recommended" tone="soft" onPress={resetToRecommended} />
+                  )}
+                </View>
+              ) : (
+                <View style={styles.card}>
+                  {['protein', 'carbs', 'fat'].map((m) => (
+                    <View
+                      key={m}
+                      style={styles.macroRow}
+                      accessible
+                      accessibilityLabel={`${LABELS[m]} ${grams[m]} grams, ${split?.[m] ?? 0} percent`}
+                    >
+                      <View style={styles.macroLabel}>
+                        <View style={[styles.dot, { backgroundColor: colorOf[m] }]} />
+                        <Text style={styles.muted}>{LABELS[m]}</Text>
+                      </View>
+                      <Text style={styles.value}>
+                        {grams[m]} g<Text style={styles.muted}> {split?.[m] ?? 0}%</Text>
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              {hard.length + soft.length > 0 && (
+                <Animated.View entering={FadeIn.duration(DURATION.fast)}>
+                  <SoftNote
+                    message={[...hard, ...soft].map((i) => i.message).join(' ')}
+                    actionLabel="Use suggested split"
+                    onAction={resetToRecommended}
+                  />
+                </Animated.View>
+              )}
+
+              <View style={styles.card}>
+                <View
+                  style={styles.macroRow}
+                  accessible
+                  accessibilityLabel={`Fiber ${preview.fiberG} grams, calculated`}
+                >
+                  <View style={styles.macroLabel}>
+                    <View style={[styles.dot, { backgroundColor: colors.fiber }]} />
+                    <Text style={styles.muted}>Fiber</Text>
+                  </View>
+                  <Text style={styles.value}>{preview.fiberG} g</Text>
+                </View>
+                <Text style={styles.muted}>
+                  14 g per 1,000 kcal, kept between 25 and 40 g. Training days change carbs only, on top of these.
+                </Text>
+                {isEditingExisting && (
+                  <View style={styles.water}>
+                    <Text style={styles.muted}>Daily water goal ({waterUnitLabel})</Text>
+                    <TextInput
+                      style={[common.input, styles.input]}
+                      keyboardType="number-pad"
+                      value={waterText}
+                      onChangeText={(t) => {
+                        setWaterText(t);
+                        setWaterFromDisplay(t);
+                      }}
+                      inputAccessoryViewID={KEYBOARD_DONE_ID}
+                      accessibilityLabel={`Daily water goal in ${waterUnitLabel}`}
+                    />
+                  </View>
+                )}
+              </View>
+
+              <Text style={styles.muted}>
+                Training days change carbs only, on top of this. These are general guidelines, not medical advice. Talk
+                to a doctor or dietitian if you have a health condition.
+              </Text>
+
+              {!!saveError && <SoftNote message={saveError} />}
+              {!!waitingOn && <Text style={[styles.muted, styles.center]}>{waitingOn}</Text>}
               <PrimaryButton
                 label={saving ? 'Saving…' : isEditingExisting ? 'Save targets' : 'Save and continue'}
                 onPress={handleSave}
-                disabled={saving}
+                disabled={saving || blocked || typing}
               />
-
-              {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
             </Animated.View>
-          )}
-          {!!saveError && (
-            <View style={common.errorBox}>
-              <Text style={common.errorText}>{saveError}</Text>
-            </View>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+function makeStyles(colors) {
+  return StyleSheet.create({
+    flex: { flex: 1 },
+    content: { paddingHorizontal: SPACE.m, paddingBottom: SPACE.xl * 2 },
+    loading: { gap: SPACE.m, marginTop: SPACE.l, alignItems: 'center' },
+    body: { gap: SPACE.m, marginTop: SPACE.l },
+    hero: { alignItems: 'center', gap: SPACE.xs },
+    calories: {
+      fontFamily: FONTS.displayExtraBold,
+      fontSize: TYPE.hero,
+      letterSpacing: -2,
+      color: colors.ink,
+      textAlign: 'center',
+      minWidth: 200,
+      padding: 0,
+    },
+    caloriesEditing: { borderBottomWidth: 2, borderBottomColor: colors.solid },
+    editableRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s },
+    center: { textAlign: 'center' },
+    link: { minHeight: HIT, justifyContent: 'center' },
+    linkText: { fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.ink, textDecorationLine: 'underline' },
+    muted: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted },
+    value: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.body, color: colors.ink },
+    card: {
+      gap: SPACE.m,
+      padding: SPACE.m,
+      borderRadius: RADIUS.card,
+      borderCurve: 'continuous',
+      backgroundColor: colors.card,
+      boxShadow: colors.shadow,
+    },
+    macroRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: HIT },
+    macroLabel: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s },
+    dot: { width: SPACE.s, height: SPACE.s, borderRadius: SPACE.xs },
+    water: { gap: SPACE.s },
+    input: { flex: 0, fontSize: TYPE.body },
+  });
 }

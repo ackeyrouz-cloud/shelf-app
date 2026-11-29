@@ -49,7 +49,9 @@ function activityOptions(colors) {
   ];
 }
 
-export function ActivityScreen({ navigation }) {
+export function ActivityScreen({ navigation, route }) {
+  // From Review's "Check activity level": straight back, not the whole flow.
+  const returnTo = route?.params?.returnTo;
   const { activityLevel, setActivityLevel, totalSteps } = useOnboarding();
   const { colors } = useTheme();
   const ACTIVITY_OPTIONS = activityOptions(colors);
@@ -61,7 +63,7 @@ export function ActivityScreen({ navigation }) {
       title="How active are you day-to-day?"
       subtitle="Your usual week, workouts included. Training days add carbs on top, so if you're between two, pick the lower one."
       onBack={() => navigation.goBack()}
-      onContinue={() => navigation.navigate('Diet')}
+      onContinue={() => navigation.navigate(returnTo ?? 'Diet')}
       continueDisabled={!activityLevel}
     >
       <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: '100%' }}>

@@ -23,6 +23,8 @@ export const DURATION = {
   highlightFade: 900,
   // Skeleton breathing, one direction.
   pulse: 650,
+  // The short "working it out" beat before first-time targets appear.
+  think: 850,
 } as const;
 
 // Opacity of content that is still loading or switched off.

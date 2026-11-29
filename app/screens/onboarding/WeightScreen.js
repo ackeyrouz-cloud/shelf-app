@@ -1,14 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { View } from 'react-native';
 import { QuestionScreenLayout } from '../../components/QuestionScreenLayout';
-import { NumberWheelPicker } from '../../components/NumberWheelPicker';
+import { RulerPicker } from '../../components/RulerPicker';
+import { BodyUnitToggle } from '../../components/BodyUnitToggle';
 import { useTheme } from '../../context/ThemeContext';
 import { useOnboarding } from '../../context/OnboardingContext';
-import { kgToLb, lbToKg } from '../../lib/measurements';
+import { validateWeight } from '../../lib/bodyUnits';
+import { SPACE } from '../../theme/layout';
 
 export function WeightScreen({ navigation }) {
-  const { weight, setWeight, unitSystem, totalSteps } = useOnboarding();
+  const { weight, setWeight, unitSystem, setUnitSystem, unitError, totalSteps } = useOnboarding();
   const { colors } = useTheme();
-  const isImperial = unitSystem === 'imperial';
+  const [typing, setTyping] = useState(false);
 
   return (
     <QuestionScreenLayout
@@ -20,17 +23,18 @@ export function WeightScreen({ navigation }) {
       iconColor={colors.protein}
       onBack={() => navigation.goBack()}
       onContinue={() => navigation.navigate('Activity')}
+      continueDisabled={typing || !!validateWeight(weight, unitSystem)}
     >
-      <NumberWheelPicker
-        value={isImperial ? kgToLb(weight) : weight}
-        onChange={(v) => setWeight(isImperial ? lbToKg(v) : v)}
-        min={isImperial ? 66 : 30}
-        max={isImperial ? 550 : 250}
-        step={isImperial ? 1 : 0.5}
-        unit={isImperial ? 'lb' : 'kg'}
-        formatValue={(v) => (isImperial ? String(Math.round(v)) : v.toFixed(1))}
-        accentColor={colors.protein}
-      />
+      <View style={{ gap: SPACE.l }}>
+        <BodyUnitToggle kind="weight" unit={unitSystem} onChange={setUnitSystem} error={unitError} />
+        <RulerPicker
+          valueKg={weight}
+          unit={unitSystem}
+          onChange={setWeight}
+          accessibilityLabel="Current weight"
+          onEditingChange={setTyping}
+        />
+      </View>
     </QuestionScreenLayout>
   );
 }

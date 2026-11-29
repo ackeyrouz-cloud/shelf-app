@@ -1,4 +1,5 @@
 import { CARB_MULTIPLIERS, type Intensity } from './trainingConstants';
+import { gramsFromSplit, splitFromGrams, type Split } from './macroSplit';
 
 export type Sex = 'male' | 'female';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
@@ -256,6 +257,8 @@ export interface StoredProfile {
   targets_version?: number | null;
   /** The user typed their own targets on the review screen: never overwrite. */
   targets_custom?: boolean | null;
+  /** The user chose their own macro split: never overwrite. */
+  macro_split_custom?: boolean | null;
 }
 
 export interface TargetsUpdate {
@@ -291,7 +294,7 @@ function inputsFromProfile(profile: StoredProfile): TargetInputs | null {
  * be recomputed (missing answers).
  */
 export function refreshedTargets(profile: StoredProfile | null | undefined): TargetsUpdate | null {
-  if (!profile || profile.targets_custom) return null;
+  if (!profile || profile.targets_custom || profile.macro_split_custom) return null;
   if ((profile.targets_version ?? 0) >= TARGETS_VERSION) return null;
   const inputs = inputsFromProfile(profile);
   if (!inputs) return null;
@@ -378,4 +381,116 @@ export function goalMet(eaten: number, target: number | null | undefined): boole
   if (target == null) return false;
   const goal = Math.round(target);
   return goal > 0 && Math.round(eaten) >= goal;
+}
+
+/** The lowest calorie target Shelf will save: never under BMR, 1,500 kcal for men, 1,200 for women. */
+export function calorieFloor(inputs: Pick<TargetInputs, 'weight' | 'height' | 'age' | 'sex'>): number {
+  const { weight, height, age, sex } = inputs;
+  const bmr = sex === 'male' ? 10 * weight + 6.25 * height - 5 * age + 5 : 10 * weight + 6.25 * height - 5 * age - 161;
+  return Math.round(Math.max(bmr, MIN_CALORIES_KCAL[sex] ?? MIN_CALORIES_KCAL.female));
+}
+
+export interface SaveChoice {
+  /** 'recommended' uses Shelf's split; 'custom' uses `split`. */
+  mode: 'recommended' | 'custom';
+  split?: Split;
+  /** Calories the user typed; omit to use the calculated target. */
+  typedCalories?: number | null;
+}
+
+export interface TargetsToSave {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+  /** The typed calories are under the safe floor: don't save. */
+  belowFloor: boolean;
+  floor: number;
+  /** Fields for the profiles row. */
+  row: {
+    target_calories: number;
+    target_protein_g: number;
+    target_carbs_g: number;
+    target_fat_g: number;
+    target_fiber_g: number;
+    weekly_goal_rate: number;
+    targets_version: number;
+    targets_custom: boolean;
+    macro_split_custom: boolean;
+    macro_protein_pct: number | null;
+    macro_carbs_pct: number | null;
+    macro_fat_pct: number | null;
+  };
+}
+
+function fiberFor(calories: number): number {
+  return Math.round(Math.min(Math.max((calories / 1000) * FIBER_G_PER_1000_KCAL, MIN_FIBER_G), MAX_FIBER_G));
+}
+
+/**
+ * The one place that decides what a targets save writes. Stats always
+ * recalculate the calorie target unless the user typed their own; a custom
+ * split is applied to whichever calorie target results.
+ */
+export function targetsForSave(inputs: TargetInputs, choice: SaveChoice): TargetsToSave {
+  const calculated = calculateTargets(inputs);
+  const floor = calorieFloor(inputs);
+  const typed = choice.typedCalories != null && choice.typedCalories > 0 ? Math.round(choice.typedCalories) : null;
+  const caloriesCustom = typed != null && typed !== calculated.calories;
+  const calories = typed ?? calculated.calories;
+  const custom = choice.mode === 'custom' && !!choice.split;
+
+  let grams: { proteinG: number; carbsG: number; fatG: number };
+  if (custom) {
+    const g = gramsFromSplit(calories, choice.split!);
+    grams = { proteinG: g.protein, carbsG: g.carbs, fatG: g.fat };
+  } else if (caloriesCustom) {
+    // Typed calories keep the recommended proportions, so the grams always
+    // add back up to the number the user typed.
+    const g = gramsFromSplit(
+      calories,
+      splitFromGrams({ protein: calculated.proteinG, carbs: calculated.carbsG, fat: calculated.fatG }),
+    );
+    grams = { proteinG: g.protein, carbsG: g.carbs, fatG: g.fat };
+  } else {
+    grams = { proteinG: calculated.proteinG, carbsG: calculated.carbsG, fatG: calculated.fatG };
+  }
+  const fiberG = fiberFor(calories);
+  return {
+    calories,
+    ...grams,
+    fiberG,
+    belowFloor: calories < floor,
+    floor,
+    row: {
+      target_calories: calories,
+      target_protein_g: grams.proteinG,
+      target_carbs_g: grams.carbsG,
+      target_fat_g: grams.fatG,
+      target_fiber_g: fiberG,
+      weekly_goal_rate: calculated.weeklyGoalRateKg,
+      targets_version: TARGETS_VERSION,
+      targets_custom: caloriesCustom,
+      macro_split_custom: custom,
+      macro_protein_pct: custom ? choice.split!.protein : null,
+      macro_carbs_pct: custom ? choice.split!.carbs : null,
+      macro_fat_pct: custom ? choice.split!.fat : null,
+    },
+  };
+}
+
+/** Fastest pace Shelf treats as realistic, per week. */
+export const MAX_GAIN_KG_PER_WEEK = 0.5;
+
+/**
+ * A calmer pace to suggest when the requested one is faster than about 1% of
+ * bodyweight a week (loss) or 0.5 kg a week (gain); null when it's fine.
+ */
+export function paceCheck(weeklyRateKg: number, weightKg: number): { suggestedKgPerWeek: number } | null {
+  if (weeklyRateKg < 0 && -weeklyRateKg > weightKg * MAX_WEEKLY_LOSS_PCT_BODYWEIGHT) {
+    return { suggestedKgPerWeek: -Math.round(weightKg * 0.005 * 100) / 100 };
+  }
+  if (weeklyRateKg > MAX_GAIN_KG_PER_WEEK) return { suggestedKgPerWeek: 0.2 };
+  return null;
 }
