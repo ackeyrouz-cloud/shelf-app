@@ -18,3 +18,11 @@ export function formatWaterProgress(
   }
   return { current: String(Math.round(amountMl)), rest: ` / ${Math.round(targetMl)} ml` };
 }
+
+/** Whether water meets its goal as the user sees the numbers (see above). */
+export function waterGoalMet(amountMl: number, targetMl: number, unitSystem: string): boolean {
+  if (targetMl <= 0) return false;
+  const { current, rest } = formatWaterProgress(amountMl, targetMl, unitSystem);
+  const goal = parseFloat(rest.replace(/[^0-9.]/g, ''));
+  return parseFloat(current) >= goal;
+}

@@ -6,9 +6,9 @@ import { useTheme } from '../context/ThemeContext';
 import type { ThemeColors } from '../theme/colors';
 import { FONTS } from '../theme/fonts';
 import { HARVEST_GRADIENT } from '../theme/gradients';
-import { SPACE, TYPE } from '../theme/layout';
+import { RING_SIZE, SPACE, TYPE } from '../theme/layout';
 import { useTransitionMs } from '../hooks/useTransitionMs';
-import { DURATION } from '../theme/motion';
+import { DIM, DURATION } from '../theme/motion';
 import {
   RING_GLOW_REACH,
   RING_INSET,
@@ -21,7 +21,7 @@ import {
 // Plain SVG version of the ring: same halo, layout and numbers; no sweep,
 // glow or burst.
 // Shown only if the Skia ring throws.
-export function FallbackCalorieRing({ value, target, size = 256, pending = false }: CalorieRingProps) {
+export function FallbackCalorieRing({ value, target, size = RING_SIZE, pending = false }: CalorieRingProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const dimMs = useTransitionMs(DURATION.fast);
@@ -86,7 +86,7 @@ export function FallbackCalorieRing({ value, target, size = 256, pending = false
       <Animated.View
         style={{
           alignItems: 'center',
-          opacity: pending ? 0.4 : 1,
+          opacity: pending ? DIM : 1,
           transitionProperty: 'opacity',
           transitionDuration: dimMs,
         }}

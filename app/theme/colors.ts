@@ -80,6 +80,8 @@ export const LIGHT_COLORS = {
   glowInner: 'rgba(255,138,76,0.12)',
   glowMid: 'rgba(255,201,77,0.08)',
   glowOuter: 'rgba(255,201,77,0)',
+  // Warm tint behind a just-added row.
+  highlight: 'rgba(255,138,76,0.14)',
 };
 
 export type ThemeColors = Record<keyof typeof LIGHT_COLORS, string>;
@@ -130,4 +132,5 @@ export const DARK_COLORS: ThemeColors = {
   glowInner: 'rgba(255,138,76,0.12)',
   glowMid: 'rgba(255,201,77,0.08)',
   glowOuter: 'rgba(255,201,77,0)',
+  highlight: 'rgba(255,157,102,0.18)',
 };

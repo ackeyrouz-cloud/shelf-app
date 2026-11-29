@@ -5,7 +5,7 @@ import type * as Haptics from 'expo-haptics';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeColors } from '../theme/colors';
 import { FONTS } from '../theme/fonts';
-import { HIT, RADIUS, SPACE, TYPE } from '../theme/layout';
+import { HIT, RADIUS, SPACE, TYPE, HIT_LARGE } from '../theme/layout';
 import { SpringPressable } from './SpringPressable';
 
 interface Props {
@@ -72,7 +72,7 @@ function makeStyles(colors: ThemeColors) {
     solid: { backgroundColor: colors.solid },
     soft: { backgroundColor: colors.chip },
     raised: { backgroundColor: colors.card, boxShadow: colors.shadow },
-    large: { minHeight: 56 },
+    large: { minHeight: HIT_LARGE },
     disabled: { opacity: 0.4 },
     label: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.small },
     labelLarge: { fontSize: TYPE.body },

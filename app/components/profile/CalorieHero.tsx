@@ -4,12 +4,11 @@ import * as Haptics from 'expo-haptics';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { SPACE } from '../../theme/layout';
+import { RING_SIZE, SPACE } from '../../theme/layout';
 import { SCALE, SLIDE, SPRING } from '../../theme/motion';
 import { CalorieRing } from '../CalorieRing';
 
 const SWIPE_DISTANCE = 56;
-const RING_SIZE = 256;
 // How far the ring follows the finger, as a fraction of the drag.
 const FOLLOW = 0.3;
 // How far the ring gives when there is no later day to go to.

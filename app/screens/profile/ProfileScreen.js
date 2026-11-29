@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Alert, StyleSheet, RefreshControl } from 'react-native';
+import { ScrollView, Alert, StyleSheet, RefreshControl, AccessibilityInfo } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../context/ThemeContext';
-import { SPACE, tabContentPadding } from '../../theme/layout';
+import { CHIP_SKELETON_WIDTH, HIT, RADIUS, SPACE, tabContentPadding } from '../../theme/layout';
 import { DURATION, STAGGER_MS } from '../../theme/motion';
 import { PreferencesPrompt } from '../../components/PreferencesPrompt';
 import { TopBar } from '../../components/profile/TopBar';
@@ -13,12 +13,15 @@ import { CalorieHero } from '../../components/profile/CalorieHero';
 import { TrainingChip } from '../../components/profile/TrainingChip';
 import { TrainingSheet } from '../../components/profile/TrainingSheet';
 import { MacroGrid } from '../../components/profile/MacroGrid';
+import { TargetsEmpty } from '../../components/profile/TargetsEmpty';
+import { Skeleton } from '../../components/Skeleton';
 import { WaterRow } from '../../components/profile/WaterRow';
 import { WaterSheet } from '../../components/profile/WaterSheet';
 import { MealsSection } from '../../components/profile/MealsSection';
 import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../context/ProfileContext';
 import { getMealLogsForDate, localDateString } from '../../lib/mealLogs';
+import { waterGoalMet } from '../../lib/waterFormat';
 import {
   quickAddAmounts,
   displayToMl,
@@ -35,11 +38,38 @@ import {
   describeTrainingDayError,
 } from '../../lib/trainingDay';
 import { getTrainingTypes, nextIntensity } from '../../lib/trainingTypes';
-import { applyTrainingDayAdjustment, trainingCarbPercent, formatCarbPercent } from '../../lib/targets';
+import { applyTrainingDayAdjustment, trainingCarbPercent, formatCarbPercent, goalMet } from '../../lib/targets';
 import { getLoggingStreak } from '../../lib/streak';
 
 // Staggered entrance; Reanimated skips it when Reduce Motion is on.
 const enter = (step) => FadeInUp.delay(step * STAGGER_MS).duration(DURATION.enter);
+
+const EMPTY_SET = new Set();
+const NO_LOGS = [];
+
+function sumTotals(rows) {
+  return rows.reduce(
+    (acc, log) => {
+      const s = log.servings_logged;
+      acc.calories += log.calories_per_serving * s;
+      acc.protein += log.protein_g_per_serving * s;
+      acc.carbs += log.carbs_g_per_serving * s;
+      acc.fat += log.fat_g_per_serving * s;
+      acc.fiber += (log.fiber_g_per_serving || 0) * s;
+      return acc;
+    },
+    { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
+  );
+}
+
+// Several VoiceOver messages in a row: queue them instead of cutting off.
+function announce(message) {
+  if (AccessibilityInfo.announceForAccessibilityWithOptions) {
+    AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
+  } else {
+    AccessibilityInfo.announceForAccessibility(message);
+  }
+}
 
 function addDays(date, delta) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
@@ -60,13 +90,27 @@ export function ProfileScreen({ navigation }) {
 
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [logs, setLogs] = useState([]);
-  const [logsLoading, setLogsLoading] = useState(true);
   const [logsError, setLogsError] = useState('');
+  // Meals that appeared since the last load of the same day: the ones just
+  // logged. Worked out in the fetch handler, never during render.
+  const [freshLogIds, setFreshLogIds] = useState(EMPTY_SET);
+  const lastLogsRef = useRef(null);
+  // Only the newest meals request may update the screen: an older one that
+  // resolves late would bring back deleted rows (and fake a crossing).
+  const logsRequestRef = useRef(0);
+  // What the shown targets are, and whether they're final, read when meals
+  // arrive (set below, once the targets are known).
+  const rewardTargetsRef = useRef(null);
+  // The day's totals at the last load: rewards compare against these.
+  const lastTotalsRef = useRef(null);
 
   const [waterMl, setWaterMl] = useState(0);
   const [waterLoading, setWaterLoading] = useState(true);
   const [waterBusy, setWaterBusy] = useState(false);
   const [waterAddedKey, setWaterAddedKey] = useState(0);
+  // The total the server has confirmed. Rewards are judged on this, never
+  // on the optimistic total, so an add that fails can't celebrate.
+  const [waterConfirmedMl, setWaterConfirmedMl] = useState(0);
   // Adds in flight, and the highest total the server has confirmed among
   // them (increments only grow the total, so the highest is the latest).
   const waterPendingRef = useRef(0);
@@ -122,10 +166,14 @@ export function ProfileScreen({ navigation }) {
   // metric, so "already celebrated today" survives re-renders/refocuses
   // without needing to persist anything, and a new day (a different date
   // string) naturally allows it to fire again.
-  const caloriesCelebratedForRef = useRef(null);
+  const caloriesCelebratedForRef = useRef({ calories: null });
   const waterCelebratedForRef = useRef(null);
   const [caloriesPulseKey, setCaloriesPulseKey] = useState(0);
   const [waterPulseKey, setWaterPulseKey] = useState(0);
+  // Protein and fiber are goals to reach, so meeting them is celebrated;
+  // carbs and fat are limits, so reaching those isn't.
+  const goalCelebratedForRef = useRef({ protein: null, fiber: null });
+  const [goalKeys, setGoalKeys] = useState({ protein: 0, fiber: 0 });
 
   const hasTargets = profile?.target_calories != null;
   const isToday = localDateString(selectedDate) === localDateString(new Date());
@@ -133,19 +181,71 @@ export function ProfileScreen({ navigation }) {
   const waterQuickAdds = useMemo(() => quickAddAmounts(unitSystem), [unitSystem]);
   const waterTargetMl = profile?.target_water_ml ?? 2000;
 
+  // Rewards answer the user's own logging, and are worked out here, as the
+  // meals arrive, so the reward and the new numbers land in the same render:
+  // a total that went UP past its target since the last load of the same
+  // day. The first load of a day (cold start, coming back from another day)
+  // only records where things stand, so opening the app or lowering a target
+  // never celebrates. One haptic at most, none when the meal was just logged
+  // (the logging screen already gave one).
   const fetchLogs = useCallback(async () => {
-    setLogsLoading(true);
+    const request = ++logsRequestRef.current;
     setLogsError('');
+    setFreshLogIds(EMPTY_SET);
     const day = localDateString(selectedDate);
     const { data, error } = await getMealLogsForDate(selectedDate);
-    if (day !== selectedDayRef.current) return;
+    if (request !== logsRequestRef.current || day !== selectedDayRef.current) return;
     if (error) {
       setLogsError("Couldn't load meals for this day. Check your connection and try again.");
-    } else {
-      setLogs(data || []);
-      setLogsDate(day);
+      return;
     }
-    setLogsLoading(false);
+    const rows = data || [];
+    const previous = lastLogsRef.current;
+    const sameDay = previous?.day === day;
+    const fresh = sameDay ? rows.filter((r) => !previous.ids.has(r.id)).map((r) => r.id) : [];
+    lastLogsRef.current = { day, ids: new Set(rows.map((r) => r.id)) };
+
+    const now = sumTotals(rows);
+    const before = lastTotalsRef.current;
+    lastTotalsRef.current = { day, ...now };
+    const targets = rewardTargetsRef.current;
+    const isTodayNow = day === localDateString(new Date());
+    const crossed = (key, target, celebrated) =>
+      sameDay &&
+      before?.day === day &&
+      isTodayNow &&
+      now[key] > before[key] &&
+      !goalMet(before[key], target) &&
+      goalMet(now[key], target) &&
+      celebrated[key] !== day;
+    const calories = !!targets?.ready && crossed('calories', targets.calories, caloriesCelebratedForRef.current);
+    const protein = !!targets && crossed('protein', targets.proteinG, goalCelebratedForRef.current);
+    const fiber = !!targets && crossed('fiber', targets.fiberG, goalCelebratedForRef.current);
+
+    setFreshLogIds(fresh.length ? new Set(fresh) : EMPTY_SET);
+    setLogs(rows);
+    setLogsDate(day);
+    if (calories) {
+      caloriesCelebratedForRef.current.calories = day;
+      setCaloriesPulseKey((k) => k + 1);
+    }
+    if (protein) goalCelebratedForRef.current.protein = day;
+    if (fiber) goalCelebratedForRef.current.fiber = day;
+    if (protein || fiber) {
+      setGoalKeys((keys) => ({ protein: keys.protein + (protein ? 1 : 0), fiber: keys.fiber + (fiber ? 1 : 0) }));
+    }
+    if ((calories || protein || fiber) && fresh.length === 0) {
+      const buzz = () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      // A macro check lands when its bar finishes filling; the ring's burst
+      // plays at once.
+      if (calories) buzz();
+      else setTimeout(buzz, DURATION.hero);
+    }
+    const said = [];
+    if (fresh.length) said.push(fresh.length === 1 ? 'Meal added' : 'Meals added');
+    const reached = [calories && 'Calorie target', protein && 'protein goal', fiber && 'fiber goal'].filter(Boolean);
+    if (reached.length) said.push(`${reached.join(' and ')} reached`);
+    if (said.length) announce(said.join('. '));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate.getTime()]);
 
@@ -155,6 +255,8 @@ export function ProfileScreen({ navigation }) {
     const { amountMl, error } = await getWaterForDate(selectedDate);
     if (day !== selectedDayRef.current) return;
     setWaterMl(amountMl);
+    if (!error) setWaterConfirmedMl(amountMl);
+    waterConfirmedRef.current = 0;
     setWaterDate(error ? null : day);
     setWaterLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -216,11 +318,12 @@ export function ProfileScreen({ navigation }) {
 
   const handleRefresh = async () => {
     setRefreshing(true);
+    // The reward for pulling: replay the staggered card entrance and the
+    // ring/bar count-up. Done first, so a goal the new data meets can
+    // celebrate on the cards that stay mounted.
+    setFocusKey((k) => k + 1);
     await Promise.all([fetchLogs(), fetchWater(), fetchStreak(), fetchTrainingTypes(), fetchTrainingWeek()]);
     setRefreshing(false);
-    // The reward for pulling: replay the staggered card entrance and the
-    // ring/bar count-up, not just a silent data swap underneath.
-    setFocusKey((k) => k + 1);
   };
 
   const handleChangeTrainingWeek = (direction) => setSelectedDate((d) => addDays(d, direction * 7));
@@ -274,16 +377,19 @@ export function ProfileScreen({ navigation }) {
     waterPendingRef.current += 1;
     const { amountMl, error } = await addWater(ml, selectedDate);
     waterPendingRef.current -= 1;
+    const settled = waterPendingRef.current === 0;
+    if (!error) waterConfirmedRef.current = Math.max(waterConfirmedRef.current, amountMl);
+    const confirmed = waterConfirmedRef.current;
+    // Whatever happened, a finished batch starts the next one from zero.
+    if (settled) waterConfirmedRef.current = 0;
     if (day !== selectedDayRef.current) return;
     if (error) {
       setWaterMl((current) => Math.max(0, current - ml));
       Alert.alert("Couldn't log that", 'Check your connection and try again.');
-      return;
     }
-    waterConfirmedRef.current = Math.max(waterConfirmedRef.current, amountMl);
-    if (waterPendingRef.current === 0) {
-      setWaterMl(waterConfirmedRef.current);
-      waterConfirmedRef.current = 0;
+    if (settled && confirmed > 0) {
+      setWaterMl(confirmed);
+      setWaterConfirmedMl(confirmed);
       setWaterDate(day);
     }
   };
@@ -312,7 +418,9 @@ export function ProfileScreen({ navigation }) {
             return;
           }
           if (day !== selectedDayRef.current) return;
+          waterConfirmedRef.current = 0;
           setWaterMl(0);
+          setWaterConfirmedMl(0);
         },
       },
     ]);
@@ -340,57 +448,40 @@ export function ProfileScreen({ navigation }) {
     [baseTargets, selectedTrainingType, selectedDayEntry.intensity],
   );
 
-  const totals = useMemo(
-    () =>
-      logs.reduce(
-        (acc, log) => {
-          const s = log.servings_logged;
-          acc.calories += log.calories_per_serving * s;
-          acc.protein += log.protein_g_per_serving * s;
-          acc.carbs += log.carbs_g_per_serving * s;
-          acc.fat += log.fat_g_per_serving * s;
-          acc.fiber += (log.fiber_g_per_serving || 0) * s;
-          return acc;
-        },
-        { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
-      ),
-    [logs],
-  );
+  const totals = useMemo(() => sumTotals(logs), [logs]);
 
-  useEffect(() => {
-    if (!isToday || !hasTargets) return;
-    const dateStr = localDateString(selectedDate);
-    if (logsDate !== dateStr || trainingLoadedWeek !== selectedWeekKey) return;
-    // A training day is set but its type hasn't loaded: the target isn't final yet.
-    if (selectedDayEntry.typeId && !selectedTrainingType) return;
-    if (totals.calories >= adjustedTargets.calories && caloriesCelebratedForRef.current !== dateStr) {
-      caloriesCelebratedForRef.current = dateStr;
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setCaloriesPulseKey((k) => k + 1);
-    }
-  }, [
-    totals.calories,
-    isToday,
-    hasTargets,
-    adjustedTargets.calories,
-    selectedDate,
-    logsDate,
-    trainingLoadedWeek,
-    selectedWeekKey,
-    selectedDayEntry.typeId,
-    selectedTrainingType,
-  ]);
+  // Read by fetchLogs when meals arrive. Calories are final once the week's
+  // training (and its type) has loaded; protein and fiber don't depend on it.
+  useLayoutEffect(() => {
+    rewardTargetsRef.current = hasTargets
+      ? {
+          ...adjustedTargets,
+          ready: trainingLoadedWeek === selectedWeekKey && !(selectedDayEntry.typeId && !selectedTrainingType),
+        }
+      : null;
+  }, [hasTargets, adjustedTargets, trainingLoadedWeek, selectedWeekKey, selectedDayEntry.typeId, selectedTrainingType]);
 
+  // Water follows the same rule, on the server-confirmed total, compared the
+  // way it's shown (so "2.0 / 2.0 L" always counts as met).
+  const lastWaterRef = useRef(null);
   useEffect(() => {
     if (!isToday) return;
-    const dateStr = localDateString(selectedDate);
+    const dateStr = selectedDayKey;
     if (waterDate !== dateStr) return;
-    if (waterMl > 0 && waterMl >= waterTargetMl && waterCelebratedForRef.current !== dateStr) {
+    const prev = lastWaterRef.current;
+    lastWaterRef.current = { day: dateStr, ml: waterConfirmedMl };
+    if (!prev || prev.day !== dateStr) return;
+    const crossed =
+      waterConfirmedMl > prev.ml &&
+      !waterGoalMet(prev.ml, waterTargetMl, unitSystem) &&
+      waterGoalMet(waterConfirmedMl, waterTargetMl, unitSystem);
+    if (crossed && waterCelebratedForRef.current !== dateStr) {
       waterCelebratedForRef.current = dateStr;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setWaterPulseKey((k) => k + 1);
+      announce('Water goal reached');
     }
-  }, [waterMl, isToday, waterTargetMl, selectedDate, waterDate]);
+  }, [waterConfirmedMl, isToday, waterTargetMl, unitSystem, selectedDayKey, waterDate]);
 
   const goPrevDay = () => setSelectedDate((d) => addDays(d, -1));
   const goNextDay = () => {
@@ -415,10 +506,24 @@ export function ProfileScreen({ navigation }) {
   }
 
   const macros = [
-    { label: 'Protein', consumed: totals.protein, target: adjustedTargets.proteinG, color: colors.protein },
+    {
+      label: 'Protein',
+      consumed: totals.protein,
+      target: adjustedTargets.proteinG,
+      color: colors.protein,
+      goal: true,
+      goalKey: goalKeys.protein,
+    },
     { label: 'Carbs', consumed: totals.carbs, target: adjustedTargets.carbsG, color: colors.carbs },
     { label: 'Fat', consumed: totals.fat, target: adjustedTargets.fatG, color: colors.fat },
-    { label: 'Fiber', consumed: totals.fiber, target: adjustedTargets.fiberG, color: colors.fiber },
+    {
+      label: 'Fiber',
+      consumed: totals.fiber,
+      target: adjustedTargets.fiberG,
+      color: colors.fiber,
+      goal: true,
+      goalKey: goalKeys.fiber,
+    },
   ];
 
   return (
@@ -444,7 +549,16 @@ export function ProfileScreen({ navigation }) {
           onOpenSettings={() => navigation.navigate('Settings')}
         />
 
-        <PreferencesPrompt visible={!!profile && !profile.goal} onOpen={() => navigation.navigate('EditTargets')} />
+        <PreferencesPrompt
+          visible={!!profile && !profile.goal && hasTargets}
+          onOpen={() => navigation.navigate('EditTargets')}
+        />
+
+        {!hasTargets && !!profile && (
+          <Animated.View style={styles.hero} entering={enter(0)}>
+            <TargetsEmpty onSetTargets={() => navigation.navigate('EditTargets')} />
+          </Animated.View>
+        )}
 
         {hasTargets && (
           <>
@@ -462,18 +576,26 @@ export function ProfileScreen({ navigation }) {
             </Animated.View>
 
             <Animated.View key={`training-${focusKey}`} entering={enter(1)} style={styles.training}>
-              <TrainingChip label={trainingLabel} detail={trainingDetail} onPress={() => setTrainingSheetOpen(true)} />
+              {trainingLoadedWeek !== null || weekFailed ? (
+                <TrainingChip
+                  label={trainingLabel}
+                  detail={trainingDetail}
+                  onPress={() => setTrainingSheetOpen(true)}
+                />
+              ) : (
+                <Skeleton width={CHIP_SKELETON_WIDTH} height={HIT} radius={RADIUS.pill} style={styles.chipSkeleton} />
+              )}
             </Animated.View>
 
             <Animated.View key={`macros-${focusKey}`} entering={enter(2)} style={styles.section}>
-              <MacroGrid macros={macros} />
+              <MacroGrid macros={macros} pending={logsDate !== selectedDayKey} />
             </Animated.View>
           </>
         )}
 
         <Animated.View key={`water-${focusKey}`} entering={enter(3)} style={styles.section}>
           <WaterRow
-            loading={waterLoading}
+            loading={waterLoading && waterDate !== selectedDayKey}
             amountMl={waterMl}
             targetMl={waterTargetMl}
             unitSystem={unitSystem}
@@ -491,9 +613,10 @@ export function ProfileScreen({ navigation }) {
           <MealsSection
             heading={isToday ? "Today's meals" : `${dateLabel(selectedDate)}'s meals`}
             isToday={isToday}
-            loading={logsLoading}
+            loading={logsDate !== selectedDayKey && !logsError}
             error={logsError}
-            logs={logs}
+            logs={logsDate === selectedDayKey ? logs : NO_LOGS}
+            freshIds={freshLogIds}
             onLogMeal={() => navigation.navigate('LogMealMethod')}
             onChanged={fetchLogs}
           />
@@ -547,4 +670,5 @@ const styles = StyleSheet.create({
   hero: { marginTop: SPACE.l },
   training: { marginTop: SPACE.m },
   section: { marginTop: SPACE.xl },
+  chipSkeleton: { alignSelf: 'center', marginTop: SPACE.m },
 });

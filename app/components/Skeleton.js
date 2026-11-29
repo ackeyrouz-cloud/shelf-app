@@ -9,6 +9,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { useTheme } from '../context/ThemeContext';
+import { DURATION } from '../theme/motion';
 
 // A placeholder block shaped like the content that's about to arrive —
 // used in place of a spinner for anything that loads quickly (a Supabase
@@ -25,8 +26,8 @@ export function Skeleton({ width = '100%', height = 14, radius = 7, style }) {
   useEffect(() => {
     pulse.value = withRepeat(
       withSequence(
-        withTiming(1, { duration: 650, easing: Easing.inOut(Easing.sin) }),
-        withTiming(0.5, { duration: 650, easing: Easing.inOut(Easing.sin) }),
+        withTiming(1, { duration: DURATION.pulse, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0.5, { duration: DURATION.pulse, easing: Easing.inOut(Easing.sin) }),
       ),
       -1,
       false,
@@ -37,7 +38,7 @@ export function Skeleton({ width = '100%', height = 14, radius = 7, style }) {
 
   return (
     <Animated.View
-      style={[{ width, height, borderRadius: radius, backgroundColor: colors.surfaceAlt }, animatedStyle, style]}
+      style={[{ width, height, borderRadius: radius, backgroundColor: colors.track }, animatedStyle, style]}
     />
   );
 }

@@ -18,14 +18,23 @@ export const DURATION = {
   glowIn: 220,
   glowOut: 650,
   burst: 550,
+  // A just-logged meal's row: tinted, held, then faded back to the card.
+  highlightHold: 700,
+  highlightFade: 900,
+  // Skeleton breathing, one direction.
+  pulse: 650,
 } as const;
+
+// Opacity of content that is still loading or switched off.
+export const DIM = 0.4;
 
 export const STAGGER_MS = 70;
 
 // How far a pressed element shrinks: 0.96 for buttons and chips, 0.98 for the
 // large hero ring (a big surface needs less travel to read as pressed). `pop`
-// is the small bump that confirms an amount went up.
-export const SCALE = { press: 0.96, hero: 0.98, pop: 1.06 } as const;
+// is the small bump that confirms an amount went up; `reward` the slightly
+// bigger one for a goal met.
+export const SCALE = { press: 0.96, hero: 0.98, pop: 1.06, reward: 1.12 } as const;
 
 // How far the ring slides in from the side after a day change.
 export const SLIDE = 24;

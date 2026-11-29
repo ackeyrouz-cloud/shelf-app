@@ -16,6 +16,23 @@ const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
 // `style` supplies the shape (minHeight, paddingVertical/Horizontal,
 // flexDirection, justifyContent, width, ...) — never backgroundColor,
 // the gradient owns that.
+/**
+ * Typed so .tsx callers can leave the optional props out.
+ *
+ * @param {{
+ *   onPress?: () => void,
+ *   disabled?: boolean,
+ *   style?: any,
+ *   children?: import('react').ReactNode | ((state: { pressed: boolean }) => import('react').ReactNode),
+ *   borderRadius?: number,
+ *   haptic?: Haptics.ImpactFeedbackStyle | null,
+ *   scaleTo?: number,
+ *   hitSlop?: number,
+ *   accessibilityRole?: import('react-native').AccessibilityRole,
+ *   accessibilityLabel?: string,
+ *   accessibilityState?: import('react-native').AccessibilityState,
+ * }} props
+ */
 export function GradientPressable({
   onPress,
   disabled = false,

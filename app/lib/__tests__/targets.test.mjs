@@ -7,7 +7,13 @@
 // this file imports it directly, unmodified.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateTargets, applyTrainingDayAdjustment, trainingCarbPercent, formatCarbPercent } from '../targets.ts';
+import {
+  calculateTargets,
+  applyTrainingDayAdjustment,
+  trainingCarbPercent,
+  formatCarbPercent,
+  goalMet,
+} from '../targets.ts';
 import { nextIntensity } from '../trainingConstants.ts';
 
 const INTENSITIES = ['rest', 'light', 'moderate', 'hard'];
@@ -232,4 +238,11 @@ test('nextIntensity: keeps the dialed-in value, except around rest types', () =>
   assert.equal(nextIntensity(push, { typeId: 'a', intensity: 'hard' }, push), 'hard');
   assert.equal(nextIntensity(push, { typeId: 'a', intensity: 'hard' }, rest), 'rest');
   assert.equal(nextIntensity(rest, { typeId: 'r', intensity: 'rest' }, push), 'moderate');
+});
+
+test('goalMet compares whole numbers, as shown on screen', () => {
+  assert.equal(goalMet(119.5, 120), true); // shows 120 / 120
+  assert.equal(goalMet(119.4, 120), false);
+  assert.equal(goalMet(10, 0), false);
+  assert.equal(goalMet(10, null), false);
 });

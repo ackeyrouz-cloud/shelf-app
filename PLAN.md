@@ -21,6 +21,8 @@ Stack: Expo SDK 58 · Reanimated 4 + Skia · Supabase · Express on Render · An
 ## In progress
 - C) Mockup v2 approved with 3 fixes (https://claude.ai/artifact/DXspyMUTNaxfbXKqtk2nyg). Order: Profile → Shelf → Recipes.
   - **Profile: implemented, waiting for the owner's phone check.** Don't start Shelf before their OK.
+  - App-wide polish brief (owner, 2026-11-29), screen by screen: Profile → Shelf → Recipes → Training, Settings, onboarding. Each screen: one primary action, core actions ≤2 taps, feedback on every tap, a short non-blocking reward for key actions, skeletons not blanks, friendly empty states, Reduce Motion, 60fps on iPhone 12; design-critic + code-reviewer after each; stop for a phone test after each.
+  - Profile rewards pass (two review rounds, findings fixed): protein/fiber check + dot burst when the bar fills; new meal row slides in with a warm tint; rewards only on a crossing caused by logging (computed with the fetch, newest request only, none on cold start/day change/target edits); water rewards on server-confirmed totals, compared as displayed; one haptic max (none after a fresh log, which already buzzed); VoiceOver announcements queued; meals/water keep their data while refreshing; TargetsEmpty ghost ring with the gradient "Set targets"; EmptyState primitive; past days say "Log today".
   - Crash fixed (c82554a): Skia 2.x paths are immutable, so `Skia.Path.Make().addCircle` was undefined on device. Now `Skia.Path.Circle`; ring is TypeScript; `skia-path` regression rule flags any `Skia.Path.Make()`; CalorieRing error boundary falls back to an SVG ring.
   - Motion pass (both reviewers run, findings fixed): ring gives on a horizontal drag and slides in from the side on any day change, numbers dim until the day's meals load; water adds are optimistic with a small pop; tab pill and training chip spring to size with clipped content and colour cross-fade; chips/week strip cross-fade (CSS transitions shortened under Reduce Motion via hooks/useTransitionMs); entrance replays once per day + pull-to-refresh, not on every tab switch; Skia canvas memoised away from the count-up.
   - Carb change now depends on day intensity only: rest −15%, light 0, moderate +10%, hard +25% (one table in lib/trainingConstants, shown via lib/targets). `training_types.carb_multiplier` is no longer read.
@@ -45,6 +47,8 @@ Stack: Expo SDK 58 · Reanimated 4 + Skia · Supabase · Express on Render · An
 What's-new sheet · parallax on hero cards
 
 ## Open questions
+- Logging always saves to today (lib/mealLogs.js). Backdated logging would need the selected date passed through the log flow
+- Skills: context7 + expo plugin MCPs need /mcp sign-in; playwright reconnects via /mcp (its first-run npx download timed out at session start). Superpowers' skills are copied to ~/.claude/skills and the plugin is disabled, because its SessionStart hook conflicts with CLAUDE.md
 - runOnJS (deprecated in Reanimated 4) still used in PantryTag, GradientPressable, SelectableCard, RecipeCard, IntensitySlider, TrainingScreen; RNGH 3 marks `Gesture.Pan()` builders deprecated too. Migrate when those files are touched.
 - Superpowers 7.0.2 installed (official marketplace, obra/superpowers @22f0b46): 15 skills + a SessionStart hook that injects its using-superpowers guide into every new session
 - TrainingScreen treats a failed week read as an empty week and offers Quick setup, which would overwrite the saved week (older bug, fix next time that screen is touched)

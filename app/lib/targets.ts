@@ -193,3 +193,13 @@ export function applyTrainingDayAdjustment<T extends MacroTargets>(
   const calories = Math.round((baseTargets.proteinG * 4 + carbsG * 4 + baseTargets.fatG * 9) / 10) * 10;
   return { ...baseTargets, carbsG, calories };
 }
+
+/**
+ * Whether an amount eaten meets a target, compared the way they are shown
+ * (whole numbers), so the check on screen and the reward always agree.
+ */
+export function goalMet(eaten: number, target: number | null | undefined): boolean {
+  if (target == null) return false;
+  const goal = Math.round(target);
+  return goal > 0 && Math.round(eaten) >= goal;
+}

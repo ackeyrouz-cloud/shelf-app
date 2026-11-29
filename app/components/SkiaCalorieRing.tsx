@@ -26,8 +26,8 @@ import type { ThemeColors } from '../theme/colors';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
 import { HARVEST_GRADIENT } from '../theme/gradients';
-import { SPACE, TYPE } from '../theme/layout';
-import { DURATION } from '../theme/motion';
+import { RING_SIZE, SPACE, TYPE } from '../theme/layout';
+import { DIM, DURATION } from '../theme/motion';
 import { useCountUp } from '../hooks/useCountUp';
 
 export const RING_STROKE = 16;
@@ -194,7 +194,7 @@ const RingCanvas = memo(function RingCanvas({ fraction, pulseKey, size, colors }
 //
 // Reduce Motion: the sweep and count-up go through withTiming, which follows
 // the system setting; the celebration is skipped outright.
-export function SkiaCalorieRing({ value, target, size = 256, pulseKey = 0, pending = false }: CalorieRingProps) {
+export function SkiaCalorieRing({ value, target, size = RING_SIZE, pulseKey = 0, pending = false }: CalorieRingProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const dimMs = useTransitionMs(DURATION.fast);
@@ -217,7 +217,7 @@ export function SkiaCalorieRing({ value, target, size = 256, pulseKey = 0, pendi
       <Animated.View
         style={[
           styles.center,
-          { opacity: pending ? 0.4 : 1, transitionProperty: 'opacity', transitionDuration: dimMs },
+          { opacity: pending ? DIM : 1, transitionProperty: 'opacity', transitionDuration: dimMs },
         ]}
         pointerEvents="none"
       >
