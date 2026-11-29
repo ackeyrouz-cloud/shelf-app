@@ -16,3 +16,6 @@ docs/snapshots/**/*.mp4
 
 # Playwright MCP scratch output
 .playwright-mcp/
+
+# Supabase CLI link state (project ref, pooler URL)
+supabase/.temp/
