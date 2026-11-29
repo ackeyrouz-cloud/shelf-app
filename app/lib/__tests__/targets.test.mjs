@@ -15,6 +15,8 @@ import {
   goalMet,
   macrosForCalories,
   refreshedTargets,
+  targetsLookHigh,
+  calculateTargets as calc,
   TARGETS_VERSION,
 } from '../targets.ts';
 import { nextIntensity } from '../trainingConstants.ts';
@@ -262,8 +264,9 @@ for (const calories of [2150, 2800, 3720]) {
         const m = macrosForCalories({ calories, weight, direction });
         const sum = m.proteinG * 4 + m.carbsG * 4 + m.fatG * 9;
         assert.ok(Math.abs(sum - m.calories) / m.calories < 0.01, `sum ${sum} vs ${m.calories}`);
-        // The split keeps the requested energy (floors can only raise it).
-        assert.ok(m.calories >= calories - 10, `calories fell to ${m.calories}`);
+        // The split keeps the requested energy unless it didn't fit the caps.
+        if (!m.capped) assert.ok(m.calories >= calories - 10, `calories fell to ${m.calories}`);
+        else assert.ok(m.calories < calories, 'capped split should be under the request');
       });
 
       test(`${name}: protein 1.6-2.2 g/kg, fat >= 0.6 g/kg and 25-30%`, () => {
@@ -277,15 +280,15 @@ for (const calories of [2150, 2800, 3720]) {
         assert.ok(fatShare <= Math.max(0.3, floorShare) + 0.01, `fat share ${fatShare} over 30%`);
       });
 
-      test(`${name}: carbs capped unless protein and fat are already full`, () => {
+      test(`${name}: carbs never pass their g/kg cap`, () => {
         const m = macrosForCalories({ calories, weight, direction });
-        const cap = weight * CARB_CAP[direction];
-        if (m.carbsG > cap + 1) {
-          // Only once protein sits at 2.2 g/kg and fat at 30% may carbs pass the cap.
-          assert.ok(m.proteinG >= Math.round(weight * 2.2) - 1, `carbs over cap with protein ${m.proteinG}`);
-          assert.ok((m.fatG * 9) / m.calories >= 0.3 - 0.01, 'carbs over cap with fat under 30%');
-        }
+        assert.ok(m.carbsG <= Math.round(weight * CARB_CAP[direction]), `carbs ${m.carbsG}`);
         assert.ok(m.carbsG >= 50);
+        // When the caps couldn't hold the request, protein and fat are full.
+        if (m.capped) {
+          assert.ok(m.proteinG >= Math.round(weight * 2.2) - 1, `capped with protein ${m.proteinG}`);
+          assert.ok((m.fatG * 9) / m.calories >= 0.29, `capped with fat ${m.fatG}`);
+        }
       });
     }
   }
@@ -324,12 +327,10 @@ test('stale targets (no version) are recomputed with the current formula', () =>
   assert.ok(update, 'expected a refresh');
   assert.equal(update.targets_version, TARGETS_VERSION);
   assert.ok(update.target_fiber_g <= 40);
-  // Very active and gaining: ~3,750 kcal, so protein (2.2 g/kg) and fat (30%)
-  // fill up and carbs take the rest, over their cap. Allowed only then.
-  if (update.target_carbs_g > 72 * 6 + 1) {
-    assert.ok(update.target_protein_g >= Math.round(72 * 2.2) - 1);
-    assert.ok((update.target_fat_g * 9) / update.target_calories >= 0.29);
-  }
+  // Very active and gaining: ~3,750 kcal estimated, more than the caps hold,
+  // so carbs stay at 6 g/kg and the profile is flagged instead.
+  assert.ok(update.target_carbs_g <= 72 * 6, `carbs ${update.target_carbs_g}`);
+  assert.equal(targetsLookHigh(STALE), true);
   const sum = update.target_protein_g * 4 + update.target_carbs_g * 4 + update.target_fat_g * 9;
   assert.ok(Math.abs(sum - update.target_calories) / update.target_calories < 0.01);
 });
@@ -353,4 +354,25 @@ test('current, hand-typed or incomplete targets are left alone', () => {
   assert.equal(refreshedTargets({ ...STALE, weight: null }), null);
   assert.equal(refreshedTargets({ ...STALE, activity_level: null }), null);
   assert.equal(refreshedTargets(null), null);
+});
+
+test('3,720 kcal at 60 kg does not fit the caps: flagged, carbs stay capped', () => {
+  const m = macrosForCalories({ calories: 3720, weight: 60, direction: 'maintain' });
+  assert.equal(m.capped, true);
+  assert.equal(m.carbsG, 300);
+});
+
+test('TDEE above 45 kcal/kg/day looks high; a typical profile does not', () => {
+  const base = { height: 178, age: 33, sex: 'male', targetTimeframeWeeks: 12, goal: 'maintain' };
+  const typical = calc({ ...base, weight: 75, targetWeight: 75, activityLevel: 'moderate' });
+  assert.equal(typical.looksHigh, false);
+  assert.ok(typical.tdeePerKg < 45);
+  const light = calc({ ...base, weight: 55, targetWeight: 55, activityLevel: 'very_active', age: 20, height: 185 });
+  assert.ok(light.tdeePerKg > 45, `tdee/kg ${light.tdeePerKg}`);
+  assert.equal(light.looksHigh, true);
+});
+
+test('hand-typed targets are never questioned', () => {
+  assert.equal(targetsLookHigh({ ...STALE, targets_custom: true }), false);
+  assert.equal(targetsLookHigh(null), false);
 });

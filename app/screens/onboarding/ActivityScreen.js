@@ -14,35 +14,35 @@ function activityOptions(colors) {
     {
       v: 'sedentary',
       label: 'Sedentary',
-      description: 'Little to no exercise, desk job',
+      description: 'Desk job, mostly sitting. Under about 5,000 steps a day, little or no exercise',
       icon: 'sofa',
       color: colors.primary,
     },
     {
       v: 'light',
       label: 'Light',
-      description: 'Light exercise or sports 1-3 days/week',
+      description: 'Some walking or standing most days, or 1–3 workouts a week (a gym session, a jog, a class)',
       icon: 'walk',
       color: colors.success,
     },
     {
       v: 'moderate',
       label: 'Moderate',
-      description: 'Moderate exercise or sports 3-5 days/week',
+      description: '3–5 workouts a week, or a job with lots of walking (retail, teaching, hospital wards)',
       icon: 'run',
       color: colors.premium,
     },
     {
       v: 'active',
       label: 'Active',
-      description: 'Hard exercise or sports 6-7 days/week',
+      description: 'Hard training 6–7 days a week, or a physical job (construction, warehouse, landscaping)',
       icon: 'run-fast',
       color: colors.protein,
     },
     {
       v: 'very_active',
       label: 'Very Active',
-      description: 'Very hard exercise daily, or physically demanding job',
+      description: 'Two hard sessions a day, or heavy manual work plus training. Most people aren’t this',
       icon: 'fire',
       color: colors.destructive,
     },
@@ -59,7 +59,7 @@ export function ActivityScreen({ navigation }) {
       step={6}
       totalSteps={totalSteps}
       title="How active are you day-to-day?"
-      subtitle="Outside of dedicated workouts — desk job vs. on-your-feet, that kind of thing."
+      subtitle="Your usual week, workouts included. Training days add carbs on top, so if you're between two, pick the lower one."
       onBack={() => navigation.goBack()}
       onContinue={() => navigation.navigate('Diet')}
       continueDisabled={!activityLevel}

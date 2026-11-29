@@ -33,6 +33,14 @@ export interface CalculatedTargets extends MacroTargets {
   weeklyGoalRateKg: number;
   fiberG: number;
   showWarning: boolean;
+  /** The calorie estimate the macros were split from (before any cap). */
+  estimatedCalories: number;
+  /** Macros hit their caps before holding the estimate (see MacroSplit). */
+  capped: boolean;
+  /** Estimated daily energy per kg of bodyweight. */
+  tdeePerKg: number;
+  /** The estimate looks high for these stats: ask about activity level. */
+  looksHigh: boolean;
 }
 
 /** The fields of a training_types row the math needs. */
@@ -61,8 +69,9 @@ const KCAL_PER_KG_FAT = 7700;
  * refreshedTargets), so a formula fix reaches everyone, not just new saves.
  * v1: protein by bodyweight first, fat 25-30% with a 0.6 g/kg floor, carbs
  * capped by g/kg, surplus to protein then fat.
+ * v2: carbs never pass their cap; an estimate the caps can't hold is flagged.
  */
-export const TARGETS_VERSION = 1;
+export const TARGETS_VERSION = 2;
 
 // Safe, sustainable bounds on the goal-driven calorie adjustment, applied
 // whatever a user's target weight and timeframe imply, so "lose 15 kg in 4
@@ -91,6 +100,13 @@ const FAT_MIN_G_PER_KG = 0.6;
 // Carbs fill the rest, but not past this: beyond it, extra calories go to
 // protein (up to 2.2 g/kg) and then fat (up to 30%) instead.
 const CARBS_MAX_G_PER_KG: Record<Direction, number> = { lose: 4, maintain: 5, gain: 6 };
+// Daily energy above this per kg of bodyweight is rare outside elite
+// endurance sport; past it the estimate is more likely an over-picked
+// activity level than a real need.
+export const TDEE_MAX_KCAL_PER_KG = 45;
+
+// Rounding leftovers under this don't count as "didn't fit".
+const CAPPED_TOLERANCE_KCAL = 20;
 
 export interface MacroInputs {
   calories: number;
@@ -108,6 +124,12 @@ export interface MacroSplit {
   carbsG: number;
   fatG: number;
   fiberG: number;
+  /**
+   * True when the requested calories didn't fit inside every macro's cap,
+   * so `calories` is lower than asked: the estimate looks too high for this
+   * person and should be shown as a question, not followed.
+   */
+  capped: boolean;
 }
 
 /**
@@ -116,13 +138,15 @@ export interface MacroSplit {
  * 2. Fat 25% of calories, never under 0.6 g/kg.
  * 3. Carbs get the rest, capped at 4 / 5 / 6 g/kg (lose / maintain / gain).
  * 4. Calories left over by the cap go to protein (up to 2.2 g/kg), then to
- *    fat (up to 30%). Only if both are full do carbs take the remainder, so
- *    the macros always add up to the calorie target.
- * 5. Carbs never drop under 50 g; calories are then re-derived from the
+ *    fat (up to 30%). If even that can't hold them, nothing passes its cap:
+ *    the rest is dropped and `capped` is set, because an estimate that big
+ *    for this body more likely means the activity level is set too high.
+ * 5. Carbs never drop under 50 g. Calories are then re-derived from the
  *    rounded macros (P×4 + C×4 + F×9), so the ring and the bars agree.
  * Fiber is 14 g per 1,000 kcal, clamped to 25-40 g.
  */
 export function macrosForCalories({ calories, weight, proteinWeight = weight, direction }: MacroInputs): MacroSplit {
+  let capped = false;
   let protein = proteinWeight * PROTEIN_G_PER_KG[direction];
   let fat = Math.max((calories * FAT_MIN_SHARE) / 9, weight * FAT_MIN_G_PER_KG);
   let carbs = (calories - protein * 4 - fat * 9) / 4;
@@ -137,7 +161,13 @@ export function macrosForCalories({ calories, weight, proteinWeight = weight, di
     const toFat = Math.min(extraKcal, Math.max(0, ((calories * FAT_MAX_SHARE) / 9 - fat) * 9));
     fat += toFat / 9;
     extraKcal -= toFat;
-    carbs += extraKcal / 4;
+    capped = extraKcal > CAPPED_TOLERANCE_KCAL;
+    if (capped) {
+      // The target shrinks to what the caps hold, so fat is 30% of THAT
+      // total (protein and carbs at their caps): total = (P×4 + C×4) / 0.7.
+      const total = (protein * 4 + carbs * 4) / (1 - FAT_MAX_SHARE);
+      fat = Math.max((total * FAT_MAX_SHARE) / 9, weight * FAT_MIN_G_PER_KG);
+    }
   }
   carbs = Math.max(carbs, MIN_CARBS_G);
 
@@ -146,7 +176,7 @@ export function macrosForCalories({ calories, weight, proteinWeight = weight, di
   const fatG = Math.round(fat);
   const total = Math.round((proteinG * 4 + carbsG * 4 + fatG * 9) / 10) * 10;
   const fiberG = Math.round(Math.min(Math.max((total / 1000) * FIBER_G_PER_1000_KCAL, MIN_FIBER_G), MAX_FIBER_G));
-  return { calories: total, proteinG, carbsG, fatG, fiberG };
+  return { calories: total, proteinG, carbsG, fatG, fiberG, capped };
 }
 
 function directionFor(goal: Goal | null | undefined, weeklyGoalRateKg: number): Direction {
@@ -198,6 +228,7 @@ export function calculateTargets({
 
   const warningThreshold = weight * MAX_WEEKLY_LOSS_PCT_BODYWEIGHT;
   const showWarning = Math.abs(weeklyGoalRateKg) > warningThreshold;
+  const tdeePerKg = tdee / weight;
 
   return {
     bmr: Math.round(bmr),
@@ -205,6 +236,9 @@ export function calculateTargets({
     weeklyGoalRateKg,
     ...split,
     showWarning,
+    estimatedCalories: Math.round(estimatedCalories),
+    tdeePerKg: Math.round(tdeePerKg * 10) / 10,
+    looksHigh: split.capped || tdeePerKg > TDEE_MAX_KCAL_PER_KG,
   };
 }
 
@@ -234,19 +268,12 @@ export interface TargetsUpdate {
   targets_version: number;
 }
 
-/**
- * The fresh targets to save when a profile's stored ones were made by an
- * older formula, or null when they're current, were set by hand, or can't
- * be recomputed (missing answers).
- */
-export function refreshedTargets(profile: StoredProfile | null | undefined): TargetsUpdate | null {
-  if (!profile || profile.targets_custom) return null;
-  if ((profile.targets_version ?? 0) >= TARGETS_VERSION) return null;
+function inputsFromProfile(profile: StoredProfile): TargetInputs | null {
   const { weight, height, age, sex, activity_level: activity } = profile;
   if (!(weight! > 0) || !(height! > 0) || !(age! > 0)) return null;
   if (sex !== 'male' && sex !== 'female') return null;
   if (!activity || !(activity in ACTIVITY_MULTIPLIERS)) return null;
-  const t = calculateTargets({
+  return {
     weight: weight!,
     height: height!,
     age: age!,
@@ -255,7 +282,20 @@ export function refreshedTargets(profile: StoredProfile | null | undefined): Tar
     targetWeight: profile.target_weight! > 0 ? profile.target_weight! : weight!,
     targetTimeframeWeeks: profile.target_timeframe_weeks! >= 1 ? profile.target_timeframe_weeks! : 12,
     goal: (profile.goal as Goal | null) ?? null,
-  });
+  };
+}
+
+/**
+ * The fresh targets to save when a profile's stored ones were made by an
+ * older formula, or null when they're current, were set by hand, or can't
+ * be recomputed (missing answers).
+ */
+export function refreshedTargets(profile: StoredProfile | null | undefined): TargetsUpdate | null {
+  if (!profile || profile.targets_custom) return null;
+  if ((profile.targets_version ?? 0) >= TARGETS_VERSION) return null;
+  const inputs = inputsFromProfile(profile);
+  if (!inputs) return null;
+  const t = calculateTargets(inputs);
   return {
     target_calories: t.calories,
     target_protein_g: t.proteinG,
@@ -265,6 +305,17 @@ export function refreshedTargets(profile: StoredProfile | null | undefined): Tar
     weekly_goal_rate: t.weeklyGoalRateKg,
     targets_version: TARGETS_VERSION,
   };
+}
+
+/**
+ * Whether this profile's calorie estimate looks too high for its stats,
+ * so Profile can ask about the activity level. Hand-typed targets are the
+ * user's call: never questioned.
+ */
+export function targetsLookHigh(profile: StoredProfile | null | undefined): boolean {
+  if (!profile || profile.targets_custom) return false;
+  const inputs = inputsFromProfile(profile);
+  return !!inputs && calculateTargets(inputs).looksHigh;
 }
 
 // Training-day carb adjustment — the one axis this touches. Protein and fat

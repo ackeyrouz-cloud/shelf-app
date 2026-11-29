@@ -14,6 +14,7 @@ import { TrainingChip } from '../../components/profile/TrainingChip';
 import { TrainingSheet } from '../../components/profile/TrainingSheet';
 import { MacroGrid } from '../../components/profile/MacroGrid';
 import { TargetsEmpty } from '../../components/profile/TargetsEmpty';
+import { TargetsNotice } from '../../components/profile/TargetsNotice';
 import { Skeleton } from '../../components/Skeleton';
 import { WaterRow } from '../../components/profile/WaterRow';
 import { WaterSheet } from '../../components/profile/WaterSheet';
@@ -38,7 +39,13 @@ import {
   describeTrainingDayError,
 } from '../../lib/trainingDay';
 import { getTrainingTypes, nextIntensity } from '../../lib/trainingTypes';
-import { applyTrainingDayAdjustment, trainingCarbPercent, formatCarbPercent, goalMet } from '../../lib/targets';
+import {
+  applyTrainingDayAdjustment,
+  trainingCarbPercent,
+  formatCarbPercent,
+  goalMet,
+  targetsLookHigh,
+} from '../../lib/targets';
 import { getLoggingStreak } from '../../lib/streak';
 
 // Staggered entrance; Reanimated skips it when Reduce Motion is on.
@@ -176,6 +183,8 @@ export function ProfileScreen({ navigation }) {
   const [goalKeys, setGoalKeys] = useState({ protein: 0, fiber: 0 });
 
   const hasTargets = profile?.target_calories != null;
+  // Pure and cheap, but keyed on the profile so it isn't redone each render.
+  const looksHigh = useMemo(() => targetsLookHigh(profile), [profile]);
   const isToday = localDateString(selectedDate) === localDateString(new Date());
   const unitSystem = profile?.unit_system ?? 'metric';
   const waterQuickAdds = useMemo(() => quickAddAmounts(unitSystem), [unitSystem]);
@@ -586,6 +595,12 @@ export function ProfileScreen({ navigation }) {
                 <Skeleton width={CHIP_SKELETON_WIDTH} height={HIT} radius={RADIUS.pill} style={styles.chipSkeleton} />
               )}
             </Animated.View>
+
+            {looksHigh && (
+              <Animated.View entering={enter(2)} style={styles.training}>
+                <TargetsNotice onCheckActivity={() => navigation.navigate('EditTargets', { screen: 'Activity' })} />
+              </Animated.View>
+            )}
 
             <Animated.View key={`macros-${focusKey}`} entering={enter(2)} style={styles.section}>
               <MacroGrid macros={macros} pending={logsDate !== selectedDayKey} />

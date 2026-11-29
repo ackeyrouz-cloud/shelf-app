@@ -21,6 +21,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
+import { SpringPressable } from '../../components/SpringPressable';
 import { FilterBlock } from '../../components/FilterBlock';
 import { QuestionHeader } from '../../components/QuestionHeader';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -138,6 +139,23 @@ export function TargetsReviewScreen({ navigation }) {
             title="Your daily targets"
             subtitle={`Based on an estimated maintenance of ${calculated ? calculated.tdee : '—'} kcal/day. Adjust any number below before saving.`}
           />
+
+          {calculated?.looksHigh && (
+            <View style={[common.card, { marginTop: 16, gap: 8 }]}>
+              <Text style={[common.tagline, { marginTop: 0, color: colors.ink }]}>
+                This looks high for your stats. Check your activity level.
+              </Text>
+              <SpringPressable
+                onPress={() => navigation.navigate('Activity')}
+                haptic={null}
+                style={{ minHeight: 44, justifyContent: 'center' }}
+                accessibilityRole="button"
+                accessibilityLabel="Check activity level"
+              >
+                <Text style={[common.ghostButtonText, { textDecorationLine: 'underline' }]}>Check activity level</Text>
+              </SpringPressable>
+            </View>
+          )}
 
           {calculated?.showWarning && (
             <View style={common.errorBox}>
