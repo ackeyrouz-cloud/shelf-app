@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
-import { calculateTargets, type ActivityLevel, type Sex } from '../lib/targets';
+import { calculateTargets, TARGETS_VERSION, type ActivityLevel, type Sex } from '../lib/targets';
 import { mlToDisplay, displayToMl, displayUnitLabel } from '../lib/water';
 import { useAuth } from './AuthContext';
 import { useProfile, type Profile } from './ProfileContext';
@@ -90,8 +90,17 @@ function useOnboardingState() {
     ) {
       return null;
     }
-    return calculateTargets({ weight, height, age, sex, activityLevel, targetWeight, targetTimeframeWeeks });
-  }, [sex, age, height, weight, activityLevel, targetWeight, targetTimeframeWeeks]);
+    return calculateTargets({
+      weight,
+      height,
+      age,
+      sex,
+      activityLevel,
+      targetWeight,
+      targetTimeframeWeeks,
+      goal: goal || null,
+    });
+  }, [sex, age, height, weight, activityLevel, targetWeight, targetTimeframeWeeks, goal]);
 
   // Weekly rate each pace tier implies — loss scales with bodyweight
   // (a flat kg/week rate doesn't make sense across very different
@@ -157,30 +166,42 @@ function useOnboardingState() {
     }
     setSaveError('');
     setSaving(true);
-    const { data, error: saveErr } = await supabase
-      .from('profiles')
-      .upsert({
-        id: userId,
-        weight,
-        height,
-        age,
-        sex,
-        activity_level: activityLevel,
-        goal: goal || null,
-        diet_tags: dietTags,
-        allergies,
-        target_weight: targetWeight,
-        target_timeframe_weeks: targetTimeframeWeeks,
-        weekly_goal_rate: calculated.weeklyGoalRateKg,
-        target_calories: finalCalories,
-        target_protein_g: finalProtein,
-        target_carbs_g: finalCarbs,
-        target_fat_g: finalFat,
-        target_fiber_g: finalFiber,
-        target_water_ml: finalWaterMl,
-      })
-      .select()
-      .single();
+    // Typed-in numbers are the user's own: mark them so the automatic
+    // formula refresh never overwrites them.
+    const custom =
+      Math.round(finalCalories) !== calculated.calories ||
+      Math.round(finalProtein) !== calculated.proteinG ||
+      Math.round(finalCarbs) !== calculated.carbsG ||
+      Math.round(finalFat) !== calculated.fatG ||
+      Math.round(finalFiber) !== calculated.fiberG;
+    const row = {
+      id: userId,
+      weight,
+      height,
+      age,
+      sex,
+      activity_level: activityLevel,
+      goal: goal || null,
+      diet_tags: dietTags,
+      allergies,
+      target_weight: targetWeight,
+      target_timeframe_weeks: targetTimeframeWeeks,
+      weekly_goal_rate: calculated.weeklyGoalRateKg,
+      target_calories: finalCalories,
+      target_protein_g: finalProtein,
+      target_carbs_g: finalCarbs,
+      target_fat_g: finalFat,
+      target_fiber_g: finalFiber,
+      target_water_ml: finalWaterMl,
+      targets_version: TARGETS_VERSION,
+      targets_custom: custom,
+    };
+    let { data, error: saveErr } = await supabase.from('profiles').upsert(row).select().single();
+    // Before the targets_version migration runs, save without the new columns.
+    if (saveErr?.code === '42703' || /targets_(version|custom)/.test(saveErr?.message ?? '')) {
+      const { targets_version: _v, targets_custom: _c, ...withoutNew } = row;
+      ({ data, error: saveErr } = await supabase.from('profiles').upsert(withoutNew).select().single());
+    }
     if (saveErr) {
       setSaveError("Couldn't save your profile. Check your connection and try again.");
       setSaving(false);

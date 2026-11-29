@@ -3,6 +3,10 @@ import { CARB_MULTIPLIERS, type Intensity } from './trainingConstants';
 export type Sex = 'male' | 'female';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
 
+export type Goal = 'lose' | 'maintain' | 'gain' | 'healthier';
+/** Which way the plan pushes bodyweight; decides protein and the carb cap. */
+export type Direction = 'lose' | 'maintain' | 'gain';
+
 export interface TargetInputs {
   weight: number; // kg
   height: number; // cm
@@ -11,6 +15,8 @@ export interface TargetInputs {
   activityLevel: ActivityLevel;
   targetWeight: number; // kg
   targetTimeframeWeeks: number;
+  /** The onboarding goal. Absent on old profiles: the weight change decides. */
+  goal?: Goal | null;
 }
 
 export interface MacroTargets {
@@ -49,38 +55,112 @@ const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
 // weekly weight-change goal into a daily calorie adjustment.
 const KCAL_PER_KG_FAT = 7700;
 
-// Safe, sustainable bounds on the goal-driven calorie adjustment —
-// applied regardless of what a user's own target-weight/timeframe
-// inputs would imply, so "lose 15kg in 4 weeks" produces a safe plan
-// instead of a crash diet. `showWarning` (below) still fires off the
-// RAW requested rate, so the UI can tell the user their timeframe
-// itself is unrealistic even though the number they're shown is capped.
+/**
+ * Bump whenever the targets formula changes. Saved targets carry the version
+ * they were made with, and older ones are recomputed on app start (see
+ * refreshedTargets), so a formula fix reaches everyone, not just new saves.
+ * v1: protein by bodyweight first, fat 25-30% with a 0.6 g/kg floor, carbs
+ * capped by g/kg, surplus to protein then fat.
+ */
+export const TARGETS_VERSION = 1;
+
+// Safe, sustainable bounds on the goal-driven calorie adjustment, applied
+// whatever a user's target weight and timeframe imply, so "lose 15 kg in 4
+// weeks" produces a safe plan instead of a crash diet. `showWarning` still
+// fires off the RAW requested rate, so the UI can say the timeframe itself
+// is unrealistic even though the number shown is capped.
 const MAX_WEEKLY_LOSS_PCT_BODYWEIGHT = 0.01; // 1% bodyweight/week ceiling
 const MIN_SURPLUS_KCAL = 250;
 const MAX_SURPLUS_KCAL = 500;
 const MIN_CALORIES_KCAL: Record<Sex, number> = { male: 1500, female: 1200 };
 const MIN_FIBER_G = 25;
 const MAX_FIBER_G = 40;
+const FIBER_G_PER_1000_KCAL = 14;
 const MIN_CARBS_G = 50;
 // BMI threshold above which protein is scaled off an estimated lean body
-// mass instead of total weight — 30 (not 25/"overweight") to match
-// clinical obesity, since BMI alone can't separate fat mass from a
-// simply heavier-but-not-obese frame.
+// mass instead of total weight: 30 (clinical obesity), since BMI alone
+// can't separate fat mass from a heavier, not-obese frame.
 const OBESITY_BMI_THRESHOLD = 30;
 
-// Mifflin-St Jeor BMR -> activity-scaled TDEE -> calorie target adjusted
-// for the weekly rate implied by (targetWeight - weight) /
-// targetTimeframeWeeks, capped to a safe range either direction and
-// floored at a sex-specific safe minimum. Protein scales off lean mass
-// for BMI >= 30 (not total weight — see OBESITY_BMI_THRESHOLD); fat is
-// at least 0.6 g/kg AND at least 25% of calories; carbs fill whatever's
-// left down to a 50g floor; fiber is 14g/1000kcal clamped to 25-40g.
-// Calories are always the LAST thing computed — derived from the final,
-// rounded macros rather than kept as the earlier TDEE estimate — so the
-// displayed calorie target and what the macro bars actually sum to can
-// never drift apart, even when a macro floor overrides the pure TDEE
-// math. See lib/__tests__/targets.test.mjs for the invariant check
-// (protein×4 + carbs×4 + fat×9 ≈ calories) across 10 profiles.
+// Macro rules, per kg of (reference) bodyweight.
+const PROTEIN_G_PER_KG: Record<Direction, number> = { lose: 2.0, maintain: 1.6, gain: 1.8 };
+const PROTEIN_MAX_G_PER_KG = 2.2;
+const FAT_MIN_SHARE = 0.25;
+const FAT_MAX_SHARE = 0.3;
+const FAT_MIN_G_PER_KG = 0.6;
+// Carbs fill the rest, but not past this: beyond it, extra calories go to
+// protein (up to 2.2 g/kg) and then fat (up to 30%) instead.
+const CARBS_MAX_G_PER_KG: Record<Direction, number> = { lose: 4, maintain: 5, gain: 6 };
+
+export interface MacroInputs {
+  calories: number;
+  /** Bodyweight, kg: the fat floor and the carb cap use it. */
+  weight: number;
+  /** Weight protein is scaled off (lean mass above BMI 30); defaults to weight. */
+  proteinWeight?: number;
+  direction: Direction;
+}
+
+/** Whole grams; `calories` is their exact Atwater sum, rounded to 10. */
+export interface MacroSplit {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+}
+
+/**
+ * Splits a calorie target into macros:
+ * 1. Protein from bodyweight for the goal (lose 2.0, maintain 1.6, gain 1.8 g/kg).
+ * 2. Fat 25% of calories, never under 0.6 g/kg.
+ * 3. Carbs get the rest, capped at 4 / 5 / 6 g/kg (lose / maintain / gain).
+ * 4. Calories left over by the cap go to protein (up to 2.2 g/kg), then to
+ *    fat (up to 30%). Only if both are full do carbs take the remainder, so
+ *    the macros always add up to the calorie target.
+ * 5. Carbs never drop under 50 g; calories are then re-derived from the
+ *    rounded macros (P×4 + C×4 + F×9), so the ring and the bars agree.
+ * Fiber is 14 g per 1,000 kcal, clamped to 25-40 g.
+ */
+export function macrosForCalories({ calories, weight, proteinWeight = weight, direction }: MacroInputs): MacroSplit {
+  let protein = proteinWeight * PROTEIN_G_PER_KG[direction];
+  let fat = Math.max((calories * FAT_MIN_SHARE) / 9, weight * FAT_MIN_G_PER_KG);
+  let carbs = (calories - protein * 4 - fat * 9) / 4;
+
+  const carbCap = weight * CARBS_MAX_G_PER_KG[direction];
+  if (carbs > carbCap) {
+    let extraKcal = (carbs - carbCap) * 4;
+    carbs = carbCap;
+    const toProtein = Math.min(extraKcal, Math.max(0, (proteinWeight * PROTEIN_MAX_G_PER_KG - protein) * 4));
+    protein += toProtein / 4;
+    extraKcal -= toProtein;
+    const toFat = Math.min(extraKcal, Math.max(0, ((calories * FAT_MAX_SHARE) / 9 - fat) * 9));
+    fat += toFat / 9;
+    extraKcal -= toFat;
+    carbs += extraKcal / 4;
+  }
+  carbs = Math.max(carbs, MIN_CARBS_G);
+
+  const proteinG = Math.round(protein);
+  const carbsG = Math.round(carbs);
+  const fatG = Math.round(fat);
+  const total = Math.round((proteinG * 4 + carbsG * 4 + fatG * 9) / 10) * 10;
+  const fiberG = Math.round(Math.min(Math.max((total / 1000) * FIBER_G_PER_1000_KCAL, MIN_FIBER_G), MAX_FIBER_G));
+  return { calories: total, proteinG, carbsG, fatG, fiberG };
+}
+
+function directionFor(goal: Goal | null | undefined, weeklyGoalRateKg: number): Direction {
+  if (goal === 'lose' || goal === 'gain' || goal === 'maintain') return goal;
+  if (goal === 'healthier') return 'maintain';
+  if (weeklyGoalRateKg < 0) return 'lose';
+  if (weeklyGoalRateKg > 0) return 'gain';
+  return 'maintain';
+}
+
+// Mifflin-St Jeor BMR, times the activity multiplier, plus a goal adjustment
+// capped to a safe range (at most 1% of bodyweight a week of loss, a
+// 250-500 kcal surplus), floored at the sex-specific safe minimum and BMR.
+// Then macrosForCalories splits it. See lib/__tests__/targets.test.mjs.
 export function calculateTargets({
   weight,
   height,
@@ -89,19 +169,19 @@ export function calculateTargets({
   activityLevel,
   targetWeight,
   targetTimeframeWeeks,
+  goal,
 }: TargetInputs): CalculatedTargets {
   const bmr = sex === 'male' ? 10 * weight + 6.25 * height - 5 * age + 5 : 10 * weight + 6.25 * height - 5 * age - 161;
-
   const tdee = bmr * (ACTIVITY_MULTIPLIERS[activityLevel] || ACTIVITY_MULTIPLIERS.sedentary);
 
   const weeklyGoalRateKg = (targetWeight - weight) / targetTimeframeWeeks;
+  const direction = directionFor(goal, weeklyGoalRateKg);
   const rawDailyAdjustment = (weeklyGoalRateKg * KCAL_PER_KG_FAT) / 7;
-
   const maxDailyDeficit = (weight * MAX_WEEKLY_LOSS_PCT_BODYWEIGHT * KCAL_PER_KG_FAT) / 7;
   let dailyAdjustment = 0;
-  if (rawDailyAdjustment < 0) {
+  if (direction === 'lose' && rawDailyAdjustment < 0) {
     dailyAdjustment = Math.max(rawDailyAdjustment, -maxDailyDeficit);
-  } else if (rawDailyAdjustment > 0) {
+  } else if (direction === 'gain' && rawDailyAdjustment > 0) {
     dailyAdjustment = Math.min(Math.max(rawDailyAdjustment, MIN_SURPLUS_KCAL), MAX_SURPLUS_KCAL);
   }
 
@@ -109,22 +189,12 @@ export function calculateTargets({
   const estimatedCalories = Math.max(tdee + dailyAdjustment, calorieFloor);
 
   const bmi = weight / (height / 100) ** 2;
-  // Boer formula lean body mass — the standard estimate used here since
-  // profile data has no directly-measured body-fat%.
+  // Boer formula lean body mass: profiles have no measured body-fat %.
   const leanMassEstimate =
     sex === 'male' ? 0.407 * weight + 0.267 * height - 19.2 : 0.252 * weight + 0.473 * height - 48.3;
-  const referenceWeight = bmi >= OBESITY_BMI_THRESHOLD ? Math.min(leanMassEstimate, weight) : weight;
+  const proteinWeight = bmi >= OBESITY_BMI_THRESHOLD ? Math.min(leanMassEstimate, weight) : weight;
 
-  const proteinPerKg = weeklyGoalRateKg < 0 ? 2.0 : weeklyGoalRateKg > 0 ? 1.8 : 1.6;
-  const proteinG = Math.round(referenceWeight * proteinPerKg);
-
-  const fatG = Math.round(Math.max((estimatedCalories * 0.25) / 9, weight * 0.6));
-
-  const carbsG = Math.round(Math.max((estimatedCalories - proteinG * 4 - fatG * 9) / 4, MIN_CARBS_G));
-
-  const calories = Math.round((proteinG * 4 + carbsG * 4 + fatG * 9) / 10) * 10;
-
-  const fiberG = Math.round(Math.min(Math.max((calories / 1000) * 14, MIN_FIBER_G), MAX_FIBER_G));
+  const split = macrosForCalories({ calories: estimatedCalories, weight, proteinWeight, direction });
 
   const warningThreshold = weight * MAX_WEEKLY_LOSS_PCT_BODYWEIGHT;
   const showWarning = Math.abs(weeklyGoalRateKg) > warningThreshold;
@@ -133,12 +203,67 @@ export function calculateTargets({
     bmr: Math.round(bmr),
     tdee: Math.round(tdee),
     weeklyGoalRateKg,
-    calories,
-    proteinG,
-    carbsG,
-    fatG,
-    fiberG,
+    ...split,
     showWarning,
+  };
+}
+
+/** The profile fields refreshedTargets reads. */
+export interface StoredProfile {
+  weight?: number | null;
+  height?: number | null;
+  age?: number | null;
+  sex?: string | null;
+  activity_level?: string | null;
+  target_weight?: number | null;
+  target_timeframe_weeks?: number | null;
+  goal?: string | null;
+  target_calories?: number | null;
+  targets_version?: number | null;
+  /** The user typed their own targets on the review screen: never overwrite. */
+  targets_custom?: boolean | null;
+}
+
+export interface TargetsUpdate {
+  target_calories: number;
+  target_protein_g: number;
+  target_carbs_g: number;
+  target_fat_g: number;
+  target_fiber_g: number;
+  weekly_goal_rate: number;
+  targets_version: number;
+}
+
+/**
+ * The fresh targets to save when a profile's stored ones were made by an
+ * older formula, or null when they're current, were set by hand, or can't
+ * be recomputed (missing answers).
+ */
+export function refreshedTargets(profile: StoredProfile | null | undefined): TargetsUpdate | null {
+  if (!profile || profile.targets_custom) return null;
+  if ((profile.targets_version ?? 0) >= TARGETS_VERSION) return null;
+  const { weight, height, age, sex, activity_level: activity } = profile;
+  if (!(weight! > 0) || !(height! > 0) || !(age! > 0)) return null;
+  if (sex !== 'male' && sex !== 'female') return null;
+  if (!activity || !(activity in ACTIVITY_MULTIPLIERS)) return null;
+  const t = calculateTargets({
+    weight: weight!,
+    height: height!,
+    age: age!,
+    sex,
+    activityLevel: activity as ActivityLevel,
+    targetWeight: profile.target_weight! > 0 ? profile.target_weight! : weight!,
+    targetTimeframeWeeks: profile.target_timeframe_weeks! >= 1 ? profile.target_timeframe_weeks! : 12,
+    goal: (profile.goal as Goal | null) ?? null,
+  });
+  return {
+    target_calories: t.calories,
+    target_protein_g: t.proteinG,
+    target_carbs_g: t.carbsG,
+    target_fat_g: t.fatG,
+    target_fiber_g: t.fiberG,
+    weekly_goal_rate: t.weeklyGoalRateKg,
+    targets_version: TARGETS_VERSION,
   };
 }
 

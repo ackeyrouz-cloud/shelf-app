@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
-import type { ActivityLevel, Sex } from '../lib/targets';
+import { refreshedTargets, type ActivityLevel, type Sex } from '../lib/targets';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 
@@ -23,6 +23,10 @@ export interface Profile {
   target_fat_g: number | null;
   target_fiber_g: number | null;
   target_water_ml: number;
+  /** Formula version the stored targets were made with (0 = before versioning). */
+  targets_version?: number | null;
+  /** The user typed their own targets: never recomputed automatically. */
+  targets_custom?: boolean | null;
   unit_system: 'metric' | 'imperial';
   notifications_enabled: boolean;
   created_at: string;
@@ -56,10 +60,28 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const { data, error: fetchError } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
     if (fetchError) {
       setProfileError("Couldn't load your profile. Check your connection and try again.");
-    } else {
-      setProfile(data);
+      setProfileLoading(false);
+      return;
     }
+    // Targets saved by an older formula are recomputed here, so a formula
+    // fix reaches existing accounts on their next app start. The fresh
+    // numbers show at once; the save is checked, and a failed save just
+    // means the same refresh runs again next launch.
+    const update = refreshedTargets(data);
+    if (!update) {
+      setProfile(data);
+      setProfileLoading(false);
+      return;
+    }
+    setProfile({ ...data, ...update });
     setProfileLoading(false);
+    let { error: saveError } = await supabase.from('profiles').update(update).eq('id', userId);
+    // Before the targets_version migration runs, save the numbers without it.
+    if (saveError?.code === '42703' || /targets_version/.test(saveError?.message ?? '')) {
+      const { targets_version: _version, ...withoutVersion } = update;
+      ({ error: saveError } = await supabase.from('profiles').update(withoutVersion).eq('id', userId));
+    }
+    if (saveError && __DEV__) console.error('[profile] could not save refreshed targets', saveError);
   }, [userId]);
 
   useEffect(() => {

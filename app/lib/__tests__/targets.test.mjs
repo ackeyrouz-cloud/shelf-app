@@ -13,6 +13,9 @@ import {
   trainingCarbPercent,
   formatCarbPercent,
   goalMet,
+  macrosForCalories,
+  refreshedTargets,
+  TARGETS_VERSION,
 } from '../targets.ts';
 import { nextIntensity } from '../trainingConstants.ts';
 
@@ -245,4 +248,109 @@ test('goalMet compares whole numbers, as shown on screen', () => {
   assert.equal(goalMet(119.4, 120), false);
   assert.equal(goalMet(10, 0), false);
   assert.equal(goalMet(10, null), false);
+});
+
+// ---- v1 macro split: protein first, fat 25-30% (>= 0.6 g/kg), carbs capped ----
+const CARB_CAP = { lose: 4, maintain: 5, gain: 6 };
+const PROTEIN_BASE = { lose: 2.0, maintain: 1.6, gain: 1.8 };
+
+for (const calories of [2150, 2800, 3720]) {
+  for (const weight of [60, 75, 95]) {
+    for (const direction of ['lose', 'maintain', 'gain']) {
+      const name = `${calories} kcal, ${weight} kg, ${direction}`;
+      test(`${name}: macros add up to calories within 1%`, () => {
+        const m = macrosForCalories({ calories, weight, direction });
+        const sum = m.proteinG * 4 + m.carbsG * 4 + m.fatG * 9;
+        assert.ok(Math.abs(sum - m.calories) / m.calories < 0.01, `sum ${sum} vs ${m.calories}`);
+        // The split keeps the requested energy (floors can only raise it).
+        assert.ok(m.calories >= calories - 10, `calories fell to ${m.calories}`);
+      });
+
+      test(`${name}: protein 1.6-2.2 g/kg, fat >= 0.6 g/kg and 25-30%`, () => {
+        const m = macrosForCalories({ calories, weight, direction });
+        assert.ok(m.proteinG >= Math.round(weight * PROTEIN_BASE[direction]) - 1, `protein ${m.proteinG}`);
+        assert.ok(m.proteinG <= Math.round(weight * 2.2) + 1, `protein ${m.proteinG} over 2.2 g/kg`);
+        assert.ok(m.fatG >= weight * 0.6 - 1, `fat ${m.fatG} under 0.6 g/kg`);
+        const fatShare = (m.fatG * 9) / m.calories;
+        const floorShare = (weight * 0.6 * 9) / m.calories;
+        assert.ok(fatShare >= 0.25 - 0.01 || fatShare >= floorShare - 0.01, `fat ${fatShare}`);
+        assert.ok(fatShare <= Math.max(0.3, floorShare) + 0.01, `fat share ${fatShare} over 30%`);
+      });
+
+      test(`${name}: carbs capped unless protein and fat are already full`, () => {
+        const m = macrosForCalories({ calories, weight, direction });
+        const cap = weight * CARB_CAP[direction];
+        if (m.carbsG > cap + 1) {
+          // Only once protein sits at 2.2 g/kg and fat at 30% may carbs pass the cap.
+          assert.ok(m.proteinG >= Math.round(weight * 2.2) - 1, `carbs over cap with protein ${m.proteinG}`);
+          assert.ok((m.fatG * 9) / m.calories >= 0.3 - 0.01, 'carbs over cap with fat under 30%');
+        }
+        assert.ok(m.carbsG >= 50);
+      });
+    }
+  }
+}
+
+test('extra calories go to protein, then fat, before carbs pass the cap', () => {
+  // 75 kg maintaining on 2,800 kcal: base split would give carbs 434 g, cap 375.
+  const m = macrosForCalories({ calories: 2800, weight: 75, direction: 'maintain' });
+  assert.equal(m.carbsG, 375);
+  assert.ok(m.proteinG > 120, `protein should take the extra, got ${m.proteinG}`);
+});
+
+test('fiber is 14 g per 1,000 kcal, clamped to 25-40 g', () => {
+  assert.equal(macrosForCalories({ calories: 1500, weight: 60, direction: 'lose' }).fiberG, 25);
+  assert.equal(macrosForCalories({ calories: 2150, weight: 60, direction: 'maintain' }).fiberG, 30);
+  assert.equal(macrosForCalories({ calories: 3720, weight: 95, direction: 'gain' }).fiberG, 40);
+});
+
+const STALE = {
+  weight: 72,
+  height: 180,
+  age: 28,
+  sex: 'male',
+  activity_level: 'very_active',
+  target_weight: 82,
+  target_timeframe_weeks: 12,
+  goal: 'gain',
+  // What the August formula saved: uncapped surplus, no fiber cap.
+  target_calories: 3720,
+  target_carbs_g: 569,
+  target_fiber_g: 52,
+};
+
+test('stale targets (no version) are recomputed with the current formula', () => {
+  const update = refreshedTargets(STALE);
+  assert.ok(update, 'expected a refresh');
+  assert.equal(update.targets_version, TARGETS_VERSION);
+  assert.ok(update.target_fiber_g <= 40);
+  // Very active and gaining: ~3,750 kcal, so protein (2.2 g/kg) and fat (30%)
+  // fill up and carbs take the rest, over their cap. Allowed only then.
+  if (update.target_carbs_g > 72 * 6 + 1) {
+    assert.ok(update.target_protein_g >= Math.round(72 * 2.2) - 1);
+    assert.ok((update.target_fat_g * 9) / update.target_calories >= 0.29);
+  }
+  const sum = update.target_protein_g * 4 + update.target_carbs_g * 4 + update.target_fat_g * 9;
+  assert.ok(Math.abs(sum - update.target_calories) / update.target_calories < 0.01);
+});
+
+test('a typical stale profile refreshes to capped carbs', () => {
+  // 75 kg, moderately active, maintaining.
+  const update = refreshedTargets({
+    ...STALE,
+    weight: 75,
+    activity_level: 'moderate',
+    target_weight: 75,
+    goal: 'maintain',
+  });
+  assert.ok(update.target_carbs_g <= 75 * 5 + 1, `carbs ${update.target_carbs_g}`);
+  assert.ok(update.target_fiber_g >= 25 && update.target_fiber_g <= 40);
+});
+
+test('current, hand-typed or incomplete targets are left alone', () => {
+  assert.equal(refreshedTargets({ ...STALE, targets_version: TARGETS_VERSION }), null);
+  assert.equal(refreshedTargets({ ...STALE, targets_custom: true }), null);
+  assert.equal(refreshedTargets({ ...STALE, weight: null }), null);
+  assert.equal(refreshedTargets({ ...STALE, activity_level: null }), null);
+  assert.equal(refreshedTargets(null), null);
 });

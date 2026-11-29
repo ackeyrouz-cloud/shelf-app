@@ -11,7 +11,8 @@
     "test": "node --experimental-loader=./lib/__tests__/resolve-no-ext.mjs --test lib/__tests__/*.test.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "targets": "node --experimental-loader=./lib/__tests__/resolve-no-ext.mjs ../scripts/explain-targets.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/manrope": "^0.4.3",
