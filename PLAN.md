@@ -38,6 +38,7 @@ Stack: Expo SDK 58 · Reanimated 4 + Skia · Supabase · Express on Render · An
 - Fix (3) for Recipes: every recipe card shows kcal and P/C/F in one layout.
 
 ## Next
+0. **Step 3 color refresh: mockup ready, waiting for the owner's pick** (https://claude.ai/artifact/55sRybtP9DBACy1tGz9pLV): A Herb & Harvest (today), B Oat & Tomato, C Sage & Apricot, D Plum & Citrus; Profile in light + dark, all AA-checked. After the pick: swap theme/colors.ts + gradients.ts tokens only, macro colors unchanged.
 1. C) owner phone check on Profile → Shelf → Recipes
 2. Server: rate limiter keys by user id / ipKeyGenerator (IPv6 bypass, protects Anthropic bill); test locally, no merge
 3. Device-test hero #1 + #2 (phone now; iPhone 13 sim when Xcode is ready) — gate for #3
