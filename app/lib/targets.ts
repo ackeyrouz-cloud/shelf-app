@@ -480,6 +480,19 @@ export function targetsForSave(inputs: TargetInputs, choice: SaveChoice): Target
   };
 }
 
+/**
+ * Whole weeks to cover `diffKg` at no more than `kgPerWeek`. Rounds up, so
+ * the pace a timeframe implies is never faster than the one chosen; rounding
+ * to the nearest week could make a small goal up to 1.5x faster.
+ */
+export function weeksForRate(diffKg: number, kgPerWeek: number): number {
+  const diff = Math.abs(diffKg);
+  const rate = Math.abs(kgPerWeek);
+  if (!(diff > 0) || !(rate > 0)) return 1;
+  // The epsilon stops float noise (2.0000000001) from adding a whole week.
+  return Math.max(1, Math.ceil(diff / rate - 1e-9));
+}
+
 /** Fastest pace Shelf treats as realistic, per week. */
 export const MAX_GAIN_KG_PER_WEEK = 0.5;
 

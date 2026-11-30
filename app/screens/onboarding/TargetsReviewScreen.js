@@ -29,7 +29,6 @@ export function TargetsReviewScreen({ navigation }) {
     isEditingExisting,
     unitSystem,
     weight,
-    targetWeight,
     calculated,
     preview,
     typedCalories,
@@ -40,7 +39,7 @@ export function TargetsReviewScreen({ navigation }) {
     setCustomSplit,
     resetToRecommended,
     splitCheck,
-    setTargetTimeframeWeeks,
+    applyPace,
     waterDisplay,
     setWaterFromDisplay,
     waterUnitLabel,
@@ -90,10 +89,10 @@ export function TargetsReviewScreen({ navigation }) {
   else if (preview?.belowFloor) waitingOn = 'Save unlocks once calories are back at the safe minimum.';
   else if (hard.length) waitingOn = 'Save unlocks once the split is inside the limits above.';
 
+  // The suggestion is the Steady tier (0.5% of bodyweight a week to lose,
+  // 0.2 kg to gain), so pick Steady: the Pace screen then shows it too.
   const useSuggestedPace = () => {
-    if (!pace) return;
-    const diff = Math.abs(targetWeight - weight);
-    setTargetTimeframeWeeks(Math.max(1, Math.round(diff / Math.abs(pace.suggestedKgPerWeek))));
+    if (pace) applyPace('steady');
   };
   // "0.5 kg", "1 lb": no sign (the sentence says which way), no extra zeros.
   const amount = (kg) => {

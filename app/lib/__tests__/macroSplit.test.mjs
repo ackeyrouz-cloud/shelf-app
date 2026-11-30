@@ -8,7 +8,14 @@ import {
   rebalanceByGrams,
   checkSplit,
 } from '../macroSplit.ts';
-import { targetsForSave, refreshedTargets, calorieFloor, paceCheck, applyTrainingDayAdjustment } from '../targets.ts';
+import {
+  targetsForSave,
+  refreshedTargets,
+  calorieFloor,
+  paceCheck,
+  applyTrainingDayAdjustment,
+  weeksForRate,
+} from '../targets.ts';
 
 const sum = (s) => s.protein + s.carbs + s.fat;
 const kcal = (g) => g.protein * 4 + g.carbs * 4 + g.fat * 9;
@@ -188,5 +195,31 @@ test('typed calories in Recommended mode: grams add back to the typed number', (
     const t = targetsForSave(INPUTS, { mode: 'recommended', typedCalories: typed });
     const sum = t.proteinG * 4 + t.carbsG * 4 + t.fatG * 9;
     assert.ok(Math.abs(sum - typed) / typed < 0.01, `typed ${typed}, grams sum ${sum}`);
+  }
+});
+
+test('weeksForRate never implies a faster pace than the one chosen', () => {
+  // Rounding to nearest would give 1 week here: 0.52 kg/week, over the limit.
+  assert.equal(weeksForRate(0.52, 0.35), 2);
+  assert.equal(paceCheck(0.52 / weeksForRate(0.52, 0.35), 70), null);
+  // Exact multiples don't gain a week from float noise.
+  assert.equal(weeksForRate(0.6, 0.2), 3);
+  assert.equal(weeksForRate(-5, -0.5), 10);
+  // Small or empty goals still take at least a week.
+  assert.equal(weeksForRate(0.05, 0.35), 1);
+  assert.equal(weeksForRate(0, 0.2), 1);
+  // Every preset tier stays inside the limits for any goal size.
+  for (const w of [45, 70, 120]) {
+    for (const pct of [0.0025, 0.005, 0.0075]) {
+      for (let diff = 0.1; diff < 30; diff += 0.37) {
+        const rate = diff / weeksForRate(diff, w * pct);
+        assert.equal(paceCheck(-rate, w), null, `loss ${w}kg ${pct} ${diff}`);
+      }
+    }
+    for (const kg of [0.1, 0.2, 0.35]) {
+      for (let diff = 0.1; diff < 30; diff += 0.37) {
+        assert.equal(paceCheck(diff / weeksForRate(diff, kg), w), null, `gain ${kg} ${diff}`);
+      }
+    }
   }
 });

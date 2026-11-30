@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
-import { calculateTargets, targetsForSave, type ActivityLevel, type Sex } from '../lib/targets';
+import { calculateTargets, targetsForSave, type ActivityLevel, type Sex, weeksForRate } from '../lib/targets';
 import { checkSplit, splitFromGrams, type Split } from '../lib/macroSplit';
 import { saveProfileRow, type ProfilesClient } from '../lib/saveTargets';
 import type { UnitSystem } from '../lib/bodyUnits';
@@ -182,8 +182,7 @@ function useOnboardingState() {
     setPace(paceKey);
     const diffKg = Math.abs(targetWeight - weight);
     if (!(diffKg > 0)) return;
-    const weeks = Math.max(1, Math.round(diffKg / weeklyRateForPace(paceKey)));
-    setTargetTimeframeWeeks(weeks);
+    setTargetTimeframeWeeks(weeksForRate(diffKg, weeklyRateForPace(paceKey)));
   };
 
   // Maintain/healthier never ask for a target weight or pace.
