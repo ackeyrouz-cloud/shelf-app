@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useProfile } from '../context/ProfileContext';
 import { AuthScreen } from '../screens/AuthScreen';
@@ -15,11 +16,16 @@ const Stack = createNativeStackNavigator();
 // branching to entirely separate <Stack.Navigator> trees) lets React Navigation
 // animate the Auth -> Onboarding -> Main handoff instead of hard-cutting between them.
 export function RootNavigator() {
+  // iOS uses view-controller-based status bar appearance, so the stack sets
+  // the style; expo-status-bar alone is ignored.
+  const { isDark } = useTheme();
   const { session, isPasswordRecovery } = useAuth();
   const { profileLoading, profileError, needsOnboarding } = useProfile();
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false, statusBarStyle: isDark ? 'light' : 'dark', animation: 'fade' }}
+    >
       {isPasswordRecovery ? (
         // Checked first, ahead of the normal session branching below — the
         // recovery link's code exchange produces a real session, which would

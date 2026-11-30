@@ -7,6 +7,16 @@ export const TYPE = { hero: 56, title: 40, body: 17, small: 13 } as const;
 /** 8-pt grid; `xs` only inside a component. */
 export const SPACE = { xs: 4, s: 8, m: 16, l: 24, xl: 32 } as const;
 
+/**
+ * The glow under the one gradient element: how far it drops, how wide it
+ * spreads, and how strong it is (a little stronger while pressed). Kept
+ * tight so it reads as a glow under the button, not a haze on nearby cards.
+ */
+export const GLOW = { depth: 8, spread: 16, opacity: 0.28, pressedOpacity: 0.42 } as const;
+
+/** Icons that sit beside body text in a row or card. */
+export const ICON = { row: 24 } as const;
+
 export const RADIUS = { card: 24, sheet: 32, pill: 999 } as const;
 
 /** The Profile calorie ring. */

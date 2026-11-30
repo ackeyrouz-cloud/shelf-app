@@ -1,14 +1,6 @@
 import React, { useState } from 'react';
-import {
-  SafeAreaView,
-  ScrollView,
-  View,
-  Text,
-  TextInput,
-  ActivityIndicator,
-  Platform,
-  KeyboardAvoidingView,
-} from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, TextInput, ActivityIndicator, Platform } from 'react-native';
+import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
@@ -109,7 +101,7 @@ export function AssignMealScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={common.safe}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoider behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 0 }]}>
           <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
             <Feather name="x" size={24} color={colors.ink} />
@@ -216,7 +208,7 @@ export function AssignMealScreen({ navigation, route }) {
             {saving && <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />}
           </ScrollView>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

@@ -1,15 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  SafeAreaView,
-  ScrollView,
-  View,
-  Text,
-  TextInput,
-  ActivityIndicator,
-  Platform,
-  KeyboardAvoidingView,
-  StyleSheet,
-} from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, TextInput, ActivityIndicator, Platform, StyleSheet } from 'react-native';
+import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
@@ -181,7 +172,7 @@ export function FoodSearchScreen({ navigation }) {
 
   return (
     <SafeAreaView style={common.safe}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoider behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 }]}>
           <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
             <Feather name="chevron-left" size={24} color={colors.ink} />
@@ -283,7 +274,7 @@ export function FoodSearchScreen({ navigation }) {
             </View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

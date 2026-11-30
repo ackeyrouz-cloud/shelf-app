@@ -24,18 +24,31 @@ export function HeightPicker({ valueCm, unit, onChange, accentColor }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
+  // Both layouts end in one reading line (the other unit), so they are the
+  // same height and switching units doesn't make the screen jump.
+  const reading = (
+    <Text style={styles.reading} accessibilityElementsHidden importantForAccessibility="no">
+      {formatHeight(valueCm, unit === 'metric' ? 'imperial' : 'metric')}
+    </Text>
+  );
+
   if (unit === 'metric') {
     return (
-      <NumberWheelPicker
-        value={Math.round(valueCm)}
-        onChange={(cm: number) => onChange(cm)}
-        min={RANGES.heightCm.min}
-        max={RANGES.heightCm.max}
-        step={1}
-        unit="cm"
-        accentColor={accentColor}
-        accessibilityLabel="Height in centimetres"
-      />
+      <View style={styles.pair}>
+        <View style={styles.wheel}>
+          <NumberWheelPicker
+            value={Math.round(valueCm)}
+            onChange={(cm: number) => onChange(cm)}
+            min={RANGES.heightCm.min}
+            max={RANGES.heightCm.max}
+            step={1}
+            unit="cm"
+            accentColor={accentColor}
+            accessibilityLabel="Height in centimetres"
+          />
+        </View>
+        {reading}
+      </View>
     );
   }
 
@@ -68,9 +81,7 @@ export function HeightPicker({ valueCm, unit, onChange, accentColor }: Props) {
           accessibilityLabel="Height, inches"
         />
       </View>
-      <Text style={styles.reading} accessibilityElementsHidden importantForAccessibility="no">
-        {formatHeight(valueCm, 'metric')}
-      </Text>
+      {reading}
     </View>
   );
 }

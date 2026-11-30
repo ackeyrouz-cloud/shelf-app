@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View, Text, TextInput, ActivityIndicator, Platform, KeyboardAvoidingView } from 'react-native';
+import { ScrollView, View, Text, TextInput, ActivityIndicator, Platform } from 'react-native';
+import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
@@ -289,9 +290,9 @@ export function RecipesScreen({ navigation, onAssign }) {
 
   return (
     <SafeAreaView style={common.safe} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoider behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         {content}
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

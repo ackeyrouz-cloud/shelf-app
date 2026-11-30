@@ -7,15 +7,16 @@ import {
   StyleSheet,
   ActivityIndicator,
   Platform,
-  KeyboardAvoidingView,
   Alert,
   RefreshControl,
 } from 'react-native';
+import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
+import { TYPE } from '../../theme/layout';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { usePantry } from '../../context/PantryContext';
 import { GradientPressable } from '../../components/GradientPressable';
@@ -87,7 +88,7 @@ export function ShelfScreen() {
 
   return (
     <SafeAreaView style={common.safe} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoider behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView
           contentContainerStyle={common.tabScreenWrap}
           keyboardShouldPersistTaps="handled"
@@ -237,7 +238,7 @@ export function ShelfScreen() {
             </View>
           </Animated.View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }
@@ -269,7 +270,8 @@ function makeStyles(colors) {
     countPillLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.5, color: colors.inkMuted },
 
     clearAllRow: { alignSelf: 'flex-end', marginBottom: 10 },
-    clearAllText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.destructive },
+    // Neutral on purpose: the destructive color belongs to the confirmation.
+    clearAllText: { fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.inkSecondary },
 
     addRow: { flexDirection: 'row', gap: 8 },
     addBtn: { paddingHorizontal: 20, minHeight: 48, justifyContent: 'center' },

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { FONTS } from '../theme/fonts';
+import { ICON } from '../theme/layout';
 import { useTheme } from '../context/ThemeContext';
 import { BottomSheet } from './BottomSheet';
 import { SpringPressable } from './SpringPressable';
@@ -38,7 +40,7 @@ export function QuickSetupSheet({ visible, onClose, onPick, applying, onOpenAIBu
             {applying && pickedKey === preset.key ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <Text style={styles.cardEmoji}>{preset.emoji}</Text>
+              <MaterialCommunityIcons name={preset.icon} size={ICON.row} color={colors.ink} />
             )}
             <Text style={[styles.cardLabel, { color: colors.ink }]}>{preset.label}</Text>
           </SpringPressable>
@@ -50,7 +52,7 @@ export function QuickSetupSheet({ visible, onClose, onPick, applying, onOpenAIBu
             disabled={applying}
             style={[styles.card, styles.aiCard, { borderColor: colors.primary }]}
           >
-            <Text style={styles.cardEmoji}>✨</Text>
+            <MaterialCommunityIcons name="creation-outline" size={ICON.row} color={colors.ink} />
             <Text style={[styles.cardLabel, { color: colors.ink }]}>Build with AI</Text>
           </SpringPressable>
         )}
@@ -75,6 +77,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   aiCard: { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed' },
-  cardEmoji: { fontSize: 24 },
   cardLabel: { flex: 1, fontFamily: FONTS.bodyBold, fontSize: 13 },
 });

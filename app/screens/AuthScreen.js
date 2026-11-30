@@ -1,14 +1,6 @@
 import React, { useState } from 'react';
-import {
-  SafeAreaView,
-  ScrollView,
-  View,
-  Text,
-  TextInput,
-  ActivityIndicator,
-  Platform,
-  KeyboardAvoidingView,
-} from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, TextInput, ActivityIndicator, Platform } from 'react-native';
+import { KeyboardAvoider } from '../components/KeyboardAvoider';
 import * as Haptics from 'expo-haptics';
 import { supabase } from '../lib/supabase';
 import { passwordResetRedirectUrl } from '../lib/deepLinks';
@@ -101,7 +93,7 @@ export function AuthScreen() {
 
   return (
     <SafeAreaView style={common.safe}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoider behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView
           contentContainerStyle={[common.wrap, { flexGrow: 1, justifyContent: 'center' }]}
           keyboardShouldPersistTaps="handled"
@@ -180,7 +172,7 @@ export function AuthScreen() {
             </Text>
           </SpringPressable>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

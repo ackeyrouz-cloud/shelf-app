@@ -1,11 +1,11 @@
 export const QUICK_SETUP_PRESETS = [
-  { key: 'ppl', emoji: '🏋️', label: 'Push / Pull / Legs' },
-  { key: 'upper_lower', emoji: '🙌', label: 'Upper / Lower' },
-  { key: 'full_body', emoji: '🔁', label: 'Full body 3×/week' },
-  { key: 'running', emoji: '🏃', label: 'Running' },
-  { key: 'sports', emoji: '⚽', label: 'Sports / team' },
-  { key: 'simple', emoji: '✨', label: 'Just keep it simple' },
-  { key: 'none', emoji: '😌', label: "I don't train" },
+  { key: 'ppl', icon: 'dumbbell', label: 'Push / Pull / Legs' },
+  { key: 'upper_lower', icon: 'arm-flex-outline', label: 'Upper / Lower' },
+  { key: 'full_body', icon: 'human-handsup', label: 'Full body 3×/week' },
+  { key: 'running', icon: 'run', label: 'Running' },
+  { key: 'sports', icon: 'soccer', label: 'Sports / team' },
+  { key: 'simple', icon: 'leaf', label: 'Just keep it simple' },
+  { key: 'none', icon: 'sofa-outline', label: "I don't train" },
 ];
 
 // Day index 0 = Monday ... 6 = Sunday, matching trainingWeekDates(). Each

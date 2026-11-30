@@ -5,6 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { HARVEST_GRADIENT, HARVEST_GRADIENT_START, HARVEST_GRADIENT_END } from '../theme/gradients';
+import { GLOW } from '../theme/layout';
 
 const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
 
@@ -48,18 +49,18 @@ export function GradientPressable({
 }) {
   const [pressed, setPressed] = useState(false);
   const scale = useSharedValue(1);
-  const glow = useSharedValue(0.4);
+  const glow = useSharedValue(GLOW.opacity);
 
   const tap = Gesture.Tap()
     .enabled(!disabled)
     .onBegin(() => {
       scale.set(withSpring(scaleTo, PRESS_SPRING));
-      glow.set(withSpring(0.68, PRESS_SPRING));
+      glow.set(withSpring(GLOW.pressedOpacity, PRESS_SPRING));
       runOnJS(setPressed)(true);
     })
     .onFinalize(() => {
       scale.set(withSpring(1, PRESS_SPRING));
-      glow.set(withSpring(0.4, PRESS_SPRING));
+      glow.set(withSpring(GLOW.opacity, PRESS_SPRING));
       runOnJS(setPressed)(false);
     })
     .onEnd(() => {
@@ -100,10 +101,10 @@ export function GradientPressable({
 
 const styles = StyleSheet.create({
   shadowWrap: {
-    shadowColor: '#FF8A4C',
-    shadowOffset: { width: 0, height: 10 },
-    shadowRadius: 28,
-    shadowOpacity: 0.4,
+    shadowColor: HARVEST_GRADIENT[1],
+    shadowOffset: { width: 0, height: GLOW.depth },
+    shadowRadius: GLOW.spread,
+    shadowOpacity: GLOW.opacity,
     elevation: 6,
   },
 });

@@ -9,8 +9,8 @@ import {
   ActivityIndicator,
   StyleSheet,
   Platform,
-  KeyboardAvoidingView,
 } from 'react-native';
+import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import * as ImagePicker from 'expo-image-picker';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -287,7 +287,7 @@ export function TrainingAIBuilderScreen({ navigation }) {
 
   return (
     <SafeAreaView style={common.safe}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoider behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={common.wrap} keyboardShouldPersistTaps="handled">
           <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
             <SpringPressable
@@ -536,7 +536,7 @@ export function TrainingAIBuilderScreen({ navigation }) {
             </View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
 
       <TrainingTypePickerSheet
         visible={pickerDayIndex != null}

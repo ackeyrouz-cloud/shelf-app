@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, View, StyleSheet, Platform, KeyboardAvoidingView, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, View, StyleSheet, Platform, useWindowDimensions } from 'react-native';
+import { KeyboardAvoider } from './KeyboardAvoider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, Easing } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -60,7 +61,7 @@ export function BottomSheet({ visible, onClose, children }) {
         </Pressable>
         {/* Full screen, so its frame is in screen coordinates and the keyboard
             padding comes out right for a bottom-anchored sheet. */}
-        <KeyboardAvoidingView
+        <KeyboardAvoider
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.avoider}
           pointerEvents="box-none"
@@ -82,7 +83,7 @@ export function BottomSheet({ visible, onClose, children }) {
             <View style={[styles.grabber, { backgroundColor: colors.track }]} />
             <View style={styles.body}>{children}</View>
           </Animated.View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </GestureHandlerRootView>
     </Modal>
   );

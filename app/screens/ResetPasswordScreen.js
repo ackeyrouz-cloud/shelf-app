@@ -1,14 +1,6 @@
 import React, { useState } from 'react';
-import {
-  SafeAreaView,
-  ScrollView,
-  View,
-  Text,
-  TextInput,
-  ActivityIndicator,
-  Platform,
-  KeyboardAvoidingView,
-} from 'react-native';
+import { SafeAreaView, ScrollView, View, Text, TextInput, ActivityIndicator, Platform } from 'react-native';
+import { KeyboardAvoider } from '../components/KeyboardAvoider';
 import { supabase } from '../lib/supabase';
 import { useTheme, useCommonStyles } from '../context/ThemeContext';
 import { FilterBlock } from '../components/FilterBlock';
@@ -53,7 +45,7 @@ export function ResetPasswordScreen() {
 
   return (
     <SafeAreaView style={common.safe}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoider behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView
           contentContainerStyle={[common.wrap, { flexGrow: 1, justifyContent: 'center' }]}
           keyboardShouldPersistTaps="handled"
@@ -100,7 +92,7 @@ export function ResetPasswordScreen() {
             </View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

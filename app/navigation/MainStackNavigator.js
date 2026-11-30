@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useTheme } from '../context/ThemeContext';
 import { MainTabs } from './MainTabs';
 import { OnboardingNavigator } from './OnboardingNavigator';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
@@ -26,8 +27,11 @@ const Stack = createNativeStackNavigator();
 // targets) can push/present over it — a flat Tab.Navigator has nowhere for
 // those to live otherwise.
 export function MainStackNavigator() {
+  // iOS uses view-controller-based status bar appearance, so the stack sets
+  // the style; expo-status-bar alone is ignored.
+  const { isDark } = useTheme();
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, statusBarStyle: isDark ? 'light' : 'dark' }}>
       <Stack.Screen name="Tabs" component={MainTabs} />
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="Training" component={TrainingScreen} />

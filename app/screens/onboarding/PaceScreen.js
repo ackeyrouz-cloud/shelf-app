@@ -33,13 +33,17 @@ export function PaceScreen({ navigation }) {
     const kgPerWeek = weeklyRateForPace(paceKey);
     const value = isImperial ? kgToLb(kgPerWeek) : kgPerWeek;
     const unit = isImperial ? 'lb' : 'kg';
-    return `${isLoss ? '−' : '+'}${value.toFixed(isImperial ? 1 : 2)} ${unit}/week`;
+    // "Lose 0.4 kg per week": the verb gives the direction, one decimal at
+    // most, and no-break spaces keep the phrase on one line.
+    const amount = String(Math.round(value * 10) / 10);
+    return [isLoss ? 'Lose' : 'Gain', amount, unit, 'per', 'week'].join('\u00A0');
   };
 
   return (
     <QuestionScreenLayout
       step={9}
       totalSteps={totalSteps}
+      onBack={() => navigation.goBack()}
       title="What pace works for you?"
       subtitle={
         isLoss
@@ -56,7 +60,7 @@ export function PaceScreen({ navigation }) {
             key={key}
             icon="clock"
             label={PACE_META[key].label}
-            description={`${PACE_META[key].description} · ${formatRate(key)}`}
+            description={`${PACE_META[key].description}. ${formatRate(key)}.`}
             selected={pace === key}
             onPress={() => applyPace(key)}
             accentColor={colors.primary}

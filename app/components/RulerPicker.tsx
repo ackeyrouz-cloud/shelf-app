@@ -112,6 +112,7 @@ export function RulerPicker({ valueKg, unit, onChange, accessibilityLabel, onEdi
     onEditingChange?.(next);
   };
   const [typed, setTyped] = useState('');
+  const [widestWidth, setWidestWidth] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
 
   const indexOf = (v: number) => Math.max(0, Math.min(count, Math.round((v - min) / step)));
@@ -220,6 +221,7 @@ export function RulerPicker({ valueKg, unit, onChange, accessibilityLabel, onEdi
   const unitLabel = unit === 'imperial' ? 'lb' : 'kg';
   const spoken = unit === 'imperial' ? 'pounds' : 'kilograms';
   const pad = Math.max(0, width / 2 - TICK / 2);
+  const widest = (min + count * step).toFixed(decimals).replace(/\d/g, '0');
 
   return (
     <View style={styles.wrap}>
@@ -227,7 +229,7 @@ export function RulerPicker({ valueKg, unit, onChange, accessibilityLabel, onEdi
       <View style={styles.numberRow}>
         {editing ? (
           <TextInput
-            style={[styles.number, styles.numberEditing]}
+            style={[styles.number, styles.numberEditing, widestWidth > 0 && { minWidth: widestWidth }]}
             value={typed}
             onChangeText={setTyped}
             keyboardType="decimal-pad"
@@ -242,10 +244,25 @@ export function RulerPicker({ valueKg, unit, onChange, accessibilityLabel, onEdi
           />
         ) : (
           <Pressable onPress={startTyping} accessible={false} hitSlop={SPACE.s}>
+            {/* The current value, invisible, sets the width so the number sits
+                centred and right against its unit. The live number is as wide
+                as the widest value and grows leftwards, so it never clips
+                mid-scrub (e.g. 99.9 to 100.0). */}
+            <Text style={[styles.number, styles.sizer]} maxFontSizeMultiplier={1.2} aria-hidden>
+              {shown.toFixed(decimals)}
+            </Text>
+            <Text
+              style={[styles.number, styles.sizer, styles.measure]}
+              maxFontSizeMultiplier={1.2}
+              aria-hidden
+              onLayout={(e) => setWidestWidth(e.nativeEvent.layout.width)}
+            >
+              {widest}
+            </Text>
             <AnimatedTextInput
               editable={false}
               pointerEvents="none"
-              style={styles.number}
+              style={[styles.number, styles.live, widestWidth > 0 && { width: widestWidth }]}
               animatedProps={numberProps}
               defaultValue={shown.toFixed(decimals)}
               maxFontSizeMultiplier={1.2}
@@ -323,10 +340,13 @@ function makeStyles(colors: ThemeColors) {
       fontVariant: ['tabular-nums'],
       color: colors.ink,
       padding: 0,
-      minWidth: 160,
       textAlign: 'center',
     },
+    sizer: { opacity: 0 },
+    live: { position: 'absolute', top: 0, right: 0, bottom: 0, textAlign: 'right' },
+    measure: { position: 'absolute' },
     numberEditing: {
+      textAlign: 'right',
       borderBottomWidth: 2,
       borderBottomColor: colors.solid,
     },

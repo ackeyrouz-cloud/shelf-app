@@ -7,10 +7,10 @@ import {
   ActivityIndicator,
   Linking,
   Platform,
-  KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
 } from 'react-native';
+import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -180,7 +180,7 @@ export function BarcodeScannerScreen({ navigation }) {
   if (manualMode) {
     return (
       <SafeAreaView style={styles.manualScreen}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <KeyboardAvoider behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={styles.manualScroll} keyboardShouldPersistTaps="handled">
             <View style={styles.manualHeader}>
               <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
@@ -232,7 +232,7 @@ export function BarcodeScannerScreen({ navigation }) {
               />
             )}
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </SafeAreaView>
     );
   }

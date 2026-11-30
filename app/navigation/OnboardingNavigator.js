@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useTheme } from '../context/ThemeContext';
 import { OnboardingProvider } from '../context/OnboardingContext';
 import { GoalScreen } from '../screens/onboarding/GoalScreen';
 import { SexScreen } from '../screens/onboarding/SexScreen';
@@ -24,9 +25,14 @@ const Stack = createNativeStackNavigator();
 // Onboarding and Main, they never share a stack) and the screen itself
 // always just goBack()s to wherever it was opened from.
 export function OnboardingNavigator() {
+  // iOS uses view-controller-based status bar appearance, so the stack sets
+  // the style; expo-status-bar alone is ignored.
+  const { isDark } = useTheme();
   return (
     <OnboardingProvider>
-      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+      <Stack.Navigator
+        screenOptions={{ headerShown: false, statusBarStyle: isDark ? 'light' : 'dark', animation: 'slide_from_right' }}
+      >
         <Stack.Screen name="Goal" component={GoalScreen} />
         <Stack.Screen name="Sex" component={SexScreen} />
         <Stack.Screen name="Age" component={AgeScreen} />

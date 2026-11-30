@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { ICON, TYPE } from '../../theme/layout';
 import { FONTS } from '../../theme/fonts';
 import { QuestionScreenLayout } from '../../components/QuestionScreenLayout';
 import { SpringPressable } from '../../components/SpringPressable';
@@ -60,6 +62,7 @@ export function TrainingSetupScreen({ navigation }) {
     <QuestionScreenLayout
       step={needsPace ? 10 : 8}
       totalSteps={totalSteps}
+      onBack={() => navigation.goBack()}
       title="How do you train?"
       subtitle="One tap fills in a sensible week — change any day later from Profile or Training."
       icon="activity"
@@ -79,9 +82,9 @@ export function TrainingSetupScreen({ navigation }) {
             {applyingKey === preset.key ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <Text style={{ fontSize: 22 }}>{preset.emoji}</Text>
+              <MaterialCommunityIcons name={preset.icon} size={ICON.row} color={colors.ink} />
             )}
-            <Text style={[common.ghostButtonText, { fontSize: 15 }]}>{preset.label}</Text>
+            <Text style={[common.ghostButtonText, { fontSize: TYPE.body }]}>{preset.label}</Text>
           </SpringPressable>
         ))}
         <SpringPressable
@@ -90,8 +93,8 @@ export function TrainingSetupScreen({ navigation }) {
           disabled={applyingKey != null}
           style={[styles.card(colors), { borderStyle: 'dashed' }]}
         >
-          <Text style={{ fontSize: 22 }}>✨</Text>
-          <Text style={[common.ghostButtonText, { fontSize: 15 }]}>Build with AI</Text>
+          <MaterialCommunityIcons name="creation-outline" size={ICON.row} color={colors.ink} />
+          <Text style={[common.ghostButtonText, { fontSize: TYPE.body }]}>Build with AI</Text>
         </SpringPressable>
       </View>
     </QuestionScreenLayout>

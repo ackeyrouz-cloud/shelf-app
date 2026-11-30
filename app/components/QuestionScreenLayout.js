@@ -1,5 +1,6 @@
 import React from 'react';
-import { SafeAreaView, View, Text, Platform, KeyboardAvoidingView } from 'react-native';
+import { SafeAreaView, View, Text, Platform } from 'react-native';
+import { KeyboardAvoider } from './KeyboardAvoider';
 import { useCommonStyles } from '../context/ThemeContext';
 import { QuestionHeader } from './QuestionHeader';
 import { PrimaryButton } from './PrimaryButton';
@@ -26,7 +27,7 @@ export function QuestionScreenLayout({
   const common = useCommonStyles();
   return (
     <SafeAreaView style={common.safe}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoider behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={{ flex: 1, paddingHorizontal: 16 }}>
           <QuestionHeader
             step={step}
@@ -54,7 +55,7 @@ export function QuestionScreenLayout({
             style={{ marginBottom: 20 }}
           />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

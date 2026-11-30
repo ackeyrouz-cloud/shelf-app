@@ -226,14 +226,7 @@ export function SettingsScreen({ navigation }) {
 
         <View style={{ marginTop: 24 }}>
           <View style={[common.card, { paddingVertical: 4 }]}>
-            <SettingsRow
-              colors={colors}
-              styles={styles}
-              icon="log-out"
-              iconColor={colors.inkMuted}
-              label="Sign Out"
-              onPress={() => signOut()}
-            />
+            <SettingsRow colors={colors} styles={styles} icon="log-out" label="Sign Out" onPress={() => signOut()} />
           </View>
         </View>
 

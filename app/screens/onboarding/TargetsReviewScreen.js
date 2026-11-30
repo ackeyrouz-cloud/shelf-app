@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View, Text, TextInput, Pressable, Platform, KeyboardAvoidingView, StyleSheet } from 'react-native';
+import { ScrollView, View, Text, TextInput, Pressable, Platform, StyleSheet } from 'react-native';
+import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInUp, useReducedMotion } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
@@ -133,7 +134,7 @@ export function TargetsReviewScreen({ navigation }) {
   return (
     <SafeAreaView style={common.safe} edges={['top', 'left', 'right']}>
       <KeyboardDone />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+      <KeyboardAvoider behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <QuestionHeader
             step={totalSteps}
@@ -304,8 +305,8 @@ export function TargetsReviewScreen({ navigation }) {
               </View>
 
               <Text style={styles.muted}>
-                Training days change carbs only, on top of this. These are general guidelines, not medical advice. Talk
-                to a doctor or dietitian if you have a health condition.
+                These are general guidelines, not medical advice. Talk to a doctor or dietitian if you have a health
+                condition.
               </Text>
 
               {!!saveError && <SoftNote message={saveError} />}
@@ -318,7 +319,7 @@ export function TargetsReviewScreen({ navigation }) {
             </Animated.View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }
