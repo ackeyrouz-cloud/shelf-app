@@ -2,6 +2,23 @@
 
 Placeholders in the redesign that should become real art before launch.
 
+## App icon and splash (Oat & Tomato)
+
+New app icon and splash artwork in the Oat & Tomato palette, then a native
+rebuild (`npx expo prebuild` / a new dev build; the icon and splash are baked
+into the binary). The current icon.png, adaptive-icon.png and splash.png are
+the old herb-green art.
+
+- Palette: oat #F7F2EA, charcoal-brown ink #26211C, cast-iron dark #1A1613,
+  harvest gradient #FFC46B → #FF9A57 → #FF7A59. No red, no macro colors.
+- icon.png 1024×1024, no transparency, no rounded corners (iOS masks it).
+- adaptive-icon.png 1024×1024 foreground on transparent, inside the central
+  ~66% safe zone; background color already set to #1A1613 in app.json.
+- splash.png centered mark, about 428 pt wide (app.json `imageWidth`), on
+  #1A1613 (the splash background in app.json).
+- Generate from one vector source with a script (e.g. sharp) so the three
+  stay in sync.
+
 ## Recipe card dish tiles (Recipes, card → detail)
 
 Each recipe card has a 56×56 rounded tile (radius 16) on the left. Today it is
