@@ -293,7 +293,16 @@ export function RulerPicker({ valueKg, unit, onChange, accessibilityLabel, onEdi
             onScroll={scrollHandler}
             scrollEventThrottle={16}
             contentContainerStyle={{ paddingHorizontal: pad }}
-            contentOffset={{ x: indexOf(shown) * TICK, y: 0 }}
+            // Render the ticks around the value on first open (the effect
+            // above then scrolls to the exact tick).
+            initialScrollIndex={Math.floor(indexOf(shown) / TICKS_PER_GROUP)}
+            // initialScrollIndex lands on the block's first tick; once the
+            // list has laid out, move to the exact tick.
+            onLayout={() =>
+              requestAnimationFrame(() =>
+                listRef.current?.scrollToOffset({ offset: indexOf(shown) * TICK, animated: false }),
+              )
+            }
             importantForAccessibility="no-hide-descendants"
           />
         )}

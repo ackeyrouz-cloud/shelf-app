@@ -105,7 +105,11 @@ export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, f
     },
   });
 
+  // Only a real drag commits. iOS also sends a scroll-end when a screen
+  // leaves the window; committing then would save whatever the wheel shows
+  // (once, the range minimum) without the user touching it.
   const commitFromOffset = (offsetY) => {
+    if (!dragging.value) return;
     dragging.value = false;
     const idx = Math.max(0, Math.min(items.length - 1, Math.round(offsetY / ITEM_HEIGHT)));
     const next = items[idx];
@@ -171,6 +175,8 @@ export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, f
         style={{ height: CONTAINER_HEIGHT }}
         importantForAccessibility="no-hide-descendants"
         getItemLayout={(_, index) => ({ length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index })}
+        // Open on the value itself (with its neighbours rendered), not at the minimum.
+        initialScrollIndex={indexOf(value)}
       />
       {!!unit && <Text style={styles.unit}>{unit}</Text>}
     </View>
