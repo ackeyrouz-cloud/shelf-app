@@ -18,7 +18,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0B241C"
+        "backgroundColor": "#1A1613"
       },
       "package": "com.anthonykeyrouz.shelf",
       "permissions": ["CAMERA"]
@@ -39,7 +39,7 @@
           "image": "./assets/splash.png",
           "imageWidth": 428,
           "resizeMode": "contain",
-          "backgroundColor": "#0B241C"
+          "backgroundColor": "#1A1613"
         }
       ]
     ]

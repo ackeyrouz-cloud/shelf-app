@@ -14,7 +14,7 @@ export function AgeScreen({ navigation }) {
       totalSteps={totalSteps}
       title="How old are you?"
       icon="calendar"
-      iconColor={colors.carbs}
+      iconColor={colors.accentText}
       onBack={() => navigation.goBack()}
       onContinue={() => navigation.navigate('Height')}
     >
@@ -25,7 +25,7 @@ export function AgeScreen({ navigation }) {
         max={100}
         step={1}
         unit="years"
-        accentColor={colors.carbs}
+        accentColor={colors.accentText}
       />
     </QuestionScreenLayout>
   );

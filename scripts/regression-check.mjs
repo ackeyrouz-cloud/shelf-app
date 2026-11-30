@@ -24,6 +24,19 @@ const out = [];
 const report = (file, node, rule, msg) =>
   out.push(`${relative(join(APP, '..'), file)}:${node.loc.start.line}  [${rule}] ${msg}`);
 
+// #rgb, #rrggbb, #rrggbbaa, rgb(...), rgba(...), hsl(...). Not matched: a bare
+// '#' or a number after text ("facebook/react-native#47635" sits in a comment).
+const HEX = '#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})';
+const HARD_COLOR = new RegExp(`^\\s*${HEX}\\s*$|\\dpx[^'"]*\\s${HEX}\\b|\\b(?:rgba?|hsla?)\\(`, 'i');
+
+const NAMED_COLOR = /^(white|black|red|green|blue|yellow|orange|purple|pink|gray|grey|brown|cyan|magenta)$/i;
+const isColorSlot = (p) => {
+  const parent = p.parent;
+  const key = parent.type === 'ObjectProperty' && parent.value === p.node ? parent.key.name ?? parent.key.value
+    : parent.type === 'JSXAttribute' ? parent.name.name : null;
+  return typeof key === 'string' && /colou?r$/i.test(key);
+};
+
 const INT_FNS = new Set(['round', 'floor', 'ceil', 'trunc']);
 const isIntSafe = (n) => {
   if (n.type === 'NumericLiteral') return Number.isInteger(n.value);
@@ -64,8 +77,24 @@ for (const file of files) {
           n.object.object.name === 'Skia' && n.object.property.name === 'Path' &&
           p.parentPath.isCallExpression({ callee: n }))
         report(file, n, 'skia-path', 'Skia.Path.Make() — paths are immutable; use Skia.Path.Circle/Rect/... or Skia.PathBuilder');
+      // Removed in React Native 0.88: undefined at runtime, so the view gets
+      // no size (this is what left every gradient button flat yellow).
+      if (n.object.name === 'StyleSheet' && n.property.name === 'absoluteFillObject')
+        report(file, n, 'absolute-fill', 'StyleSheet.absoluteFillObject is gone in RN 0.88 — use StyleSheet.absoluteFill');
       if (n.object.name === 'AbortSignal' && (n.property.name === 'timeout' || n.property.value === 'timeout'))
         report(file, n, 'abort-timeout', 'bare AbortSignal.timeout — use AbortController + setTimeout');
+    },
+    // Colors live only in app/theme/ (CLAUDE.md: kitchen-theme tokens only).
+    StringLiteral(p) {
+      if (HARD_COLOR.test(p.node.value))
+        report(file, p.node, 'hard-color', `hard-coded color "${p.node.value}" — use a token from app/theme/`);
+      // Named colors on a color prop: { color: 'white' }, color="red".
+      else if (NAMED_COLOR.test(p.node.value) && isColorSlot(p))
+        report(file, p.node, 'hard-color', `named color "${p.node.value}" — use a token from app/theme/`);
+    },
+    TemplateElement(p) {
+      if (HARD_COLOR.test(p.node.value.raw))
+        report(file, p.node, 'hard-color', 'hard-coded color in a template string — use a token from app/theme/');
     },
     JSXAttribute(p) {
       if (p.node.name.name !== 'accessibilityValue') return;

@@ -52,12 +52,12 @@ export function BottomSheet({ visible, onClose, children }) {
       {/* A Modal is its own native window, so gestures need their own root. */}
       <GestureHandlerRootView style={styles.root}>
         <Pressable
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Close"
         >
-          <Animated.View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.scrim }, backdropStyle]} />
+          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, backdropStyle]} />
         </Pressable>
         {/* Full screen, so its frame is in screen coordinates and the keyboard
             padding comes out right for a bottom-anchored sheet. */}

@@ -134,17 +134,17 @@ function makeStyles(colors, onHero) {
     glow: {
       position: 'absolute',
       backgroundColor: 'transparent',
-      shadowColor: '#FF8A4C',
+      shadowColor: HARVEST_GRADIENT[1],
       shadowOffset: { width: 0, height: 0 },
       shadowRadius: 30,
       shadowOpacity: 1,
       elevation: 12,
     },
-    value: { fontFamily: FONTS.displayExtraBold, color: onHero ? '#FFFFFF' : colors.ink, letterSpacing: -0.5 },
+    value: { fontFamily: FONTS.displayExtraBold, color: onHero ? colors.onHero : colors.ink, letterSpacing: -0.5 },
     label: {
       fontFamily: FONTS.bodyBold,
       letterSpacing: 1.2,
-      color: onHero ? 'rgba(255,255,255,0.68)' : colors.inkMuted,
+      color: onHero ? colors.onHeroMuted : colors.inkMuted,
       marginTop: 2,
     },
   });

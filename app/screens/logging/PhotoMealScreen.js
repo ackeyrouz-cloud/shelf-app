@@ -115,7 +115,7 @@ export function PhotoMealScreen({ navigation }) {
                   marginBottom: 14,
                 }}
               >
-                <Feather name="camera" size={26} color={colors.carbs} />
+                <Feather name="camera" size={26} color={colors.accentText} />
               </View>
               <Text style={{ fontFamily: FONTS.bodyBold, fontSize: 15, color: colors.ink }}>Take a photo</Text>
             </SpringPressable>

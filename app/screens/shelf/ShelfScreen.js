@@ -104,7 +104,7 @@ export function ShelfScreen() {
           <View style={common.header}>
             <View style={styles.headerRow}>
               <View style={styles.headerIcon}>
-                <MaterialCommunityIcons name="fridge-outline" size={22} color={colors.carbs} />
+                <MaterialCommunityIcons name="fridge-outline" size={22} color={colors.accentText} />
               </View>
               <Text style={common.eyebrow}>SHELF</Text>
             </View>
@@ -139,7 +139,7 @@ export function ShelfScreen() {
               <View style={styles.addRow}>
                 <TextInput
                   style={common.input}
-                  placeholder="e.g. chicken thighs, rice, half an onion"
+                  placeholder="e.g. chicken, rice, onion"
                   placeholderTextColor={colors.inkMuted}
                   value={inputText}
                   onChangeText={setInputText}
@@ -251,7 +251,7 @@ function makeStyles(colors) {
       height: 30,
       borderRadius: 10,
       borderCurve: 'continuous',
-      backgroundColor: `${colors.carbs}22`,
+      backgroundColor: `${colors.primary}22`,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -265,7 +265,7 @@ function makeStyles(colors) {
       paddingHorizontal: 12,
       marginTop: 4,
     },
-    countPillDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.protein, marginBottom: 1 },
+    countPillDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary, marginBottom: 1 },
     countPillText: { fontFamily: FONTS.displaySemiBold, fontSize: 15, color: colors.ink },
     countPillLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.5, color: colors.inkMuted },
 

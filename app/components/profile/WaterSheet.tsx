@@ -101,6 +101,6 @@ function makeStyles(colors: ThemeColors) {
     customRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s, marginTop: SPACE.m },
     input: { fontSize: TYPE.body },
     reset: { alignSelf: 'center', minHeight: HIT, justifyContent: 'center', marginTop: SPACE.s },
-    resetText: { fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.destructive },
+    resetText: { fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.inkSecondary },
   });
 }

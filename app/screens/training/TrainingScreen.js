@@ -419,7 +419,7 @@ export function TrainingScreen({ navigation }) {
                 colors={HERO_GRADIENT}
                 start={HERO_GRADIENT_START}
                 end={HERO_GRADIENT_END}
-                style={StyleSheet.absoluteFillObject}
+                style={StyleSheet.absoluteFill}
               />
               <Text style={styles.todayLabel}>TODAY</Text>
               {todayType ? (
@@ -436,7 +436,7 @@ export function TrainingScreen({ navigation }) {
                       <Text style={styles.compareValue}>{Math.round(baseTargets.calories || 0)} kcal</Text>
                       <Text style={styles.compareSub}>{Math.round(baseTargets.carbsG || 0)}g carbs</Text>
                     </View>
-                    <Feather name="arrow-right" size={16} color="rgba(255,255,255,0.55)" />
+                    <Feather name="arrow-right" size={16} color={colors.onHeroMuted} />
                     <View style={styles.compareCol}>
                       <Text style={styles.compareLabel}>ADJUSTED</Text>
                       <Text style={styles.compareValue}>{Math.round(adjustedTargets.calories || 0)} kcal</Text>
@@ -590,28 +590,28 @@ export function TrainingScreen({ navigation }) {
 
 function makeStyles(colors) {
   return StyleSheet.create({
-    todayLabel: { fontFamily: FONTS.bodyBold, fontSize: 10.5, letterSpacing: 1.2, color: 'rgba(255,255,255,0.68)' },
+    todayLabel: { fontFamily: FONTS.bodyBold, fontSize: 10.5, letterSpacing: 1.2, color: colors.onHeroMuted },
     todayType: {
       fontFamily: FONTS.displayExtraBold,
       fontSize: 26,
-      color: '#FFFFFF',
+      color: colors.onHero,
       marginTop: 4,
       letterSpacing: -0.5,
     },
-    todayIntensity: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: 'rgba(255,255,255,0.82)', marginTop: 4 },
+    todayIntensity: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.onHeroSecondary, marginTop: 4 },
     compareRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 20 },
     compareCol: {
       alignItems: 'center',
-      backgroundColor: 'rgba(255,255,255,0.14)',
+      backgroundColor: colors.onHeroTint,
       borderRadius: 14,
       borderCurve: 'continuous',
       paddingVertical: 10,
       paddingHorizontal: 16,
       minWidth: 110,
     },
-    compareLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.8, color: 'rgba(255,255,255,0.7)' },
-    compareValue: { fontFamily: FONTS.displaySemiBold, fontSize: 16, color: '#FFFFFF', marginTop: 4 },
-    compareSub: { fontFamily: FONTS.bodySemiBold, fontSize: 11.5, color: 'rgba(255,255,255,0.8)', marginTop: 2 },
+    compareLabel: { fontFamily: FONTS.bodyBold, fontSize: 9, letterSpacing: 0.8, color: colors.onHeroMuted },
+    compareValue: { fontFamily: FONTS.displaySemiBold, fontSize: 16, color: colors.onHero, marginTop: 4 },
+    compareSub: { fontFamily: FONTS.bodySemiBold, fontSize: 11.5, color: colors.onHeroSecondary, marginTop: 2 },
 
     sectionHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
     sectionSubtitle: { fontFamily: FONTS.bodyRegular, fontSize: 11.5, color: colors.inkMuted, marginTop: 2 },
@@ -634,7 +634,7 @@ function makeStyles(colors) {
       marginTop: 10,
       minHeight: 32,
     },
-    quickSetupLinkText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.primary },
+    quickSetupLinkText: { fontFamily: FONTS.bodyBold, fontSize: 12.5, color: colors.accentText },
 
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
     typeCard: {

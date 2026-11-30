@@ -20,7 +20,7 @@ export function WeightScreen({ navigation }) {
       title="What's your current weight?"
       icon="scale-bathroom"
       iconFamily="MaterialCommunityIcons"
-      iconColor={colors.protein}
+      iconColor={colors.accentText}
       onBack={() => navigation.goBack()}
       onContinue={() => navigation.navigate('Activity')}
       continueDisabled={typing || !!validateWeight(weight, unitSystem)}

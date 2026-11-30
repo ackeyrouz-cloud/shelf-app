@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
-import { calculateTargets, targetsForSave, type ActivityLevel, type Sex, weeksForRate } from '../lib/targets';
+import { calculateTargets, targetsForSave, type ActivityLevel, type Sex, pacePlan } from '../lib/targets';
 import { checkSplit, splitFromGrams, type Split } from '../lib/macroSplit';
 import { saveProfileRow, type ProfilesClient } from '../lib/saveTargets';
 import type { UnitSystem } from '../lib/bodyUnits';
@@ -178,11 +178,14 @@ function useOnboardingState() {
   const weeklyRateForPace = (paceKey: Pace, atWeight = weight, atTargetWeight = targetWeight) =>
     atTargetWeight < atWeight ? atWeight * PACE_LOSS_PCT_PER_WEEK[paceKey] : PACE_GAIN_KG_PER_WEEK[paceKey];
 
+  // Whole weeks for a tier and the real rate they give; the Pace screen
+  // shows this rate, so it always matches what the targets use.
+  const planForPace = (paceKey: Pace) => pacePlan(weight, targetWeight, weeklyRateForPace(paceKey));
+
   const applyPace = (paceKey: Pace) => {
     setPace(paceKey);
-    const diffKg = Math.abs(targetWeight - weight);
-    if (!(diffKg > 0)) return;
-    setTargetTimeframeWeeks(weeksForRate(diffKg, weeklyRateForPace(paceKey)));
+    if (!(Math.abs(targetWeight - weight) > 0)) return;
+    setTargetTimeframeWeeks(planForPace(paceKey).weeks);
   };
 
   // Maintain/healthier never ask for a target weight or pace.
@@ -271,6 +274,7 @@ function useOnboardingState() {
     applyPace,
     applyMaintainTarget,
     weeklyRateForPace,
+    planForPace,
     dietTags,
     setDietTags,
     allergies,

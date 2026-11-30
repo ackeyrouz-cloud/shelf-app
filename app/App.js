@@ -17,7 +17,7 @@ import { ProfileProvider } from './context/ProfileContext';
 import { PantryProvider } from './context/PantryContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { RootNavigator } from './navigation/RootNavigator';
-import { DEV_LINKING } from './navigation/devLinking';
+import { DEV_LINKING, devNavigationRef } from './navigation/devLinking';
 import { LoadingScreen } from './screens/LoadingScreen';
 
 function AppShell() {
@@ -55,7 +55,11 @@ function AppShell() {
       <AuthProvider>
         <ProfileProvider>
           <PantryProvider>
-            <NavigationContainer theme={navigationTheme} linking={__DEV__ ? DEV_LINKING : undefined}>
+            <NavigationContainer
+              ref={__DEV__ ? devNavigationRef : undefined}
+              theme={navigationTheme}
+              linking={__DEV__ ? DEV_LINKING : undefined}
+            >
               <RootNavigator />
             </NavigationContainer>
           </PantryProvider>

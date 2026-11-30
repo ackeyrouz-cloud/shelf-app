@@ -65,7 +65,11 @@ export const Toast = forwardRef(function Toast(_props, ref) {
 
   return (
     <Animated.View
-      style={[styles.wrap, { bottom: insets.bottom + 90, backgroundColor: colors.ink }, animatedStyle]}
+      style={[
+        styles.wrap,
+        { bottom: insets.bottom + 90, backgroundColor: colors.ink, boxShadow: colors.toastShadow },
+        animatedStyle,
+      ]}
       pointerEvents="box-none"
     >
       <Text style={[styles.text, { color: colors.bg }]} numberOfLines={2}>
@@ -73,7 +77,7 @@ export const Toast = forwardRef(function Toast(_props, ref) {
       </Text>
       {!!content.actionLabel && (
         <SpringPressable onPress={handleAction} haptic={null} hitSlop={8} style={styles.actionBtn}>
-          <Text style={[styles.actionText, { color: colors.primary }]}>{content.actionLabel}</Text>
+          <Text style={[styles.actionText, { color: colors.toastAction }]}>{content.actionLabel}</Text>
         </SpringPressable>
       )}
     </Animated.View>
@@ -93,7 +97,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     gap: 12,
-    boxShadow: '0 10px 24px -6px rgba(0,0,0,0.35)',
   },
   text: { flex: 1, fontFamily: FONTS.bodySemiBold, fontSize: 13.5 },
   actionBtn: { minHeight: 44, paddingHorizontal: 6, justifyContent: 'center' },

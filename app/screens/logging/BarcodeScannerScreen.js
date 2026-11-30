@@ -54,7 +54,7 @@ function LookupResultCard({ colors, styles, state, onRescan, onSearch }) {
   if (state === 'error') {
     return (
       <View style={styles.resultCard}>
-        <Feather name="wifi-off" size={22} color={colors.destructive} />
+        <Feather name="wifi-off" size={22} color={colors.inkMuted} />
         <Text style={styles.resultText}>Couldn't look that up. Check your connection.</Text>
         <View style={styles.resultActions}>
           <GradientPressable onPress={onRescan} style={styles.resultBtn}>
@@ -238,7 +238,7 @@ export function BarcodeScannerScreen({ navigation }) {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
+    <View style={{ flex: 1, backgroundColor: colors.cameraBg }}>
       {lookupState === 'idle' && (
         <CameraView
           style={{ flex: 1 }}
@@ -255,7 +255,7 @@ export function BarcodeScannerScreen({ navigation }) {
           style={styles.closeBtnOverlay}
           accessibilityLabel="Close"
         >
-          <Feather name="x" size={24} color="#fff" />
+          <Feather name="x" size={24} color={colors.onCamera} />
         </SpringPressable>
 
         {lookupState === 'idle' && (
@@ -296,7 +296,7 @@ function makeStyles(colors) {
       height: 40,
       borderRadius: 20,
       margin: 16,
-      backgroundColor: 'rgba(0,0,0,0.5)',
+      backgroundColor: colors.cameraScrim,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -313,8 +313,8 @@ function makeStyles(colors) {
       marginTop: 20,
       fontFamily: FONTS.bodySemiBold,
       fontSize: 14,
-      color: '#fff',
-      backgroundColor: 'rgba(0,0,0,0.5)',
+      color: colors.onCamera,
+      backgroundColor: colors.cameraScrim,
       paddingVertical: 8,
       paddingHorizontal: 16,
       borderRadius: 999,
@@ -324,8 +324,8 @@ function makeStyles(colors) {
     manualToggle: {
       fontFamily: FONTS.bodyBold,
       fontSize: 13,
-      color: '#fff',
-      backgroundColor: 'rgba(0,0,0,0.5)',
+      color: colors.onCamera,
+      backgroundColor: colors.cameraScrim,
       paddingVertical: 8,
       paddingHorizontal: 14,
       borderRadius: 999,

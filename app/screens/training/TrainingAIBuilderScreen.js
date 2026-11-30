@@ -604,7 +604,7 @@ function makeStyles(colors) {
 
     photoPreview: { width: '100%', height: 220, borderRadius: 18, borderCurve: 'continuous', marginBottom: 10 },
     retakeLink: { alignSelf: 'center', minHeight: 36, justifyContent: 'center', marginBottom: 14 },
-    retakeLinkText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.primary },
+    retakeLinkText: { fontFamily: FONTS.bodyBold, fontSize: 13, color: colors.accentText },
 
     guidedChipActive: { backgroundColor: colors.primary },
     guidedChipInactive: { backgroundColor: colors.surfaceAlt },
@@ -626,7 +626,7 @@ function makeStyles(colors) {
     previewLabel: { flex: 1, fontFamily: FONTS.bodySemiBold, fontSize: 14, color: colors.ink },
     previewMuted: { flex: 1, fontFamily: FONTS.bodyRegular, fontSize: 13.5, color: colors.inkMuted },
     newBadge: { backgroundColor: `${colors.success}22`, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 7 },
-    newBadgeText: { fontFamily: FONTS.bodyBold, fontSize: 8.5, letterSpacing: 0.5, color: colors.success },
+    newBadgeText: { fontFamily: FONTS.bodyBold, fontSize: 8.5, letterSpacing: 0.5, color: colors.ink },
     previewIntensity: {
       backgroundColor: colors.surfaceAlt,
       borderRadius: 999,

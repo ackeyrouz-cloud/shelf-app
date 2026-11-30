@@ -75,10 +75,13 @@ function ReadyBadge({ colors }) {
         colors={HARVEST_GRADIENT}
         start={HARVEST_GRADIENT_START}
         end={HARVEST_GRADIENT_END}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
       />
       <Text style={[sharedStyles.matchBadgeText, { color: colors.onGradient }]}>Ready now</Text>
-      <Animated.View style={[sharedStyles.shimmerStrip, sweepStyle]} pointerEvents="none" />
+      <Animated.View
+        style={[sharedStyles.shimmerStrip, { backgroundColor: colors.frost }, sweepStyle]}
+        pointerEvents="none"
+      />
     </View>
   );
 }
@@ -191,7 +194,7 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
             colors={HARVEST_GRADIENT}
             start={HARVEST_GRADIENT_START}
             end={HARVEST_GRADIENT_END}
-            style={StyleSheet.absoluteFillObject}
+            style={StyleSheet.absoluteFill}
           />
           <Feather name="zap" size={18} color={colors.onGradient} />
           <Text style={[styles.swipeActionText, { color: colors.onGradient }]}>Log</Text>
@@ -402,7 +405,6 @@ const sharedStyles = StyleSheet.create({
     bottom: 0,
     left: '-30%',
     width: '45%',
-    backgroundColor: 'rgba(255,255,255,0.55)',
     transform: [{ skewX: '-20deg' }],
   },
   matchBadgeText: { fontFamily: FONTS.bodyBold, fontSize: 11.5 },
@@ -442,7 +444,7 @@ function makeStyles(colors) {
       borderWidth: 1,
       borderColor: colors.hairline,
       padding: 16,
-      boxShadow: '0 10px 24px -10px rgba(61,42,20,0.14)',
+      boxShadow: colors.cardShadow,
     },
     recipeTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
     recipeTitle: { fontFamily: FONTS.displaySemiBold, fontSize: 17, color: colors.ink, letterSpacing: -0.2 },

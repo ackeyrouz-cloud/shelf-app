@@ -1,136 +1,162 @@
-// "Kitchen" — Shelf's own warm, food-first identity. One signature harvest
-// gradient carries every action/progress signal; ink is tinted deep herb
-// green instead of pure black so every other color feels related to it;
-// surfaces are soft cream, never flat grey. See theme/gradients.js for the
-// gradient stop arrays themselves.
+// "Kitchen", Oat & Tomato (owner's pick, 2026-11-30): warm oat paper and
+// charcoal-brown ink in light mode, a cast-iron brown in dark mode, and one
+// yellow-orange-coral harvest gradient for the hero and primary action
+// (theme/gradients.ts). Every color in the app comes from this file.
 //
-// Two WCAG-AA fixes against the originally-briefed hex values, both kept
-// in sync with the approved mockup: inkMuted was darkened (#6E8179 ->
-// #55695F — the original failed 4.5:1 for normal-size text on both bg and
-// surfaceSoft) and destructive was darkened for the same reason
-// (#E5484D -> #C23B40 in light mode; dark mode gets its own lighter
-// #FF9494 since the same deepened value fails against dark surfaces).
+// Contrast (WCAG, checked by script; normal text needs 4.5:1):
+//   light  ink 14.3-15.9, inkSecondary 8.5-10.4, inkMuted 5.6-6.8 on
+//          bg/canvas/card/chip; ink on every gradient stop >= 6.2;
+//          white on solid ink 15.9; error/destructive text 4.9-5.6 on
+//          canvas, chip and the error tint; accentText 4.85-5.9.
+//   dark   ink 13.2-17.1, inkSecondary 9.4-11.7, inkMuted 7.0-8.3 on
+//          canvas/card/chip; destructive 7.6 on card.
 //
-// Hard rule carried from the contrast pass: protein/carbs/fat/fiber are
-// used only as dots, bar fills, and ring strokes — never as literal text
-// color or as a solid fill sitting behind text — because several of those
-// pairings fail AA either with ink or white on top. Small stat/status
-// pills instead pair a colored dot with ink/inkSecondary text on a tinted
-// surface. The one deliberate exception is the harvest gradient itself,
-// which keeps ink-colored text at every stop (worst case, the rose end,
-// is still 5.21:1) — confirmed, so gradient buttons never need to switch
-// to white text.
+// Macro colors are dots, bars and rings only, never text. They sit on four
+// separate lightness steps (at least 1.42:1 apart in both themes) so they
+// stay distinct without relying on hue, and protein is a berry well away
+// from the gradient's coral end. Destructive red is its own token, used
+// only for real delete confirmations, never as a plain button color.
 export const LIGHT_COLORS = {
   bg: '#FFFFFF',
-  surface: '#FFFFFF', // alias for bg — used where a plain screen-level surface is wanted (e.g. navigation theme)
-  surfaceSoft: '#FBF7EF', // cream — most cards
-  surfaceAlt: '#F5F1E8', // one step deeper — inputs, tags, nested rows
-  hairline: '#ECE6DA',
+  surface: '#FFFFFF', // alias for bg (navigation theme)
+  surfaceSoft: '#F7F2EA', // oat: most cards
+  surfaceAlt: '#EFE8DC', // one step deeper: inputs, tags, nested rows
+  hairline: '#E6DED1',
 
-  ink: '#0E2A22', // deep herb green, never pure black
-  inkSecondary: '#3F5A50',
-  inkMuted: '#55695F',
+  ink: '#26211C', // charcoal brown, never pure black
+  inkSecondary: '#463F37',
+  inkMuted: '#625A51',
 
-  // Flat single-hue accent — used wherever a literal color (not the
-  // gradient) is needed: icon tints, `${color}NN` opacity tints, borders.
-  // Picked from the harvest gradient's own mid-stop so it still reads as
-  // "the same brand color," just not rendered as a gradient.
-  primary: '#FF8A4C',
+  // Flat accent from the gradient's mid stop: icon tints, borders, tints.
+  // Never text: on light surfaces it is about 2:1.
+  primary: '#FF9A57',
+  // The accent when it is text (links): AA on every light surface.
+  accentText: '#A8461A',
+  // The toast's action, on the toast's inverted (ink) background.
+  toastAction: '#FF9A57',
 
-  // Text/icon color for anything sitting on the harvest gradient OR on a
-  // flat `primary`/`success` fill — ink passes AA on all of those.
-  onGradient: '#0E2A22',
-  onFill: '#0E2A22',
+  // Text/icons on the gradient or on a flat primary/success fill.
+  onGradient: '#26211C',
+  onFill: '#26211C',
 
-  success: '#3DBE7A',
-  protein: '#FF5E7E',
-  carbs: '#FFB020',
-  fat: '#8B6CF0',
-  fiber: '#3DBE7A',
+  success: '#2FA164',
+  protein: '#901B5A', // berry
+  carbs: '#FFA201', // amber
+  fat: '#764CEB', // violet
+  fiber: '#2FA164', // green
 
-  destructive: '#C23B40', // deepened from the #E5484D brief for AA — see note above
-  water: '#2E8BC9', // not in the brief's palette; added to cover the existing `water` token, decorative use only (dot/icon/fill, never text)
-  premium: '#D4920A', // not in the brief's palette; added to cover the existing `premium` token (streak flame), decorative use only
+  destructive: '#B0333A', // only for real delete confirmations
+  water: '#2E8BC9', // decorative only
+  premium: '#D4920A', // streak flame, decorative only
 
-  // Text for the one deliberate solid-destructive-fill button (Delete
-  // Account) — ink-on-destructive fails AA in light mode (2.91:1) even
-  // though it's the right call in dark mode (destructive is much lighter
-  // there), so this needs its own per-theme value rather than reusing onFill.
+  // Text on the one solid-destructive button (Delete Account).
   onDestructive: '#FFFFFF',
 
-  errorBg: 'rgba(194,59,64,0.08)',
-  errorText: '#C23B40',
+  errorBg: 'rgba(176,51,58,0.08)',
+  errorText: '#B0333A',
 
-  // Redesign surfaces: a cream page, white cards, and solid ink for every
-  // action that isn't the screen's one gradient element.
-  canvas: '#FBF7EF',
+  canvas: '#F7F2EA',
   card: '#FFFFFF',
-  chip: '#F5F1E8',
-  solid: '#0E2A22',
+  chip: '#EFE8DC',
+  solid: '#26211C',
   onSolid: '#FFFFFF',
-  track: '#ECE6DA',
-  scrim: 'rgba(14,42,34,0.32)',
-  sheetShadow: '0 -12px 32px -8px rgba(61,42,20,0.25)',
-  // The slider's white knob and its unfilled track.
+  track: '#E6DED1',
+  scrim: 'rgba(38,33,28,0.32)',
+  sheetShadow: '0 -12px 32px -8px rgba(60,40,20,0.25)',
   thumb: '#FFFFFF',
-  sliderTrack: '#ECE6DA',
+  sliderTrack: '#E6DED1',
   thumbShadow: '0 4px 12px rgba(0,0,0,0.24)',
-  shadow: '0 8px 24px rgba(61,42,20,0.08)',
+  shadow: '0 8px 24px rgba(60,40,20,0.08)',
+  cardShadow: '0 8px 22px rgba(60,40,20,0.08)',
+  cardShadowFeatured: '0 10px 26px rgba(60,40,20,0.10)',
+  heroShadow: '0 18px 40px -12px rgba(26,22,19,0.55)',
+  toastShadow: '0 10px 24px -6px rgba(0,0,0,0.35)',
+  // Frosted pill over a recipe photo.
+  frost: 'rgba(255,255,255,0.55)',
   // The warm halo behind the calorie ring, centre to edge.
-  glowInner: 'rgba(255,138,76,0.12)',
-  glowMid: 'rgba(255,201,77,0.08)',
-  glowOuter: 'rgba(255,201,77,0)',
+  glowInner: 'rgba(255,154,87,0.12)',
+  glowMid: 'rgba(255,196,107,0.08)',
+  glowOuter: 'rgba(255,196,107,0)',
   // Warm tint behind a just-added row.
-  highlight: 'rgba(255,138,76,0.14)',
+  highlight: 'rgba(255,154,87,0.14)',
+
+  // Text and icons on the dark hero card (same in both themes).
+  onHero: '#FFFFFF',
+  onHeroSecondary: 'rgba(255,255,255,0.82)',
+  onHeroMuted: 'rgba(255,255,255,0.68)',
+  onHeroTint: 'rgba(255,255,255,0.14)',
+  heroFallback: '#2E2620', // HERO_GRADIENT's first stop, painted under it
+
+  // The camera screen is always dark, whatever the theme.
+  cameraBg: '#000000',
+  onCamera: '#FFFFFF',
+  cameraScrim: 'rgba(0,0,0,0.5)',
 };
 
 export type ThemeColors = Record<keyof typeof LIGHT_COLORS, string>;
 
 export const DARK_COLORS: ThemeColors = {
-  bg: '#0B241C',
-  surface: '#0B241C',
-  surfaceSoft: '#123B2E',
-  surfaceAlt: '#1A4A3A',
-  hairline: 'rgba(255,255,255,0.10)',
+  bg: '#1A1613',
+  surface: '#1A1613',
+  surfaceSoft: '#26201B',
+  surfaceAlt: '#332B24',
+  hairline: 'rgba(255,248,240,0.10)',
 
-  ink: '#FFFFFF',
-  inkSecondary: 'rgba(255,255,255,0.82)',
-  inkMuted: 'rgba(255,255,255,0.68)',
+  ink: '#FFF8F0',
+  inkSecondary: 'rgba(255,248,240,0.82)',
+  inkMuted: 'rgba(255,248,240,0.68)',
 
-  primary: '#FF9D66',
+  primary: '#FFA46A',
+  accentText: '#FFA46A',
+  toastAction: '#A8461A', // the dark-mode toast is cream
 
-  onGradient: '#0E2A22', // the gradient's own stops are unchanged in dark mode, so ink-on-gradient still passes the same way
-  onFill: '#0E2A22',
+  onGradient: '#26211C', // gradient stops are the same in dark mode
+  onFill: '#26211C',
 
-  success: '#3DBE7A',
-  protein: '#FF5E7E',
-  carbs: '#FFB020',
-  fat: '#8B6CF0',
-  fiber: '#3DBE7A',
+  success: '#38C279',
+  protein: '#CD2780',
+  carbs: '#FFC156',
+  fat: '#997AF0',
+  fiber: '#38C279',
 
-  destructive: '#FF9494', // dark mode needs its own lighter value — the light-mode #C23B40 fails AA against these dark surfaces
+  destructive: '#FF9494', // lighter: the light-mode red fails on dark cards
   water: '#5FBBEE',
   premium: '#FFCB66',
 
-  onDestructive: '#0E2A22', // ink, not white — dark mode's destructive is light enough that ink passes here (7.22:1) while white would not
+  onDestructive: '#26211C', // ink passes on the light dark-mode red (7.5:1)
 
   errorBg: 'rgba(255,148,148,0.12)',
   errorText: '#FF9494',
 
-  canvas: '#0B241C',
-  card: '#123B2E',
-  chip: '#1A4A3A',
-  solid: '#FFFFFF',
-  onSolid: '#0E2A22',
-  track: 'rgba(255,255,255,0.12)',
+  canvas: '#1A1613',
+  card: '#26201B',
+  chip: '#332B24',
+  solid: '#FFF8F0',
+  onSolid: '#26211C',
+  track: 'rgba(255,248,240,0.12)',
   scrim: 'rgba(0,0,0,0.48)',
   sheetShadow: '0 -12px 32px -8px rgba(0,0,0,0.48)',
   thumb: '#FFFFFF',
-  sliderTrack: 'rgba(255,255,255,0.24)',
+  sliderTrack: 'rgba(255,248,240,0.24)',
   thumbShadow: '0 4px 12px rgba(0,0,0,0.24)',
   shadow: '0 8px 24px rgba(0,0,0,0.32)',
-  glowInner: 'rgba(255,138,76,0.12)',
-  glowMid: 'rgba(255,201,77,0.08)',
-  glowOuter: 'rgba(255,201,77,0)',
-  highlight: 'rgba(255,157,102,0.18)',
+  cardShadow: '0 8px 22px rgba(10,8,6,0.55)',
+  cardShadowFeatured: '0 10px 26px rgba(10,8,6,0.6)',
+  heroShadow: 'none',
+  toastShadow: '0 10px 24px -6px rgba(0,0,0,0.5)',
+  frost: 'rgba(255,255,255,0.55)',
+  glowInner: 'rgba(255,154,87,0.12)',
+  glowMid: 'rgba(255,196,107,0.08)',
+  glowOuter: 'rgba(255,196,107,0)',
+  highlight: 'rgba(255,164,106,0.18)',
+
+  onHero: '#FFFFFF',
+  onHeroSecondary: 'rgba(255,255,255,0.82)',
+  onHeroMuted: 'rgba(255,255,255,0.68)',
+  onHeroTint: 'rgba(255,255,255,0.14)',
+  heroFallback: '#2E2620',
+
+  cameraBg: '#000000',
+  onCamera: '#FFFFFF',
+  cameraScrim: 'rgba(0,0,0,0.5)',
 };

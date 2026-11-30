@@ -1,5 +1,6 @@
 import { CARB_MULTIPLIERS, type Intensity } from './trainingConstants';
 import { gramsFromSplit, splitFromGrams, type Split } from './macroSplit';
+import { kgToLb } from './bodyUnits';
 
 export type Sex = 'male' | 'female';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
@@ -491,6 +492,33 @@ export function weeksForRate(diffKg: number, kgPerWeek: number): number {
   if (!(diff > 0) || !(rate > 0)) return 1;
   // The epsilon stops float noise (2.0000000001) from adding a whole week.
   return Math.max(1, Math.ceil(diff / rate - 1e-9));
+}
+
+/**
+ * The plan a pace tier turns into: whole weeks, and the real weekly rate
+ * those weeks give (signed: negative to lose). calculateTargets derives its
+ * rate the same way, (target - weight) / weeks, so what the Pace screen
+ * shows is exactly what the targets use.
+ */
+export function pacePlan(
+  weightKg: number,
+  targetKg: number,
+  tierKgPerWeek: number,
+): { weeks: number; kgPerWeek: number } {
+  const diff = targetKg - weightKg;
+  const weeks = weeksForRate(diff, tierKgPerWeek);
+  return { weeks, kgPerWeek: diff / weeks };
+}
+
+/**
+ * "Lose 0.35 kg per week": the verb gives the direction, at most two
+ * decimals with no trailing zeros (0.4, not 0.40), and no-break spaces keep
+ * the phrase on one line.
+ */
+export function paceRateLabel(kgPerWeek: number, unit: 'metric' | 'imperial'): string {
+  const value = unit === 'imperial' ? kgToLb(Math.abs(kgPerWeek)) : Math.abs(kgPerWeek);
+  const amount = String(Number(value.toFixed(2)));
+  return [kgPerWeek < 0 ? 'Lose' : 'Gain', amount, unit === 'imperial' ? 'lb' : 'kg', 'per', 'week'].join('\u00A0');
 }
 
 /** Fastest pace Shelf treats as realistic, per week. */

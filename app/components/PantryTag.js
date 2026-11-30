@@ -129,7 +129,8 @@ function makeStyles(colors) {
       paddingVertical: 8,
       paddingHorizontal: 13,
     },
-    tagDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
+    // The brand accent, not green: green is the fiber macro.
+    tagDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
     tagText: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: colors.ink },
   });
 }

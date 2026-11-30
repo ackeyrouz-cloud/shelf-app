@@ -65,7 +65,7 @@ function Particle({ angle, color, burst }) {
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center' },
-  layer: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  layer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', width: 24, height: 24, borderRadius: 12, borderWidth: 2 },
   dot: { position: 'absolute', width: DOT, height: DOT, borderRadius: DOT / 2 },
 });

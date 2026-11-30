@@ -19,7 +19,6 @@ import { PhotoMealScreen } from '../screens/logging/PhotoMealScreen';
 import { WeekPlanScreen } from '../screens/planning/WeekPlanScreen';
 import { AssignMealScreen } from '../screens/planning/AssignMealScreen';
 import { ShoppingListScreen } from '../screens/planning/ShoppingListScreen';
-import { GradientTestScreen } from '../screens/GradientTestScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -67,8 +66,6 @@ export function MainStackNavigator() {
         options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
       />
       <Stack.Screen name="ShoppingList" component={ShoppingListScreen} />
-      {/* TEMPORARY — gradient rendering diagnostic, see screens/GradientTestScreen.js */}
-      <Stack.Screen name="GradientTest" component={GradientTestScreen} />
     </Stack.Navigator>
   );
 }

@@ -144,7 +144,7 @@ export function SettingsScreen({ navigation }) {
 
           <View style={[styles.row, { alignItems: 'flex-start', paddingTop: 14 }]}>
             <View style={[styles.rowIcon, { backgroundColor: `${colors.carbs}22` }]}>
-              <Feather name="sliders" size={18} color={colors.carbs} />
+              <Feather name="sliders" size={18} color={colors.accentText} />
             </View>
             <View style={{ flex: 1 }}>
               <FilterBlock title="Units">
@@ -203,7 +203,7 @@ export function SettingsScreen({ navigation }) {
             colors={colors}
             styles={styles}
             icon="lock"
-            iconColor={colors.fat}
+            iconColor={colors.accentText}
             label="Change Password"
             onPress={() => navigation.navigate('ChangePassword')}
           />
@@ -244,22 +244,6 @@ export function SettingsScreen({ navigation }) {
             />
           </View>
         </View>
-
-        {__DEV__ && (
-          <View style={{ marginTop: 24 }}>
-            <Text style={common.filterTitle}>Dev</Text>
-            <View style={[common.card, { paddingVertical: 4 }]}>
-              <SettingsRow
-                colors={colors}
-                styles={styles}
-                icon="activity"
-                label="Gradient render test"
-                sublabel="Temporary — confirms LinearGradient actually paints on this device"
-                onPress={() => navigation.navigate('GradientTest')}
-              />
-            </View>
-          </View>
-        )}
       </ScrollView>
     </SafeAreaView>
   );

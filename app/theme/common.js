@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { FONTS } from './fonts';
+import { HARVEST_GRADIENT } from './gradients';
 import { tabContentPadding } from './layout';
 
 // Shared style atoms reused across screens — layout shells, the card
@@ -40,9 +41,9 @@ export function makeCommonStyles(colors, isDark = false, tabBarInsetBottom = 0) 
       padding: 16,
       borderCurve: 'continuous',
       // Warm-tinted in both themes, never neutral grey/black — dark mode
-      // uses the hero's own deep-forest hue instead of plain black so a
+      // uses the hero's own dark warm hue instead of plain black so a
       // card's shadow still "belongs" to the kitchen palette.
-      boxShadow: `0 8px 22px ${isDark ? 'rgba(5,16,12,0.55)' : 'rgba(61,42,20,0.08)'}`,
+      boxShadow: colors.cardShadow,
       borderWidth: 1,
       borderColor: colors.hairline,
     },
@@ -54,12 +55,12 @@ export function makeCommonStyles(colors, isDark = false, tabBarInsetBottom = 0) 
       borderRadius: 26,
       padding: 18,
       borderCurve: 'continuous',
-      boxShadow: `0 10px 26px ${isDark ? 'rgba(5,16,12,0.6)' : 'rgba(61,42,20,0.10)'}`,
+      boxShadow: colors.cardShadowFeatured,
       borderWidth: 1,
       borderColor: colors.hairline,
     },
 
-    // The one dark "hero" card per key screen — deep-forest radial fill,
+    // The one dark "hero" card per key screen — dark warm fill,
     // white text, used for today's calorie ring on Profile and the
     // recipe-results header. In light mode it reads as a deliberately
     // darker focal point; in dark mode the page is already this dark, so
@@ -70,17 +71,17 @@ export function makeCommonStyles(colors, isDark = false, tabBarInsetBottom = 0) 
       borderCurve: 'continuous',
       padding: 20,
       overflow: 'hidden',
-      boxShadow: isDark ? 'none' : '0 18px 40px -12px rgba(11,36,28,0.55)',
+      boxShadow: colors.heroShadow,
       // Solid fallback matching HERO_GRADIENT's first stop — paints
       // underneath the LinearGradient on every render, so the white
       // text inside a hero card is never left on a bare white
       // background on the rare device/frame where the gradient layer
       // itself fails to paint.
-      backgroundColor: '#123B2E',
+      backgroundColor: colors.heroFallback,
     },
     heroGlow: isDark
       ? {
-          shadowColor: '#FF8A4C',
+          shadowColor: HARVEST_GRADIENT[1],
           shadowOffset: { width: 0, height: 0 },
           shadowRadius: 26,
           shadowOpacity: 0.22,
@@ -92,7 +93,7 @@ export function makeCommonStyles(colors, isDark = false, tabBarInsetBottom = 0) 
       fontSize: 10.5,
       letterSpacing: 1.2,
       textTransform: 'uppercase',
-      color: 'rgba(255,255,255,0.68)',
+      color: colors.onHeroMuted,
       textAlign: 'center',
     },
 

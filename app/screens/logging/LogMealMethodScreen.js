@@ -55,7 +55,7 @@ export function LogMealMethodScreen({ navigation }) {
             colors={colors}
             styles={styles}
             icon="edit-3"
-            iconColor={colors.fat}
+            iconColor={colors.accentText}
             label="Enter manually"
             sublabel="Type in the nutrition info directly"
             onPress={() => navigation.navigate('LogMeal')}
@@ -83,7 +83,7 @@ export function LogMealMethodScreen({ navigation }) {
             colors={colors}
             styles={styles}
             icon="camera"
-            iconColor={colors.carbs}
+            iconColor={colors.accentText}
             label="Photo estimate"
             sublabel="Snap a photo, get a rough estimate"
             onPress={() => navigation.navigate('PhotoMeal')}

@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DARK_COLORS, LIGHT_COLORS, type ThemeColors } from '../theme/colors';
 import { makeCommonStyles } from '../theme/common';
+import { devHandle } from '../navigation/devLinking';
 
 const STORAGE_KEY = 'shelf.themeMode';
 
@@ -31,6 +32,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const stored = await AsyncStorage.getItem(STORAGE_KEY);
       if (stored === 'light' || stored === 'dark') setMode(stored);
     })();
+  }, []);
+
+  // Dev builds only: lets a simulator script switch the theme for a
+  // screenshot without saving it (see navigation/devLinking.ts).
+  useEffect(() => {
+    if (devHandle) devHandle.setTheme = setMode;
   }, []);
 
   // Ties native chrome (keyboard appearance, alerts/action sheets, date

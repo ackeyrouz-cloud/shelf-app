@@ -90,7 +90,7 @@ export function GradientPressable({
             colors={HARVEST_GRADIENT}
             start={HARVEST_GRADIENT_START}
             end={HARVEST_GRADIENT_END}
-            style={StyleSheet.absoluteFillObject}
+            style={StyleSheet.absoluteFill}
           />
           {typeof children === 'function' ? children({ pressed }) : children}
         </View>

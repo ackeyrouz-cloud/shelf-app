@@ -40,7 +40,7 @@ export function PrivacyInfoScreen({ navigation }) {
           needed to run the app.
         </InfoSection>
 
-        <InfoSection styles={styles} colors={colors} icon="share-2" iconColor={colors.fat} title="How it's used">
+        <InfoSection styles={styles} colors={colors} icon="share-2" iconColor={colors.accentText} title="How it's used">
           Nutrition targets and progress are calculated from your profile stats. Recipe generation and AI-estimated
           nutrition (voice, text, and photo logging) send the relevant text or photo to Anthropic to produce a result —
           nothing else about your account goes with it. Food lookups are sent to Open Food Facts and the USDA FoodData
@@ -52,7 +52,7 @@ export function PrivacyInfoScreen({ navigation }) {
           styles={styles}
           colors={colors}
           icon="trash-2"
-          iconColor={colors.destructive}
+          iconColor={colors.inkSecondary}
           title="Account deletion"
         >
           Deleting your account (Settings → Delete Account) permanently and immediately removes your profile, pantry,

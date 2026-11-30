@@ -15,6 +15,9 @@ import {
   paceCheck,
   applyTrainingDayAdjustment,
   weeksForRate,
+  pacePlan,
+  paceRateLabel,
+  calculateTargets,
 } from '../targets.ts';
 
 const sum = (s) => s.protein + s.carbs + s.fat;
@@ -222,4 +225,51 @@ test('weeksForRate never implies a faster pace than the one chosen', () => {
       }
     }
   }
+});
+
+test('the pace shown is the pace the targets use', () => {
+  const tiersLoss = [0.0025, 0.005, 0.0075];
+  const tiersGain = [0.1, 0.2, 0.35];
+  for (const weight of [45, 71.5, 120]) {
+    for (let diff = 0.2; diff < 25; diff += 0.29) {
+      for (const [target, tiers, perKg] of [
+        [weight - diff, tiersLoss, true],
+        [weight + diff, tiersGain, false],
+      ]) {
+        for (const t of tiers) {
+          const tier = perKg ? weight * t : t;
+          const plan = pacePlan(weight, target, tier);
+          const calc = calculateTargets({
+            weight,
+            height: 175,
+            age: 30,
+            sex: 'male',
+            activityLevel: 'moderate',
+            targetWeight: target,
+            targetTimeframeWeeks: plan.weeks,
+            goal: perKg ? 'lose' : 'gain',
+          });
+          // Same number the targets are built from.
+          assert.ok(Math.abs(calc.weeklyGoalRateKg - plan.kgPerWeek) < 1e-12);
+          // The label shows that number to two decimals at most.
+          const shown = Number(paceRateLabel(plan.kgPerWeek, 'metric').split('\u00A0')[1]);
+          assert.ok(Math.abs(shown - Math.abs(plan.kgPerWeek)) <= 0.005 + 1e-9, `${shown} vs ${plan.kgPerWeek}`);
+          // Never faster than the tier, and never outside the safe limits.
+          assert.ok(Math.abs(plan.kgPerWeek) <= tier + 1e-9);
+          assert.equal(paceCheck(plan.kgPerWeek, weight), null);
+        }
+      }
+    }
+  }
+});
+
+test('paceRateLabel wording', () => {
+  assert.equal(paceRateLabel(-0.4, 'metric'), 'Lose\u00A00.4\u00A0kg\u00A0per\u00A0week');
+  assert.equal(paceRateLabel(0.35, 'metric'), 'Gain\u00A00.35\u00A0kg\u00A0per\u00A0week');
+  assert.equal(paceRateLabel(-0.2, 'imperial'), 'Lose\u00A00.44\u00A0lb\u00A0per\u00A0week');
+  // The small-goal case from review: 0.4 kg at Steady (0.36 kg/wk) takes
+  // 2 weeks, so the screen says 0.2, not 0.4.
+  const plan = pacePlan(71.5, 71.1, 71.5 * 0.005);
+  assert.equal(plan.weeks, 2);
+  assert.equal(paceRateLabel(plan.kgPerWeek, 'metric'), 'Lose\u00A00.2\u00A0kg\u00A0per\u00A0week');
 });

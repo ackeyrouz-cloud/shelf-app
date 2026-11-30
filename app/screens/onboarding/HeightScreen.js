@@ -19,7 +19,7 @@ export function HeightScreen({ navigation }) {
       title="How tall are you?"
       icon="human-male-height"
       iconFamily="MaterialCommunityIcons"
-      iconColor={colors.fat}
+      iconColor={colors.accentText}
       onBack={() => navigation.goBack()}
       onContinue={() => navigation.navigate('Weight')}
       continueDisabled={!!validateHeight(height, unitSystem)}
