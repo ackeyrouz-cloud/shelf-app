@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { bump } from './dataVersion';
 
 // Local (device) calendar day, not UTC — this is what makes "today's total"
 // and history correct regardless of timezone. Never derive a day from a
@@ -31,6 +32,12 @@ export function parseLocalDate(dateStr) {
 // be reopened and rescaled to a new quantity later (see foodFromRecentLog in
 // lib/foodSearch.js). Recipe and manual logs leave these null: there's no
 // per-100 base to rescale from, so "log again" just repeats the same values.
+async function bumpOnSuccess(request) {
+  const result = await request;
+  if (!result.error) bump('mealLogs');
+  return result;
+}
+
 export async function logMeal({
   userId,
   recipeTitle,
@@ -45,33 +52,35 @@ export async function logMeal({
   customFoodId,
   isEstimated = false,
 }) {
-  return supabase
-    .from('meal_logs')
-    .insert({
-      user_id: userId,
-      log_date: localDateString(),
-      recipe_title: recipeTitle,
-      servings_logged: servings,
-      calories_per_serving: macros.calories,
-      protein_g_per_serving: macros.proteinG,
-      carbs_g_per_serving: macros.carbsG,
-      fat_g_per_serving: macros.fatG,
-      fiber_g_per_serving: macros.fiberG ?? null,
-      source,
-      base_calories_per_100: base?.caloriesPer100 ?? null,
-      base_protein_g_per_100: base?.proteinPer100 ?? null,
-      base_carbs_g_per_100: base?.carbsPer100 ?? null,
-      base_fat_g_per_100: base?.fatPer100 ?? null,
-      base_fiber_g_per_100: base?.fiberPer100 ?? null,
-      quantity: quantity ?? null,
-      quantity_unit: quantityUnit ?? null,
-      off_code: offCode ?? null,
-      usda_id: usdaId ?? null,
-      custom_food_id: customFoodId ?? null,
-      is_estimated: isEstimated,
-    })
-    .select()
-    .single();
+  return bumpOnSuccess(
+    supabase
+      .from('meal_logs')
+      .insert({
+        user_id: userId,
+        log_date: localDateString(),
+        recipe_title: recipeTitle,
+        servings_logged: servings,
+        calories_per_serving: macros.calories,
+        protein_g_per_serving: macros.proteinG,
+        carbs_g_per_serving: macros.carbsG,
+        fat_g_per_serving: macros.fatG,
+        fiber_g_per_serving: macros.fiberG ?? null,
+        source,
+        base_calories_per_100: base?.caloriesPer100 ?? null,
+        base_protein_g_per_100: base?.proteinPer100 ?? null,
+        base_carbs_g_per_100: base?.carbsPer100 ?? null,
+        base_fat_g_per_100: base?.fatPer100 ?? null,
+        base_fiber_g_per_100: base?.fiberPer100 ?? null,
+        quantity: quantity ?? null,
+        quantity_unit: quantityUnit ?? null,
+        off_code: offCode ?? null,
+        usda_id: usdaId ?? null,
+        custom_food_id: customFoodId ?? null,
+        is_estimated: isEstimated,
+      })
+      .select()
+      .single(),
+  );
 }
 
 // Recent, deduplicated-by-name, non-recipe logs — the "before you even type
@@ -110,9 +119,9 @@ export async function getMealLogsForDate(date) {
 }
 
 export async function updateMealLogServings(id, servings) {
-  return supabase.from('meal_logs').update({ servings_logged: servings }).eq('id', id).select().single();
+  return bumpOnSuccess(supabase.from('meal_logs').update({ servings_logged: servings }).eq('id', id).select().single());
 }
 
 export async function deleteMealLog(id) {
-  return supabase.from('meal_logs').delete().eq('id', id);
+  return bumpOnSuccess(supabase.from('meal_logs').delete().eq('id', id));
 }

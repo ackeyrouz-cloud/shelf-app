@@ -271,8 +271,8 @@ export function ProfileScreen({ navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate.getTime()]);
 
-  const fetchTrainingTypes = useCallback(async () => {
-    const { data, error } = await getTrainingTypes();
+  const fetchTrainingTypes = useCallback(async ({ fresh = false } = {}) => {
+    const { data, error } = await getTrainingTypes({ fresh });
     setTypesFailed(!!error);
     // Keep the types already on screen if a refresh fails.
     if (!error) setTrainingTypes(data);
@@ -292,9 +292,11 @@ export function ProfileScreen({ navigation }) {
 
   // The streak reflects real-world "today", not whichever day is currently
   // selected in the date-nav — refetched on focus only, not on date change.
-  const fetchStreak = useCallback(async () => {
-    const { streak: value } = await getLoggingStreak();
-    setStreak(value);
+  // Cached in lib/streak until a meal log changes, so this is free on most
+  // tab switches. A failed count keeps the number already on screen.
+  const fetchStreak = useCallback(async ({ fresh = false } = {}) => {
+    const { streak: value, error } = await getLoggingStreak({ fresh });
+    if (!error) setStreak(value);
   }, []);
 
   // Refetches both on tab focus (e.g. after logging a meal from Recipes)
@@ -325,13 +327,25 @@ export function ProfileScreen({ navigation }) {
     }, []),
   );
 
+  // An edit or delete on Profile can change today's streak too.
+  const handleMealsChanged = () => {
+    fetchLogs();
+    fetchStreak();
+  };
+
   const handleRefresh = async () => {
     setRefreshing(true);
     // The reward for pulling: replay the staggered card entrance and the
     // ring/bar count-up. Done first, so a goal the new data meets can
     // celebrate on the cards that stay mounted.
     setFocusKey((k) => k + 1);
-    await Promise.all([fetchLogs(), fetchWater(), fetchStreak(), fetchTrainingTypes(), fetchTrainingWeek()]);
+    await Promise.all([
+      fetchLogs(),
+      fetchWater(),
+      fetchStreak({ fresh: true }),
+      fetchTrainingTypes({ fresh: true }),
+      fetchTrainingWeek(),
+    ]);
     setRefreshing(false);
   };
 
@@ -637,7 +651,7 @@ export function ProfileScreen({ navigation }) {
             logs={logsDate === selectedDayKey ? logs : NO_LOGS}
             freshIds={freshLogIds}
             onLogMeal={() => navigation.navigate('LogMealMethod')}
-            onChanged={fetchLogs}
+            onChanged={handleMealsChanged}
           />
         </Animated.View>
       </ScrollView>

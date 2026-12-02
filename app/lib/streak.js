@@ -1,47 +1,40 @@
 import { supabase } from './supabase';
-import { localDateString } from './mealLogs';
+import { countStreak, dayKey } from './streakCount';
+import { version } from './dataVersion';
 
-function addDays(date, delta) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
-}
+// Cached until a meal is logged, edited or deleted (lib/mealLogs bumps the
+// version), the day changes, or a different user signs in, so Profile
+// doesn't recount on every tab switch.
+let cached = null;
 
-// A streak counts consecutive logged days ending today OR yesterday — if
-// today hasn't been logged yet, the streak still shows as of yesterday
-// rather than dropping to 0 the instant midnight passes with nothing
-// logged yet. It only actually breaks once a full day is skipped.
-export function computeStreak(logDates, today = new Date()) {
-  const daySet = new Set(logDates);
-  const todayStr = localDateString(today);
-  const yesterdayStr = localDateString(addDays(today, -1));
-
-  let cursor;
-  if (daySet.has(todayStr)) {
-    cursor = today;
-  } else if (daySet.has(yesterdayStr)) {
-    cursor = addDays(today, -1);
-  } else {
-    return 0;
-  }
-
-  let count = 0;
-  while (daySet.has(localDateString(cursor))) {
-    count += 1;
-    cursor = addDays(cursor, -1);
-  }
-  return count;
-}
-
-// Meal-logging streak specifically (not water, not any other daily metric)
-// — the data already exists on meal_logs.log_date, no new schema needed.
-// Fetches recent log_date values (capped, not a full-table scan) and
-// dedupes client-side rather than needing a server-side DISTINCT query for
-// what's realistically a small per-user row count.
-export async function getLoggingStreak() {
+async function fetchLoggedDays(from, to) {
   const { data, error } = await supabase
     .from('meal_logs')
     .select('log_date')
-    .order('log_date', { ascending: false })
-    .limit(1000);
-  if (error) return { streak: 0, error };
-  return { streak: computeStreak(data.map((r) => r.log_date)), error: null };
+    .gte('log_date', dayKey(from))
+    .lte('log_date', dayKey(to))
+    .order('log_date', { ascending: false });
+  if (error) return { days: [], error };
+  return { days: (data || []).map((r) => r.log_date), error: null };
+}
+
+// Meal-logging streak (not water or any other daily metric), counted a
+// window at a time so a streak longer than one query's rows still shows
+// its full length.
+export async function getLoggingStreak({ fresh = false } = {}) {
+  const { data: auth } = await supabase.auth.getSession();
+  const userId = auth?.session?.user?.id ?? null;
+  const key = { userId, day: dayKey(new Date()), logs: version('mealLogs') };
+  if (
+    !fresh &&
+    cached &&
+    cached.key.userId === key.userId &&
+    cached.key.day === key.day &&
+    cached.key.logs === key.logs
+  ) {
+    return { streak: cached.streak, error: null };
+  }
+  const { streak, error } = await countStreak(fetchLoggedDays);
+  if (!error) cached = { key, streak };
+  return { streak, error };
 }

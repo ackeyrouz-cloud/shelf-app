@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { CARB_MULTIPLIERS } from './trainingConstants';
+import { bump, version } from './dataVersion';
 
 // Re-exported for every existing caller that imports these from here —
 // the constants themselves now live in trainingConstants.ts (no
@@ -10,14 +11,27 @@ export { INTENSITY_LEVELS, INTENSITY_INFO, nextIntensity } from './trainingConst
 // Built-in types (user_id null) plus this user's own custom ones — RLS
 // already scopes the select to exactly that set, so a plain select works.
 // Ordered built-ins-first, each group alphabetical, for a stable chip row.
-export async function getTrainingTypes() {
+// Cached per signed-in user until a type is created or deleted (either
+// clears it), or a caller asks for fresh data (pull to refresh).
+let cached = null;
+
+export function invalidateTrainingTypes() {
+  bump('trainingTypes');
+}
+
+export async function getTrainingTypes({ fresh = false } = {}) {
+  const { data: auth } = await supabase.auth.getSession();
+  const userId = auth?.session?.user?.id ?? null;
+  const v = version('trainingTypes');
+  if (!fresh && cached && cached.userId === userId && cached.v === v) return { data: cached.data, error: null };
   const { data, error } = await supabase
     .from('training_types')
     .select('*')
     .order('user_id', { ascending: true, nullsFirst: true })
     .order('name', { ascending: true });
   if (error) return { data: [], error };
-  return { data: data || [], error: null };
+  cached = { userId, v, data: data || [] };
+  return { data: cached.data, error: null };
 }
 
 // Turns a raw Supabase/Postgres error into something a user can actually
@@ -53,6 +67,7 @@ export async function createTrainingType({ userId, name, emoji, intensity = 'mod
     .insert({ user_id: userId, name: name.trim(), emoji, intensity, carb_multiplier: carbMultiplier })
     .select()
     .single();
+  if (!error) invalidateTrainingTypes();
   return { data, error };
 }
 
@@ -74,5 +89,7 @@ export async function findOrCreateTrainingType(types, { userId, name, emoji, int
 // client-side guard so a mis-wired UI call fails fast and obviously.
 export async function deleteTrainingType(type) {
   if (!type?.user_id) return { error: new Error('Built-in training types cannot be deleted.') };
-  return supabase.from('training_types').delete().eq('id', type.id);
+  const result = await supabase.from('training_types').delete().eq('id', type.id);
+  if (!result.error) invalidateTrainingTypes();
+  return result;
 }
