@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Text, Pressable, StyleSheet } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, useReducedMotion, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
@@ -92,22 +92,26 @@ export function WeekStrip({ weekStart, selectedDate, todayKey, trainingMap, type
     onChangeWeek(direction);
   };
 
-  const pan = Gesture.Pan()
-    .activeOffsetX([-12, 12])
-    .failOffsetY([-10, 10])
-    .onUpdate((e) => {
+  const pan = usePanGesture({
+    activeOffsetX: [-12, 12],
+    failOffsetY: [-10, 10],
+    onUpdate: (e) => {
+      'worklet';
       if (!reducedMotion) translateX.value = e.translationX;
-    })
-    .onEnd((e) => {
+    },
+    onDeactivate: (e) => {
+      'worklet';
       if (e.translationX < -SWIPE_THRESHOLD) {
         scheduleOnRN(changeWeek, 1);
       } else if (e.translationX > SWIPE_THRESHOLD) {
         scheduleOnRN(changeWeek, -1);
       }
-    })
-    .onFinalize(() => {
+    },
+    onFinalize: () => {
+      'worklet';
       translateX.value = withSpring(0, SPRING.snap);
-    });
+    },
+  });
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: translateX.value }] }));
 

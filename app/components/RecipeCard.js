@@ -2,19 +2,19 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector, useExclusiveGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
   withSpring,
   withDelay,
-  runOnJS,
   Easing,
   LinearTransition,
   FadeIn,
   FadeOut,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
 import { useTheme, useCommonStyles } from '../context/ThemeContext';
@@ -135,40 +135,48 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
     if (!openRef.value) onToggle();
   };
 
-  const pan = Gesture.Pan()
-    .activeOffsetX([-16, 16])
-    .failOffsetY([-14, 14])
-    .onStart(() => {
+  const pan = usePanGesture({
+    activeOffsetX: [-16, 16],
+    failOffsetY: [-14, 14],
+    onActivate: () => {
+      'worklet';
       swipeStartX.value = swipeX.value;
-    })
-    .onUpdate((e) => {
+    },
+    onUpdate: (e) => {
+      'worklet';
       swipeX.value = Math.min(0, Math.max(-SWIPE_REVEAL, swipeStartX.value + e.translationX));
-    })
-    .onEnd(() => {
+    },
+    onDeactivate: () => {
+      'worklet';
       if (swipeX.value < -SWIPE_REVEAL / 2) {
         swipeX.value = withSpring(-SWIPE_REVEAL, SWIPE_SPRING);
       } else {
         swipeX.value = withSpring(0, SWIPE_SPRING);
       }
-    });
+    },
+  });
 
-  const tap = Gesture.Tap()
-    .maxDistance(10)
-    .onBegin(() => {
+  const tap = useTapGesture({
+    maxDistance: 10,
+    onBegin: () => {
+      'worklet';
       pressVisual.set(withTiming(1, { duration: 80 }));
-    })
-    .onFinalize(() => {
+    },
+    onFinalize: () => {
+      'worklet';
       pressVisual.set(withTiming(0, { duration: 150 }));
-    })
-    .onEnd(() => {
+    },
+    onDeactivate: () => {
+      'worklet';
       if (swipeX.get() < -4) {
         swipeX.set(withSpring(0, SWIPE_SPRING));
         return;
       }
-      runOnJS(handleToggle)();
-    });
+      scheduleOnRN(handleToggle);
+    },
+  });
 
-  const composedGesture = Gesture.Exclusive(pan, tap);
+  const composedGesture = useExclusiveGestures(pan, tap);
 
   const cardAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: swipeX.value }],

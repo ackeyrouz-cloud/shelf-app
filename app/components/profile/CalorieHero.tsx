@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { RING_SIZE, SPACE } from '../../theme/layout';
@@ -66,27 +66,32 @@ export function CalorieHero({
   };
 
   // Horizontal only, so a vertical scroll that starts on the ring still scrolls.
-  const pan = Gesture.Pan()
-    .activeOffsetX([-16, 16])
-    .failOffsetY([-12, 12])
+  const pan = usePanGesture({
+    activeOffsetX: [-16, 16],
+    failOffsetY: [-12, 12],
     // Only once the drag is really horizontal, never on a scroll or a tap.
-    .onStart(() => {
+    onActivate: () => {
+      'worklet';
       if (!reducedMotion) scale.value = withSpring(SCALE.hero, SPRING.press);
-    })
-    .onUpdate((e) => {
+    },
+    onUpdate: (e) => {
+      'worklet';
       if (reducedMotion) return;
       const atEdge = e.translationX < 0 && !canGoForward;
       // At today the ring gives only a little, so the swipe still answers.
       translateX.value = atEdge ? Math.max(-EDGE_GIVE, e.translationX * FOLLOW * FOLLOW) : e.translationX * FOLLOW;
-    })
-    .onEnd((e) => {
+    },
+    onDeactivate: (e) => {
+      'worklet';
       if (e.translationX > SWIPE_DISTANCE) scheduleOnRN(changeDay, -1);
       else if (e.translationX < -SWIPE_DISTANCE && canGoForward) scheduleOnRN(changeDay, 1);
-    })
-    .onFinalize(() => {
+    },
+    onFinalize: () => {
+      'worklet';
       scale.value = withSpring(1, SPRING.press);
       translateX.value = withSpring(0, SPRING.snap);
-    });
+    },
+  });
 
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }, { scale: scale.value }],

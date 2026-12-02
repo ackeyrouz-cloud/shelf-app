@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
   withTiming,
   withDelay,
-  runOnJS,
   interpolate,
   Extrapolation,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
@@ -63,30 +63,33 @@ export function PantryTag({ name, onRemove, disabled, drop = false, dropDelay = 
     }
   };
 
-  const pan = Gesture.Pan()
-    .enabled(!disabled)
-    .onUpdate((e) => {
+  const pan = usePanGesture({
+    enabled: !disabled,
+    onUpdate: (e) => {
+      'worklet';
       translateX.value = e.translationX;
       const past = Math.abs(e.translationX) > DELETE_THRESHOLD;
       if (past && !crossedRef.value) {
         crossedRef.value = true;
-        runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Light);
+        scheduleOnRN(Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Light);
       } else if (!past && crossedRef.value) {
         crossedRef.value = false;
       }
-    })
-    .onEnd((e) => {
+    },
+    onDeactivate: (e) => {
+      'worklet';
       if (Math.abs(e.translationX) > DELETE_THRESHOLD) {
         const direction = e.translationX > 0 ? 1 : -1;
         translateX.value = withTiming(direction * 260, { duration: 180 });
         gone.value = withTiming(1, { duration: 180 }, (finished) => {
-          if (finished) runOnJS(triggerRemove)();
+          if (finished) scheduleOnRN(triggerRemove);
         });
       } else {
         translateX.value = withSpring(0, SPRING);
         crossedRef.value = false;
       }
-    });
+    },
+  });
 
   const style = useAnimatedStyle(() => {
     const goneScale = interpolate(gone.value, [0, 1], [1, 0.8], Extrapolation.CLAMP);

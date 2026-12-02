@@ -3,8 +3,9 @@ import { SafeAreaView, ScrollView, View, Text, ActivityIndicator, StyleSheet, Pl
 import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import Feather from '@expo/vector-icons/Feather';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS, FadeInUp } from 'react-native-reanimated';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, FadeInUp } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
@@ -72,28 +73,32 @@ function DayRow({ index, date, entry, types, onOpenPicker, onDragSwap }) {
     if (offsetSteps !== 0) onDragSwap(index, index + offsetSteps);
   };
 
-  const pan = Gesture.Pan()
-    .activeOffsetY([-8, 8])
-    .onStart(() => {
+  const pan = usePanGesture({
+    activeOffsetY: [-8, 8],
+    onActivate: () => {
+      'worklet';
       zIndex.value = 10;
       scale.value = withSpring(1.03, { damping: 14, stiffness: 300 });
-    })
-    .onUpdate((e) => {
+    },
+    onUpdate: (e) => {
+      'worklet';
       translateY.value = e.translationY;
       const steps = Math.round(e.translationY / (ROW_HEIGHT + ROW_GAP));
       if (steps !== crossedRef.value) {
         crossedRef.value = steps;
-        runOnJS(Haptics.selectionAsync)();
+        scheduleOnRN(Haptics.selectionAsync);
       }
-    })
-    .onEnd((e) => {
+    },
+    onDeactivate: (e) => {
+      'worklet';
       const steps = Math.round(e.translationY / (ROW_HEIGHT + ROW_GAP));
       translateY.value = withSpring(0, { damping: 16, stiffness: 260 });
       scale.value = withSpring(1, { damping: 16, stiffness: 260 });
       zIndex.value = 0;
       crossedRef.value = 0;
-      if (steps !== 0) runOnJS(commitSwap)(steps);
-    });
+      if (steps !== 0) scheduleOnRN(commitSwap, steps);
+    },
+  });
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }, { scale: scale.value }],

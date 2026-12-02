@@ -1,5 +1,10 @@
 import React, { useState } from 'react';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import {
+  GestureDetector,
+  useCompetingGestures,
+  useLongPressGesture,
+  useTapGesture,
+} from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
@@ -19,7 +24,7 @@ import { SCALE, SPRING } from '../theme/motion';
 // destructive/success confirmation, ...) so taps don't double-pulse.
 //
 // `onLongPress`, when given, composes a LongPress gesture via
-// Gesture.Race so a quick tap and a hold never both fire for the same
+// Competing gestures so a quick tap and a hold never both fire for the same
 // touch — a hold always wins over the tap once it crosses minDuration,
 // with its own (distinctly heavier) haptic.
 /**
@@ -60,30 +65,38 @@ export function SpringPressable({
   const [pressed, setPressed] = useState(false);
   const scale = useSharedValue(1);
 
-  const tap = Gesture.Tap()
-    .enabled(!disabled)
-    .onBegin(() => {
+  const tap = useTapGesture({
+    enabled: !disabled,
+    onBegin: () => {
+      'worklet';
       scale.set(withSpring(scaleTo, SPRING.press));
       scheduleOnRN(setPressed, true);
-    })
-    .onFinalize(() => {
+    },
+    onFinalize: () => {
+      'worklet';
       scale.set(withSpring(1, SPRING.press));
       scheduleOnRN(setPressed, false);
-    })
-    .onEnd(() => {
+    },
+    onDeactivate: () => {
+      'worklet';
       if (haptic) scheduleOnRN(Haptics.impactAsync, haptic);
       if (onPress) scheduleOnRN(onPress);
-    });
+    },
+  });
 
-  const longPress = Gesture.LongPress()
-    .enabled(!disabled && !!onLongPress)
-    .minDuration(450)
-    .onStart(() => {
+  const longPress = useLongPressGesture({
+    enabled: !disabled && !!onLongPress,
+    minDuration: 450,
+    onActivate: () => {
+      'worklet';
       scheduleOnRN(Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Medium);
       if (onLongPress) scheduleOnRN(onLongPress);
-    });
+    },
+  });
 
-  const gesture = onLongPress ? Gesture.Race(longPress, tap) : tap;
+  // Always composed (hooks can't be conditional); without onLongPress the
+  // long press is disabled, so the tap behaves exactly as before.
+  const gesture = useCompetingGestures(longPress, tap);
 
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   const resolvedStyle = typeof style === 'function' ? style({ pressed }) : style;

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS } from 'react-native-reanimated';
+import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { HARVEST_GRADIENT, HARVEST_GRADIENT_START, HARVEST_GRADIENT_END } from '../theme/gradients';
 import { GLOW } from '../theme/layout';
@@ -51,22 +52,26 @@ export function GradientPressable({
   const scale = useSharedValue(1);
   const glow = useSharedValue(GLOW.opacity);
 
-  const tap = Gesture.Tap()
-    .enabled(!disabled)
-    .onBegin(() => {
+  const tap = useTapGesture({
+    enabled: !disabled,
+    onBegin: () => {
+      'worklet';
       scale.set(withSpring(scaleTo, PRESS_SPRING));
       glow.set(withSpring(GLOW.pressedOpacity, PRESS_SPRING));
-      runOnJS(setPressed)(true);
-    })
-    .onFinalize(() => {
+      scheduleOnRN(setPressed, true);
+    },
+    onFinalize: () => {
+      'worklet';
       scale.set(withSpring(1, PRESS_SPRING));
       glow.set(withSpring(GLOW.opacity, PRESS_SPRING));
-      runOnJS(setPressed)(false);
-    })
-    .onEnd(() => {
-      if (haptic) runOnJS(Haptics.impactAsync)(haptic);
-      if (onPress) runOnJS(onPress)();
-    });
+      scheduleOnRN(setPressed, false);
+    },
+    onDeactivate: () => {
+      'worklet';
+      if (haptic) scheduleOnRN(Haptics.impactAsync, haptic);
+      if (onPress) scheduleOnRN(onPress);
+    },
+  });
 
   const outerStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.get() }],

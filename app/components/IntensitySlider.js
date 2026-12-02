@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS } from 'react-native-reanimated';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
@@ -54,30 +55,35 @@ export function IntensitySlider({ value, onChange, disabled = false }) {
     if (next !== saved) onChange(STEPS[next]);
   };
 
-  const pan = Gesture.Pan()
-    .enabled(!disabled)
-    .activeOffsetX([-8, 8])
-    .failOffsetY([-10, 10])
-    .onStart(() => {
+  const pan = usePanGesture({
+    enabled: !disabled,
+    activeOffsetX: [-8, 8],
+    failOffsetY: [-10, 10],
+    onActivate: () => {
+      'worklet';
       dragging.value = true;
-    })
-    .onUpdate((e) => {
+    },
+    onUpdate: (e) => {
+      'worklet';
       if (stepWidth <= 0) return;
       thumbX.value = Math.min(trackWidth - THUMB, Math.max(0, e.x - THUMB / 2));
       const next = Math.min(LAST, Math.max(0, Math.floor(e.x / stepWidth)));
       if (next !== dragIndex.value) {
         dragIndex.value = next;
-        runOnJS(showPreview)(next);
+        scheduleOnRN(showPreview, next);
       }
-    })
-    .onFinalize((_, success) => {
+    },
+    onFinalize: (e) => {
+      'worklet';
+      const success = !e.canceled;
       if (!dragging.value) return;
       dragging.value = false;
       // A cancelled drag goes back to the saved step.
       if (!success) dragIndex.value = saved;
       thumbX.value = withSpring(dragIndex.value * stepWidth + (stepWidth - THUMB) / 2, SPRING.snap);
-      runOnJS(release)(dragIndex.value);
-    });
+      scheduleOnRN(release, dragIndex.value);
+    },
+  });
 
   const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: thumbX.value }] }));
 

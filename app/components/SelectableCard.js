@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
   withSpring,
   interpolateColor,
-  runOnJS,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import Feather from '@expo/vector-icons/Feather';
 import { Icon } from './Icon';
 import * as Haptics from 'expo-haptics';
@@ -39,17 +39,21 @@ export function SelectableCard({ icon, label, description, selected, onPress, ac
     selectedProgress.value = withTiming(selected ? 1 : 0, { duration: 200 });
   }, [selected]);
 
-  const tap = Gesture.Tap()
-    .onBegin(() => {
+  const tap = useTapGesture({
+    onBegin: () => {
+      'worklet';
       pressed.set(withSpring(1, PRESS_SPRING));
-    })
-    .onFinalize(() => {
+    },
+    onFinalize: () => {
+      'worklet';
       pressed.set(withSpring(0, PRESS_SPRING));
-    })
-    .onEnd(() => {
-      runOnJS(Haptics.selectionAsync)();
-      runOnJS(onPress)();
-    });
+    },
+    onDeactivate: () => {
+      'worklet';
+      scheduleOnRN(Haptics.selectionAsync);
+      scheduleOnRN(onPress);
+    },
+  });
 
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - pressed.get() * 0.04 }],
