@@ -89,7 +89,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     if (saveError && __DEV__) console.error('[profile] could not save refreshed targets', saveError);
   }, [userId]);
 
+  // Loads once per signed-in user; loadProfile resets to loading first, one
+  // render per sign-in.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadProfile();
   }, [loadProfile]);
 

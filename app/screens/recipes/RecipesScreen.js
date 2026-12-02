@@ -29,18 +29,15 @@ export function RecipesScreen({ navigation, onAssign }) {
   const { colors } = useTheme();
   const common = useCommonStyles();
 
-  const [diets, setDiets] = useState(['none']);
+  // The saved diet seeds the filter until the user changes it by hand;
+  // derived, so there's no copy to sync in an effect.
+  const [dietsChoice, setDiets] = useState(null);
+  const savedDiets = Array.isArray(profile?.diet_tags) && profile.diet_tags.length > 0 ? profile.diet_tags : ['none'];
+  const diets = dietsChoice ?? savedDiets;
   // Seeds the diet filter from the user's onboarding preferences exactly
   // once, the first time the profile is actually available — never
   // overwrites a filter the user has since changed by hand.
-  const dietsSeededRef = useRef(false);
-  useEffect(() => {
-    if (dietsSeededRef.current || !profile) return;
-    dietsSeededRef.current = true;
-    if (Array.isArray(profile.diet_tags) && profile.diet_tags.length > 0) {
-      setDiets(profile.diet_tags);
-    }
-  }, [profile]);
+
   const [time, setTime] = useState('any');
   const [servings, setServings] = useState('2');
   const [mood, setMood] = useState('');

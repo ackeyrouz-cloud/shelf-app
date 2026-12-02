@@ -30,6 +30,10 @@ export function BottomSheet({ visible, onClose, children }) {
 
   useEffect(() => {
     if (visible) {
+      // Mounts first so the sheet has something to slide in. (Doing this
+      // during render is the alternative, and render-time setState is off
+      // limits here; this costs one extra render per open.)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMounted(true);
       translateY.value = withSpring(0, SPRING.sheet);
       backdropOpacity.value = withTiming(1, { duration: DURATION.fast });

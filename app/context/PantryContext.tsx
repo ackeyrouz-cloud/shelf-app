@@ -56,6 +56,9 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
+    // A new user (or sign-in) starts from an empty, loading pantry: one
+    // render per sign-in, never per screen.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPantry([]);
     setPantryError('');
     setPantryLoading(true);

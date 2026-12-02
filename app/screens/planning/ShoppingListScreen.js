@@ -32,7 +32,6 @@ export function ShoppingListScreen({ navigation, route }) {
     const { data } = await getShoppingListForWeek(weekStartDate);
     setItems(data);
     setLoading(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekStartDate]);
 
   useFocusEffect(

@@ -58,7 +58,10 @@ export function TargetsReviewScreen({ navigation }) {
   const [editingCalories, setEditingCalories] = useState(false);
   const [editingSplit, setEditingSplit] = useState(false);
   const [caloriesText, setCaloriesText] = useState('');
-  const [waterText, setWaterText] = useState(String(waterDisplay));
+  // What's typed belongs to the unit it was typed in; a unit change shows
+  // the stored goal in the new unit (derived, no effect needed).
+  const [waterTyped, setWaterTyped] = useState(null);
+  const waterText = waterTyped?.unit === waterUnitLabel ? waterTyped.text : String(waterDisplay);
   const closeTimer = useRef(null);
 
   useEffect(() => {
@@ -71,11 +74,6 @@ export function TargetsReviewScreen({ navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
-  // The water field shows the goal in the current unit; the context keeps ml.
-  useEffect(() => {
-    setWaterText(String(waterDisplay));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [waterUnitLabel]);
 
   const calories = preview?.calories ?? 0;
   const shownCalories = useCountUp(revealed ? calories : 0, { duration: DURATION.hero });
@@ -293,7 +291,7 @@ export function TargetsReviewScreen({ navigation }) {
                       keyboardType="number-pad"
                       value={waterText}
                       onChangeText={(t) => {
-                        setWaterText(t);
+                        setWaterTyped({ unit: waterUnitLabel, text: t });
                         setWaterFromDisplay(t);
                       }}
                       inputAccessoryViewID={KEYBOARD_DONE_ID}

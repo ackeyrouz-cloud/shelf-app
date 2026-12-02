@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
 import { QuestionScreenLayout } from '../../components/QuestionScreenLayout';
 import { SelectableCard } from '../../components/SelectableCard';
 import { useTheme } from '../../context/ThemeContext';

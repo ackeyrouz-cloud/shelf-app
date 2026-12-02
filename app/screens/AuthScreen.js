@@ -70,7 +70,7 @@ export function AuthScreen() {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (signInError) setError(signInError.message);
       }
-    } catch (e) {
+    } catch {
       setError('Something went wrong. Check your connection and try again.');
     }
     setLoading(false);

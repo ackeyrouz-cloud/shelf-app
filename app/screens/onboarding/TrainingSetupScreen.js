@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, ActivityIndicator } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Icon } from '../../components/Icon';
 import { ICON, TYPE } from '../../theme/layout';
-import { FONTS } from '../../theme/fonts';
 import { QuestionScreenLayout } from '../../components/QuestionScreenLayout';
 import { SpringPressable } from '../../components/SpringPressable';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
