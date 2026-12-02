@@ -11,7 +11,7 @@ const Anthropic = require('@anthropic-ai/sdk').default;
 const ROUTES = {
   identify: { model: 'claude-sonnet-5', maxTokens: 2000, cacheTtlMs: 10 * 60 * 1000 },
   recipes: { model: 'claude-sonnet-5', maxTokens: 16384, cacheTtlMs: 2 * 60 * 1000 },
-  estimate: { model: 'claude-sonnet-5', maxTokens: 2000, cacheTtlMs: 24 * 60 * 60 * 1000 },
+  estimate: { model: 'claude-sonnet-5', maxTokens: 2000, cacheTtlMs: 60 * 60 * 1000 },
   estimatePhoto: { model: 'claude-sonnet-5', maxTokens: 2000, cacheTtlMs: 10 * 60 * 1000 },
   shopping: { model: 'claude-sonnet-5', maxTokens: 3000, cacheTtlMs: 10 * 60 * 1000 },
   training: { model: 'claude-sonnet-5', maxTokens: 2000, cacheTtlMs: 10 * 60 * 1000 },
@@ -82,16 +82,17 @@ function costReport() {
   };
 }
 
-// Identical inputs within a short window get the same answer without a second
-// call: double taps, retries after a dropped connection, the same meal typed
-// twice. In-flight requests are shared too. Bounded, oldest out first.
+// The same user sending the same input within a short window gets the same
+// answer without a second call: double taps, retries after a dropped
+// connection, the same meal typed twice. Keyed per user, so one person's
+// timing can never reveal what someone else asked. Bounded, oldest out first.
 const MAX_CACHED = 500;
 const answers = new Map(); // key -> { at, value }
 const inFlight = new Map(); // key -> Promise
-function cacheKey(route, cfg, payload) {
+function cacheKey(route, userId, cfg, payload) {
   return crypto
     .createHash('sha256')
-    .update(JSON.stringify([route, cfg.model, cfg.effort, payload]))
+    .update(JSON.stringify([route, String(userId), cfg.model, cfg.effort, payload]))
     .digest('hex');
 }
 
@@ -110,7 +111,7 @@ const client = new Anthropic({
  */
 async function callClaude({ route, userId, system, content }) {
   const cfg = routeConfig(route);
-  const key = cacheKey(route, cfg, { system, content });
+  const key = cacheKey(route, userId, cfg, { system, content });
   const hit = answers.get(key);
   if (hit && Date.now() - hit.at < cfg.cacheTtlMs) {
     daily.cacheHits += 1;
