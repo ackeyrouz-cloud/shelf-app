@@ -3,7 +3,7 @@ import { ScrollView, View, Text, TextInput, ActivityIndicator, Platform } from '
 import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInUp } from 'react-native-reanimated';
-import { Feather } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect } from '@react-navigation/native';
 import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';

@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '../components/Icon';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
 import { HIT, RADIUS, SPACE, TAB_BAR, TYPE, tabBarOffset } from '../theme/layout';
@@ -23,9 +23,9 @@ const LABEL_OUT = FadeOut.duration(DURATION.fast);
 const Tab = createBottomTabNavigator();
 
 const TAB_CONFIG = {
-  Shelf: { icon: 'archive', iconOutline: 'archive-outline' },
-  Recipes: { icon: 'restaurant', iconOutline: 'restaurant-outline' },
-  Profile: { icon: 'person-circle', iconOutline: 'person-circle-outline' },
+  Shelf: { icon: 'fridge' },
+  Recipes: { icon: 'utensils' },
+  Profile: { icon: 'user' },
 };
 
 // A bar floating over the content. The active tab is an ink pill with its
@@ -65,11 +65,7 @@ function CustomTabBar({ state, descriptors, navigation }) {
             accessibilityLabel={label}
             onAccessibilityTap={onPress}
           >
-            <Ionicons
-              name={focused ? config.icon : config.iconOutline}
-              size={22}
-              color={focused ? colors.onSolid : colors.inkMuted}
-            />
+            <Icon name={config.icon} size={22} color={focused ? colors.onSolid : colors.inkMuted} />
             {focused && (
               <Animated.Text entering={LABEL_IN} exiting={LABEL_OUT} style={styles.label} numberOfLines={1}>
                 {label}

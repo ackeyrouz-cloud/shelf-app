@@ -1,16 +1,15 @@
 import React, { useMemo } from 'react';
 import { SafeAreaView, View, Text, StyleSheet } from 'react-native';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
+import { Icon } from '../../components/Icon';
 import { FONTS } from '../../theme/fonts';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { SpringPressable } from '../../components/SpringPressable';
 
-const ICON_SETS = { Feather, MaterialCommunityIcons };
-
 // Hub for how to log a meal — Search, Enter Manually, Scan Barcode, Describe
 // a Meal, Photo Estimate.
-function MethodRow({ colors, styles, icon, iconFamily = 'Feather', iconColor, label, sublabel, onPress }) {
-  const IconComponent = ICON_SETS[iconFamily];
+function MethodRow({ colors, styles, icon, iconColor, label, sublabel, onPress }) {
+  const IconComponent = Icon;
   return (
     <SpringPressable onPress={onPress} style={styles.row}>
       <View style={[styles.rowIcon, { backgroundColor: `${iconColor}22` }]}>
@@ -63,8 +62,7 @@ export function LogMealMethodScreen({ navigation }) {
           <MethodRow
             colors={colors}
             styles={styles}
-            icon="barcode-scan"
-            iconFamily="MaterialCommunityIcons"
+            icon="barcode"
             iconColor={colors.success}
             label="Scan barcode"
             sublabel="Scan a product's barcode to log it"

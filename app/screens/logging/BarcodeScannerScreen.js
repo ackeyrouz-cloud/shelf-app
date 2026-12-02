@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
+import { Icon } from '../../components/Icon';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from '@react-navigation/native';
 import { FONTS } from '../../theme/fonts';
@@ -192,7 +193,7 @@ export function BarcodeScannerScreen({ navigation }) {
             {lookupState === 'idle' ? (
               <>
                 <View style={styles.manualIconBadge}>
-                  <MaterialCommunityIcons name="barcode-scan" size={28} color={colors.success} />
+                  <Icon name="barcode" size={28} color={colors.accentText} />
                 </View>
                 <Text style={styles.manualTitle}>Type the barcode number</Text>
                 <Text style={styles.manualSubtitle}>Usually printed below the barcode lines on the package.</Text>

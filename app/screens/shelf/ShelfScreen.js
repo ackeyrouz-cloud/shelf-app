@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
+import { Icon } from '../../components/Icon';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
@@ -104,7 +105,7 @@ export function ShelfScreen() {
           <View style={common.header}>
             <View style={styles.headerRow}>
               <View style={styles.headerIcon}>
-                <MaterialCommunityIcons name="fridge-outline" size={22} color={colors.accentText} />
+                <Icon name="fridge" size={22} color={colors.accentText} />
               </View>
               <Text style={common.eyebrow}>SHELF</Text>
             </View>

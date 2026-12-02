@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
+import { Icon } from '../Icon';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../context/ThemeContext';
 import type { ThemeColors } from '../../theme/colors';
@@ -71,7 +72,7 @@ export function TopBar({ dayLabel, isToday, streak, onPreviousDay, onNextDay, on
       <View style={styles.right}>
         {streak > 0 && (
           <View style={styles.streak} accessible accessibilityLabel={`${streak} day streak`}>
-            <MaterialCommunityIcons name="fire" size={TYPE.body} color={colors.ink} />
+            <Icon name="flame" size={TYPE.body} color={colors.ink} />
             <Text style={styles.streakText}>
               {streak} day{streak === 1 ? '' : 's'}
             </Text>

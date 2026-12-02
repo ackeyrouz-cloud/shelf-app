@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Icon } from '../../components/Icon';
 import { ICON, TYPE } from '../../theme/layout';
 import { FONTS } from '../../theme/fonts';
 import { QuestionScreenLayout } from '../../components/QuestionScreenLayout';
@@ -82,7 +82,7 @@ export function TrainingSetupScreen({ navigation }) {
             {applyingKey === preset.key ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <MaterialCommunityIcons name={preset.icon} size={ICON.row} color={colors.ink} />
+              <Icon name={preset.icon} size={ICON.row} color={colors.ink} />
             )}
             <Text style={[common.ghostButtonText, { fontSize: TYPE.body }]}>{preset.label}</Text>
           </SpringPressable>
@@ -93,7 +93,7 @@ export function TrainingSetupScreen({ navigation }) {
           disabled={applyingKey != null}
           style={[styles.card(colors), { borderStyle: 'dashed' }]}
         >
-          <MaterialCommunityIcons name="creation-outline" size={ICON.row} color={colors.ink} />
+          <Icon name="zap" size={ICON.row} color={colors.ink} />
           <Text style={[common.ghostButtonText, { fontSize: TYPE.body }]}>Build with AI</Text>
         </SpringPressable>
       </View>

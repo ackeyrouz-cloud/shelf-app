@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Icon } from './Icon';
 import { FONTS } from '../theme/fonts';
 import { ICON } from '../theme/layout';
 import { useTheme } from '../context/ThemeContext';
@@ -40,7 +40,7 @@ export function QuickSetupSheet({ visible, onClose, onPick, applying, onOpenAIBu
             {applying && pickedKey === preset.key ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <MaterialCommunityIcons name={preset.icon} size={ICON.row} color={colors.ink} />
+              <Icon name={preset.icon} size={ICON.row} color={colors.ink} />
             )}
             <Text style={[styles.cardLabel, { color: colors.ink }]}>{preset.label}</Text>
           </SpringPressable>
@@ -52,7 +52,7 @@ export function QuickSetupSheet({ visible, onClose, onPick, applying, onOpenAIBu
             disabled={applying}
             style={[styles.card, styles.aiCard, { borderColor: colors.primary }]}
           >
-            <MaterialCommunityIcons name="creation-outline" size={ICON.row} color={colors.ink} />
+            <Icon name="zap" size={ICON.row} color={colors.ink} />
             <Text style={[styles.cardLabel, { color: colors.ink }]}>Build with AI</Text>
           </SpringPressable>
         )}

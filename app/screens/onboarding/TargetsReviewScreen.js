@@ -3,7 +3,7 @@ import { ScrollView, View, Text, TextInput, Pressable, Platform, StyleSheet } fr
 import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInUp, useReducedMotion } from 'react-native-reanimated';
-import { Feather } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { QuestionHeader } from '../../components/QuestionHeader';

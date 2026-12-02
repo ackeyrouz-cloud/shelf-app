@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
 import Animated from 'react-native-reanimated';
 import { useTransitionMs } from '../../hooks/useTransitionMs';
 import { DURATION } from '../../theme/motion';

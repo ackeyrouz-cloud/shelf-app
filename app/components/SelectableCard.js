@@ -9,12 +9,12 @@ import Animated, {
   interpolateColor,
   runOnJS,
 } from 'react-native-reanimated';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
+import { Icon } from './Icon';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../theme/fonts';
 import { useTheme } from '../context/ThemeContext';
 
-const ICON_SETS = { Feather, MaterialCommunityIcons };
 const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
 
 // Large tappable option card — used where a plain chip reads as too small/
@@ -26,12 +26,12 @@ const PRESS_SPRING = { damping: 14, stiffness: 300, mass: 0.5 };
 // screen passes, while staying unmistakably "selected" via its border,
 // icon color, and checkmark badge. Label/description text is always ink,
 // never dependent on which accent is active.
-export function SelectableCard({ icon, iconFamily = 'Feather', label, description, selected, onPress, accentColor }) {
+export function SelectableCard({ icon, label, description, selected, onPress, accentColor }) {
   const { colors } = useTheme();
   const resolvedAccentColor = accentColor || colors.primary;
   const tintColor = `${resolvedAccentColor}28`;
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const IconComponent = ICON_SETS[iconFamily];
+  const IconComponent = Icon;
   const pressed = useSharedValue(0);
   const selectedProgress = useSharedValue(selected ? 1 : 0);
 

@@ -7,6 +7,7 @@
 #   setstate-render  useState setter called in a component's render body
 #   skia-path        any Skia.Path.Make() call (immutable in Skia 2.x)
 #   hard-color       a hex/rgb/hsl/named color outside app/theme/
+#   icon-barrel      import from '@expo/vector-icons' (ships every icon font)
 #   absolute-fill    StyleSheet.absoluteFillObject (removed in RN 0.88)
 set -euo pipefail
 cd "$(dirname "$0")/.."

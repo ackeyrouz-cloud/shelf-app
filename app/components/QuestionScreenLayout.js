@@ -16,7 +16,6 @@ export function QuestionScreenLayout({
   title,
   subtitle,
   icon,
-  iconFamily,
   iconColor,
   children,
   onContinue,
@@ -36,7 +35,6 @@ export function QuestionScreenLayout({
             title={title}
             subtitle={subtitle}
             icon={icon}
-            iconFamily={iconFamily}
             iconColor={iconColor}
           />
 

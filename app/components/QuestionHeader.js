@@ -1,23 +1,22 @@
 import React, { useEffect } from 'react';
 import { View, Text } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
+import { Icon } from './Icon';
 import { FONTS } from '../theme/fonts';
 import { useTheme, useCommonStyles } from '../context/ThemeContext';
 import { SpringPressable } from './SpringPressable';
-
-const ICON_SETS = { Feather, MaterialCommunityIcons };
 
 // Back chevron + step progress bar + title/subtitle (+ optional small colorful
 // icon accent tied to the question) — shared by every onboarding screen,
 // including the review screen, which otherwise diverges from
 // QuestionScreenLayout's centered single-question shape.
-export function QuestionHeader({ step, totalSteps, onBack, title, subtitle, icon, iconFamily = 'Feather', iconColor }) {
+export function QuestionHeader({ step, totalSteps, onBack, title, subtitle, icon, iconColor }) {
   const { colors } = useTheme();
   const common = useCommonStyles();
   const resolvedIconColor = iconColor || colors.primary;
   const progress = useSharedValue(0);
-  const IconComponent = icon ? ICON_SETS[iconFamily] : null;
+  const IconComponent = icon ? Icon : null;
 
   useEffect(() => {
     progress.value = withTiming(step / totalSteps, { duration: 260, easing: Easing.out(Easing.cubic) });

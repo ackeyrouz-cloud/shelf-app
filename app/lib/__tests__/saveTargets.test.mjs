@@ -35,7 +35,10 @@ test('a failed save reports the error so the caller can roll back', async () => 
 
 test('a missing column is dropped alone; existing columns are kept', async () => {
   const client = fakeClient([
-    { data: null, error: { code: '42703', message: 'column "macro_protein_pct" of relation "profiles" does not exist' } },
+    {
+      data: null,
+      error: { code: '42703', message: 'column "macro_protein_pct" of relation "profiles" does not exist' },
+    },
     { data: { id: 'u' }, error: null },
   ]);
   const result = await saveProfileRow(client, {
@@ -55,7 +58,10 @@ test('a missing column is dropped alone; existing columns are kept', async () =>
 
 test('a custom split without its columns is refused, not saved partly', async () => {
   const client = fakeClient([
-    { data: null, error: { code: 'PGRST204', message: "Could not find the 'macro_split_custom' column of 'profiles'" } },
+    {
+      data: null,
+      error: { code: 'PGRST204', message: "Could not find the 'macro_split_custom' column of 'profiles'" },
+    },
   ]);
   const result = await saveProfileRow(client, { id: 'u', macro_split_custom: true, macro_protein_pct: 30 });
   assert.equal(result.ok, false);

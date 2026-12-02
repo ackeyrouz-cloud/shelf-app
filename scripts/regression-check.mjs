@@ -84,6 +84,12 @@ for (const file of files) {
       if (n.object.name === 'AbortSignal' && (n.property.name === 'timeout' || n.property.value === 'timeout'))
         report(file, n, 'abort-timeout', 'bare AbortSignal.timeout — use AbortController + setTimeout');
     },
+    // The barrel import ships every icon family's font (~4 MB). Import one
+    // family by path, or better, use components/Icon.
+    ImportDeclaration(p) {
+      if (p.node.source.value === '@expo/vector-icons')
+        report(file, p.node, 'icon-barrel', "import from '@expo/vector-icons' ships every icon font — use components/Icon");
+    },
     // Colors live only in app/theme/ (CLAUDE.md: kitchen-theme tokens only).
     StringLiteral(p) {
       if (HARD_COLOR.test(p.node.value))

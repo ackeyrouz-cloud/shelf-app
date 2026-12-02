@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { SafeAreaView, ScrollView, View, Text, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { KeyboardAvoider } from '../../components/KeyboardAvoider';
-import { Feather } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS, FadeInUp } from 'react-native-reanimated';

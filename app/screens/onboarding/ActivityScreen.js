@@ -15,35 +15,35 @@ function activityOptions(colors) {
       v: 'sedentary',
       label: 'Sedentary',
       description: 'Desk job, mostly sitting. Under about 5,000 steps a day, little or no exercise',
-      icon: 'sofa',
+      icon: 'coffee',
       color: colors.ink,
     },
     {
       v: 'light',
       label: 'Light',
       description: 'Some walking or standing most days, or 1–3 workouts a week (a gym session, a jog, a class)',
-      icon: 'walk',
+      icon: 'sun',
       color: colors.ink,
     },
     {
       v: 'moderate',
       label: 'Moderate',
       description: '3–5 workouts a week, or a job with lots of walking (retail, teaching, hospital wards)',
-      icon: 'run',
+      icon: 'activity',
       color: colors.ink,
     },
     {
       v: 'active',
       label: 'Active',
       description: 'Hard training 6–7 days a week, or a physical job (construction, warehouse, landscaping)',
-      icon: 'run-fast',
+      icon: 'zap',
       color: colors.ink,
     },
     {
       v: 'very_active',
       label: 'Very Active',
       description: 'Two hard sessions a day, or heavy manual work plus training. Most people aren’t this',
-      icon: 'fire',
+      icon: 'flame',
       color: colors.ink,
     },
   ];
@@ -72,7 +72,6 @@ export function ActivityScreen({ navigation, route }) {
             <SelectableCard
               key={opt.v}
               icon={opt.icon}
-              iconFamily="MaterialCommunityIcons"
               label={opt.label}
               description={opt.description}
               selected={activityLevel === opt.v}

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
 import type * as Haptics from 'expo-haptics';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeColors } from '../theme/colors';

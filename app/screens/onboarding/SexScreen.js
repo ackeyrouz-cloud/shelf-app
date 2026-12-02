@@ -6,7 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { SEX_OPTIONS } from '../../lib/targets';
 import { useOnboarding } from '../../context/OnboardingContext';
 
-const SEX_ICONS = { male: 'human-male', female: 'human-female' };
+const SEX_ICONS = { male: 'male', female: 'female' };
 
 export function SexScreen({ navigation }) {
   const { sex, setSex, totalSteps } = useOnboarding();
@@ -28,7 +28,6 @@ export function SexScreen({ navigation }) {
           <SelectableCard
             key={opt.v}
             icon={SEX_ICONS[opt.v]}
-            iconFamily="MaterialCommunityIcons"
             label={opt.label}
             selected={sex === opt.v}
             onPress={() => setSex(opt.v)}

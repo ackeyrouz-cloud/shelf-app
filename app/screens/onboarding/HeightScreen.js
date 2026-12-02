@@ -17,8 +17,7 @@ export function HeightScreen({ navigation }) {
       step={4}
       totalSteps={totalSteps}
       title="How tall are you?"
-      icon="human-male-height"
-      iconFamily="MaterialCommunityIcons"
+      icon="height"
       iconColor={colors.accentText}
       onBack={() => navigation.goBack()}
       onContinue={() => navigation.navigate('Weight')}

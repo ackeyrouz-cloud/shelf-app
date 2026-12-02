@@ -18,8 +18,7 @@ export function WeightScreen({ navigation }) {
       step={5}
       totalSteps={totalSteps}
       title="What's your current weight?"
-      icon="scale-bathroom"
-      iconFamily="MaterialCommunityIcons"
+      icon="scale"
       iconColor={colors.accentText}
       onBack={() => navigation.goBack()}
       onContinue={() => navigation.navigate('Activity')}

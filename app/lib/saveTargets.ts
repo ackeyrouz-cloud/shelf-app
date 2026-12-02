@@ -20,8 +20,7 @@ export function missingColumn(error: DbError): string | null {
 }
 
 export type SaveResult<T> =
-  | { ok: true; profile: T }
-  | { ok: false; error: DbError; reason: 'error' | 'split-unavailable' };
+  { ok: true; profile: T } | { ok: false; error: DbError; reason: 'error' | 'split-unavailable' };
 
 /**
  * Upserts the row. A column from a migration that hasn't been run yet is

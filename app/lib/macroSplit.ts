@@ -116,7 +116,8 @@ export function checkSplit(split: Split, calories: number, weightKg: number, dir
   if (fatPerKg < 0.5) {
     hard.push({
       macro: 'fat',
-      message: 'Fat is lower than Shelf can save for your weight: your body needs it for hormones and to absorb vitamins.',
+      message:
+        'Fat is lower than Shelf can save for your weight: your body needs it for hormones and to absorb vitamins.',
     });
   } else if (fatPerKg < 0.6 || split.fat < 20) {
     soft.push({
@@ -135,7 +136,8 @@ export function checkSplit(split: Split, calories: number, weightKg: number, dir
   } else if (g.carbs > carbCap + 0.5) {
     soft.push({
       macro: 'carbs',
-      message: 'These carbs are above the usual cap for your weight and goal, an amount meant for heavy endurance training.',
+      message:
+        'These carbs are above the usual cap for your weight and goal, an amount meant for heavy endurance training.',
     });
   }
   return { hard, soft };
