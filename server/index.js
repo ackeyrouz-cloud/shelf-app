@@ -9,6 +9,7 @@ const express = require('express');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const { createClient } = require('@supabase/supabase-js');
+const { callClaude, textOf, claudeErrorResponse, costReport } = require('./lib/claude');
 
 const app = express();
 app.use(cors());
@@ -28,7 +29,7 @@ app.use(rateLimit({
 }));
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
-const MODEL = 'claude-sonnet-5';
+// Model and effort per route live in lib/claude.js (env-overridable).
 // Raised from 4, pulled back from an initial 6 after a real timed test: a
 // realistic large pantry (14 items) at 6 recipes measured 94s end-to-end —
 // too close to even the raised timeout below to call "reliable," not a
@@ -94,17 +95,6 @@ function costLimiter(max, windowMs = 15 * 60 * 1000) {
     message: { error: 'Too many requests — please slow down and try again in a few minutes.', rateLimited: true },
   });
 }
-// Node/undici's default fetch timeout is 5 minutes with no feedback to the user in that
-// window — cap it far below that so a stalled request fails fast with a clear message
-// instead of leaving the app looking hung. Raised from 45s to 100s after confirming via
-// Render logs that the 45s ceiling itself was the failure — real DOMException[TimeoutError]
-// entries from this exact AbortSignal, meaning generation was routinely taking ~45s+ and
-// getting killed before it could finish, not a genuinely stuck/hung request. Raised again to
-// 130s after a real timed test of a large (14-item) pantry measured 94s end-to-end at
-// RECIPE_COUNT=6 — 100s left too little margin to call reliable. That same 94s test also
-// completed without Render's own infrastructure cutting the connection first, which is the
-// actual evidence this higher ceiling is safe to use, not just a bigger guess.
-const ANTHROPIC_TIMEOUT_MS = 130000;
 
 if (!ANTHROPIC_API_KEY) {
   console.warn('WARNING: ANTHROPIC_API_KEY is not set. Requests will fail.');
@@ -122,26 +112,6 @@ if (!USDA_FDC_API_KEY) {
 // hold up the whole search. Both providers are queried in parallel and a
 // slow/failed one just means fewer results, not a failed search.
 const FOOD_SEARCH_TIMEOUT_MS = 6000;
-
-async function callClaude(messages, maxTokens = 1000) {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': ANTHROPIC_API_KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, messages }),
-    signal: AbortSignal.timeout(ANTHROPIC_TIMEOUT_MS),
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    const err = new Error(`Anthropic API error ${res.status}: ${text}`);
-    err.status = res.status;
-    throw err;
-  }
-  return res.json();
-}
 
 function extractJson(text) {
   const cleaned = text.replace(/```json|```/g, '').trim();
@@ -277,10 +247,10 @@ app.post('/identify-ingredients', requireAuth, costLimiter(30), async (req, res)
     const { base64, mediaType } = req.body;
     if (!base64) return res.status(400).json({ error: 'Missing image data' });
 
-    const data = await callClaude([
-      {
-        role: 'user',
-        content: [
+    const data = await callClaude({
+      route: 'identify',
+      userId: req.userId,
+      content: [
           { type: 'image', source: { type: 'base64', media_type: mediaType || 'image/jpeg', data: base64 } },
           {
             type: 'text',
@@ -292,29 +262,23 @@ Respond ONLY with JSON in this exact shape, nothing else:
 If the photo doesn't show food or pantry items at all, respond with:
 {"items": [], "notFood": true}`,
           },
-        ],
-      },
-    ], 500);
+      ],
+    });
 
-    const textBlock = (data.content || []).find((b) => b.type === 'text');
+    const text = textOf(data);
     let parsed;
     try {
-      parsed = textBlock ? extractJson(textBlock.text) : { items: [], notFood: false };
+      parsed = text ? extractJson(text) : { items: [], notFood: false };
     } catch (parseErr) {
-      console.warn('/identify-ingredients: model response was not valid JSON, returning no items. Raw response:', String(textBlock && textBlock.text).slice(0, 500));
+      console.warn('/identify-ingredients: model response was not valid JSON, returning no items. Raw response:', String(text).slice(0, 500));
       parsed = { items: [], notFood: false };
     }
     const items = Array.isArray(parsed.items) ? parsed.items : (Array.isArray(parsed) ? parsed : []);
     res.json({ items, notFood: !!parsed.notFood });
   } catch (err) {
     console.error(err);
-    if (err.name === 'TimeoutError') {
-      return res.status(504).json({ error: 'Request timed out', timeout: true });
-    }
-    if (err.status === 529 || err.status === 503) {
-      return res.status(503).json({ error: 'Service overloaded', overloaded: true });
-    }
-    res.status(500).json({ error: 'Failed to identify ingredients' });
+    const { status, body } = claudeErrorResponse(err, 'Failed to identify ingredients');
+    res.status(status).json(body);
   }
 });
 
@@ -344,61 +308,22 @@ function buildTrainingGuidance(trainingType, trainingLabel, intensity) {
 
 const MAX_ALLERGIES = 20;
 
-// POST /find-recipes  { pantry: [], diets: [], time, mood, servings, allergies: [], trainingType, trainingLabel, intensity }
-app.post('/find-recipes', requireAuth, costLimiter(10), async (req, res) => {
-  try {
-    const { pantry, diets, time, mood, servings, allergies, trainingType, trainingLabel, intensity } = req.body;
-    if (!Array.isArray(pantry) || pantry.length === 0) {
-      return res.status(400).json({ error: 'Pantry list is required' });
-    }
-    if (pantry.length > MAX_PANTRY_ITEMS) {
-      return res.status(400).json({ error: `Pantry list is too long (max ${MAX_PANTRY_ITEMS} items).` });
-    }
-    const allergyList = Array.isArray(allergies) ? allergies.filter((a) => a && String(a).trim()) : [];
-    if (allergyList.length > MAX_ALLERGIES || allergyList.some((a) => String(a).length > MAX_ITEM_LENGTH)) {
-      return res.status(400).json({ error: 'Allergy list is invalid or too long.' });
-    }
-    if (pantry.some((p) => typeof p !== 'string' || p.length > MAX_ITEM_LENGTH)) {
-      return res.status(400).json({ error: 'One or more pantry items is invalid or too long.' });
-    }
-    if (mood && String(mood).length > MAX_TEXT_LENGTH) {
-      return res.status(400).json({ error: 'Mood/style text is too long.' });
-    }
-
-    const dietList = (Array.isArray(diets) ? diets : []).filter(d => d && d !== 'none');
-    const dietText = dietList.length ? `must satisfy ALL of the following — ${dietList.join(', ')}` : 'no restriction';
-    const timeLimit = time && time !== 'any' ? parseInt(time, 10) : null;
-    const timeText = timeLimit ? `under ${timeLimit} minutes` : 'no time limit';
-    const serveText = servings === '6+' ? '6 or more' : (servings || '2');
-    const trainingGuidance = buildTrainingGuidance(trainingType, trainingLabel, intensity);
-    const dietCritical = dietList.length
-      ? `\nCRITICAL: the diets listed above are non-negotiable dietary and religious restrictions. Under no circumstances suggest a recipe containing any ingredient that violates ANY selected diet, even if that ingredient is in the user's pantry. If an ingredient like pork, alcohol, or shellfish conflicts with a selected diet (e.g. Halal, vegetarian, vegan), you must exclude it entirely from every suggested recipe — do not list it in "ingredients", "usesFromShelf", or "missing", and do not suggest it as something to pick up either. When in doubt about whether an ingredient is compliant, leave it out.\n`
-      : '';
-    const allergyCritical = allergyList.length
-      ? `\nCRITICAL — ALLERGY SAFETY: the user is allergic to: ${allergyList.join(', ')}. Under no circumstances suggest a recipe containing any of these, in any form (including as a minor ingredient in something store-bought, like peanut oil or a sauce that typically contains one of these) — this is a safety requirement, not a preference. Exclude them entirely from "ingredients", "usesFromShelf", and "missing" alike. When in doubt whether something contains an allergen, leave it out.\n`
-      : '';
-
-    const prompt = `I have these ingredients available: ${pantry.join(', ')}.
-Dietary requirements: ${dietText}.
-Time constraint: ${timeText}.
-Servings needed: ${serveText} people.
-${mood ? `Mood/style requested: ${mood}.` : ''}
-${trainingGuidance}
-${dietCritical}
-${allergyCritical}
-Suggest ${RECIPE_COUNT} real, cookable recipes, ranked with the recipe needing the FEWEST additional ingredients first. For each recipe assume basic staples (salt, pepper, oil, water) are always available and don't count as "missing".
+// The fixed part of every /find-recipes request: sent as a cached system
+// prompt, identical for everyone, so after the first call it's billed at the
+// cache-read rate. Everything specific to the request goes in the user turn.
+const RECIPES_SYSTEM = `Suggest ${RECIPE_COUNT} real, cookable recipes, ranked with the recipe needing the FEWEST additional ingredients first. For each recipe assume basic staples (salt, pepper, oil, water) are always available and don't count as "missing".
 
 Make the ${RECIPE_COUNT} recipes genuinely diverse from each other, not variations on the same dish — vary cuisine style, cooking method, and which pantry ingredient takes the lead role wherever the pantry actually supports it. Do not suggest near-duplicates of each other (e.g. four different techniques for the same scrambled eggs) unless the pantry is small enough that it genuinely only supports one type of dish — in that case, prioritize being realistic over forcing artificial variety.
 
-Every entry in "ingredients" must include a specific quantity and unit (e.g. "2 boneless chicken thighs", "1 cup jasmine rice", "1 tsp ground cumin") — never vague amounts like "some" or "a bit of". Scale every quantity exactly to serve ${serveText} people.
+Every entry in "ingredients" must include a specific quantity and unit (e.g. "2 boneless chicken thighs", "1 cup jasmine rice", "1 tsp ground cumin") — never vague amounts like "some" or "a bit of". Scale every quantity exactly to the servings given in the request.
 
-The "time" field must be the realistic TOTAL time for an average home cook — prep (chopping, measuring, marinating start-to-finish where applicable) plus actual cook time, not just active cooking. Be honest, not optimistic: if a recipe genuinely takes 35 minutes, say "35 min" — don't round down to make it look faster. Round to the nearest 5 minutes. Cross-check "time" against your own step count and complexity — a recipe with 8 detailed steps, marinating, or simmering should not be labeled a quick 15-20 minute recipe. Format "time" as a single number of minutes, e.g. "35 min" (no ranges, no "1 hr 10 min" — convert to one total-minutes figure).${timeLimit ? ` Every recipe's "time" MUST be at or under ${timeLimit} minutes — this is a hard constraint, not a suggestion; if a recipe would realistically take longer, either simplify it or don't suggest it.` : ''}
+The "time" field must be the realistic TOTAL time for an average home cook — prep (chopping, measuring, marinating start-to-finish where applicable) plus actual cook time, not just active cooking. Be honest, not optimistic: if a recipe genuinely takes 35 minutes, say "35 min" — don't round down to make it look faster. Round to the nearest 5 minutes. Cross-check "time" against your own step count and complexity — a recipe with 8 detailed steps, marinating, or simmering should not be labeled a quick 15-20 minute recipe. Format "time" as a single number of minutes, e.g. "35 min" (no ranges, no "1 hr 10 min" — convert to one total-minutes figure).
 
 Every entry in "steps" must be exactly one clear action — never combine multiple actions into one sentence. Every step involving actual cooking (boiling, simmering, sautéing, baking, roasting, grilling, frying) must include a specific time range, e.g. "Simmer the rice, covered, for 15-18 minutes" rather than "cook the rice." For any step cooking meat, include both a time estimate AND a doneness cue — visual, tactile, or temperature-based (e.g. "Cook the chicken thighs for 6-7 minutes per side until the internal temperature reaches 165°F" or "until juices run clear and the center is no longer pink"). For staples like rice, pasta, and grains, use the standard accurate cook time for that ingredient (white rice ~15-18 min simmered, dried pasta ~8-11 min boiled). If meat needs to rest after cooking, state how long, e.g. "let rest for 5 minutes before slicing."
 
-For each recipe, calculate nutrition PER SERVING (i.e. for one of the ${serveText} servings, not the whole recipe) using a real ingredient-by-ingredient method — never shortcut straight to a guessed total:
+For each recipe, calculate nutrition PER SERVING (i.e. for one serving, not the whole recipe) using a real ingredient-by-ingredient method — never shortcut straight to a guessed total:
 1. For every entry in "ingredients", recall its standard nutrition profile (USDA FoodData Central-style values per 100g or per common household unit) and compute that ingredient's calorie/protein/carb/fat/fiber contribution based on the EXACT quantity used in this recipe.
-2. Add up every ingredient's contribution, then divide by ${serveText} to get the per-serving total. Actually perform this sum — do not skip to an estimated final number.
+2. Add up every ingredient's contribution, then divide by the number of servings to get the per-serving total. Actually perform this sum — do not skip to an estimated final number.
 3. Cross-check the result against the Atwater factors: calories should land within about 10% of (protein × 4) + (carbs × 4) + (fat × 9). Fiber is a subset of the carb grams already counted, not additional calories on top.
 4. These are careful, ingredient-grounded estimates, not lab-verified values — accuracy matters, but don't present false precision either.
 
@@ -423,6 +348,60 @@ Respond ONLY with a single-line, compact JSON array — no line breaks or indent
 If a recipe needs nothing extra, "missing" should be an empty array.
 "calories", "proteinG", "carbsG", "fatG", and "fiberG" are per serving and must be positive numbers, not strings or ranges.`;
 
+// The request-specific half of a /find-recipes call (the fixed half is
+// RECIPES_SYSTEM). Shared with scripts/cost-eval.mjs so the eval sends
+// exactly what production sends.
+function buildRecipeRequest({ pantry, diets, time, mood, servings, allergyList, trainingType, trainingLabel, intensity }) {
+  const dietList = (Array.isArray(diets) ? diets : []).filter(d => d && d !== 'none');
+  const dietText = dietList.length ? `must satisfy ALL of the following — ${dietList.join(', ')}` : 'no restriction';
+  const timeLimit = time && time !== 'any' ? parseInt(time, 10) : null;
+  const timeText = timeLimit ? `under ${timeLimit} minutes` : 'no time limit';
+  const serveText = servings === '6+' ? '6 or more' : (servings || '2');
+  const trainingGuidance = buildTrainingGuidance(trainingType, trainingLabel, intensity);
+  const dietCritical = dietList.length
+    ? `\nCRITICAL: the diets listed above are non-negotiable dietary and religious restrictions. Under no circumstances suggest a recipe containing any ingredient that violates ANY selected diet, even if that ingredient is in the user's pantry. If an ingredient like pork, alcohol, or shellfish conflicts with a selected diet (e.g. Halal, vegetarian, vegan), you must exclude it entirely from every suggested recipe — do not list it in "ingredients", "usesFromShelf", or "missing", and do not suggest it as something to pick up either. When in doubt about whether an ingredient is compliant, leave it out.\n`
+    : '';
+  const allergyCritical = allergyList.length
+    ? `\nCRITICAL — ALLERGY SAFETY: the user is allergic to: ${allergyList.join(', ')}. Under no circumstances suggest a recipe containing any of these, in any form (including as a minor ingredient in something store-bought, like peanut oil or a sauce that typically contains one of these) — this is a safety requirement, not a preference. Exclude them entirely from "ingredients", "usesFromShelf", and "missing" alike. When in doubt whether something contains an allergen, leave it out.\n`
+    : '';
+
+  const request = `I have these ingredients available: ${pantry.join(', ')}.
+Dietary requirements: ${dietText}.
+Time constraint: ${timeText}.
+Servings needed: ${serveText} people.
+${mood ? `Mood/style requested: ${mood}.` : ''}
+${trainingGuidance}
+${dietCritical}
+${allergyCritical}
+${timeLimit ? `Every recipe's "time" MUST be at or under ${timeLimit} minutes. This is a hard constraint, not a suggestion; if a recipe would realistically take longer, either simplify it or don't suggest it.` : ''}`;
+  return { request, dietList, timeLimit };
+}
+
+// POST /find-recipes  { pantry: [], diets: [], time, mood, servings, allergies: [], trainingType, trainingLabel, intensity }
+app.post('/find-recipes', requireAuth, costLimiter(10), async (req, res) => {
+  try {
+    const { pantry, diets, time, mood, servings, allergies, trainingType, trainingLabel, intensity } = req.body;
+    if (!Array.isArray(pantry) || pantry.length === 0) {
+      return res.status(400).json({ error: 'Pantry list is required' });
+    }
+    if (pantry.length > MAX_PANTRY_ITEMS) {
+      return res.status(400).json({ error: `Pantry list is too long (max ${MAX_PANTRY_ITEMS} items).` });
+    }
+    const allergyList = Array.isArray(allergies) ? allergies.filter((a) => a && String(a).trim()) : [];
+    if (allergyList.length > MAX_ALLERGIES || allergyList.some((a) => String(a).length > MAX_ITEM_LENGTH)) {
+      return res.status(400).json({ error: 'Allergy list is invalid or too long.' });
+    }
+    if (pantry.some((p) => typeof p !== 'string' || p.length > MAX_ITEM_LENGTH)) {
+      return res.status(400).json({ error: 'One or more pantry items is invalid or too long.' });
+    }
+    if (mood && String(mood).length > MAX_TEXT_LENGTH) {
+      return res.status(400).json({ error: 'Mood/style text is too long.' });
+    }
+
+    const { request, dietList, timeLimit } = buildRecipeRequest({ pantry, diets, time, mood, servings, allergyList, trainingType, trainingLabel, intensity });
+
+
+
     // Raised 4096 -> 8192 -> 12288 -> 16384. The pantry-size theory behind
     // the earlier raises didn't hold up: 4 live test calls (5/10/20-item
     // pantries) via the diagnostic logging above show input tokens barely
@@ -435,10 +414,10 @@ If a recipe needs nothing extra, "missing" should be an empty array.
     // headroom before max_tokens truncation. Raised to 16384 for real margin
     // against that swing, not because pantries got any bigger.
     const claudeStart = Date.now();
-    const data = await callClaude([{ role: 'user', content: prompt }], 16384);
-    console.log(`/find-recipes: Anthropic call took ${Date.now() - claudeStart}ms | pantry size: ${pantry.length} | prompt length: ${prompt.length} chars | stop_reason: ${data.stop_reason} | usage:`, JSON.stringify(data.usage));
-    const textBlock = (data.content || []).find((b) => b.type === 'text');
-    if (!textBlock) {
+    const data = await callClaude({ route: 'recipes', userId: req.userId, system: RECIPES_SYSTEM, content: request });
+    console.log(`/find-recipes: ${Date.now() - claudeStart}ms | pantry size: ${pantry.length}`);
+    const recipesText = textOf(data);
+    if (!recipesText) {
       console.error('/find-recipes: no text block in response. stop_reason:', data.stop_reason, '| usage:', JSON.stringify(data.usage), '| content:', JSON.stringify(data.content).slice(0, 500));
       throw new Error('No text response from model');
     }
@@ -446,18 +425,18 @@ If a recipe needs nothing extra, "missing" should be an empty array.
 
     let recipes;
     try {
-      recipes = extractJson(textBlock.text);
+      recipes = extractJson(recipesText);
     } catch (parseErr) {
       recipes = null;
     }
     if (!Array.isArray(recipes)) {
       if (truncated) {
-        console.warn(`/find-recipes: response truncated at max_tokens (pantry size: ${pantry.length}), returning no recipes. usage:`, JSON.stringify(data.usage), '| text length:', textBlock.text.length);
+        console.warn(`/find-recipes: response truncated at max_tokens (pantry size: ${pantry.length}), returning no recipes. usage:`, JSON.stringify(data.usage), '| text length:', recipesText.length);
       } else {
         // Most often caused by a heavily diet-incompatible pantry pushing the model to add
         // explanatory text instead of pure JSON — treat it the same as "no compliant recipes"
         // rather than surfacing an opaque 500.
-        console.warn('/find-recipes: model response was not a valid recipe array, returning no recipes. Raw response:', String(textBlock.text).slice(0, 500));
+        console.warn('/find-recipes: model response was not a valid recipe array, returning no recipes. Raw response:', String(recipesText).slice(0, 500));
       }
       // dietMismatch only when diets were actually active; otherwise this was
       // a generation failure (truncation or a malformed response), which the
@@ -525,13 +504,8 @@ If a recipe needs nothing extra, "missing" should be an empty array.
     res.json({ recipes: timedRecipes.map(sanitizeMacros), dietMismatch, allergyMismatch });
   } catch (err) {
     console.error(err);
-    if (err.name === 'TimeoutError') {
-      return res.status(504).json({ error: 'Request timed out', timeout: true });
-    }
-    if (err.status === 529 || err.status === 503) {
-      return res.status(503).json({ error: 'Service overloaded', overloaded: true });
-    }
-    res.status(500).json({ error: 'Failed to generate recipes' });
+    const { status, body } = claudeErrorResponse(err, 'Failed to generate recipes');
+    res.status(status).json(body);
   }
 });
 
@@ -686,6 +660,25 @@ app.get('/food-search', async (req, res) => {
   });
 });
 
+// Fixed method and output shape for /estimate-meal, sent as a cached system prompt.
+const ESTIMATE_SYSTEM = `If you can produce a reasonable estimate, calculate nutrition using a careful ingredient-by-ingredient method, the same way a nutritionist would:
+1. Infer the likely components of the described food/meal and their typical standard quantities for the portion size implied (or a standard restaurant/home-cooked serving if no size is stated).
+2. Estimate each component's calorie/protein/carb/fat/fiber contribution using real per-100g nutrition values, then sum them.
+3. Divide by the total estimated weight in grams to get per-100g values, so the result is a density (per 100g), not a single fixed total — this lets a user later adjust the serving size.
+4. Cross-check: calories should land within about 10% of (protein × 4) + (carbs × 4) + (fat × 9). Fiber is a subset of carb grams, not additional calories.
+5. Also report your best estimate of the total weight in grams for the portion as described — this is what the per-100g values get multiplied by to show the user their first result, before they can adjust it.
+6. These are careful, reasoned estimates, not lab-verified values — accuracy matters, but don't present false precision either.
+
+Respond ONLY with compact JSON, no other text, in exactly one of these two shapes:
+
+If you can estimate:
+{"needsClarification":false,"name":"Chicken Caesar Salad","caloriesPer100":140,"proteinPer100":9.5,"carbsPer100":6,"fatPer100":9,"fiberPer100":1.5,"estimatedGrams":350,"isBeverage":false}
+
+If (and only if) you genuinely cannot estimate at all:
+{"needsClarification":true,"question":"A single brief, specific question — under 15 words"}
+
+"name" should be a clean, title-cased short name for what was described. "isBeverage" should be true only for actual drinks. All numeric fields are required and must be positive numbers when needsClarification is false.`;
+
 // POST /estimate-meal  { description, mustEstimate }
 // Single-pass nutrition estimate from a freeform typed/spoken description —
 // deliberately not a chat: at most one clarifying question is ever offered,
@@ -711,25 +704,8 @@ app.post('/estimate-meal', requireAuth, costLimiter(20), async (req, res) => {
 
     const prompt = `A user typed or spoke this description of something they ate: "${description}"
 
-${clarificationInstruction}
+${clarificationInstruction}`;
 
-If you can produce a reasonable estimate, calculate nutrition using a careful ingredient-by-ingredient method, the same way a nutritionist would:
-1. Infer the likely components of the described food/meal and their typical standard quantities for the portion size implied (or a standard restaurant/home-cooked serving if no size is stated).
-2. Estimate each component's calorie/protein/carb/fat/fiber contribution using real per-100g nutrition values, then sum them.
-3. Divide by the total estimated weight in grams to get per-100g values, so the result is a density (per 100g), not a single fixed total — this lets a user later adjust the serving size.
-4. Cross-check: calories should land within about 10% of (protein × 4) + (carbs × 4) + (fat × 9). Fiber is a subset of carb grams, not additional calories.
-5. Also report your best estimate of the total weight in grams for the portion as described — this is what the per-100g values get multiplied by to show the user their first result, before they can adjust it.
-6. These are careful, reasoned estimates, not lab-verified values — accuracy matters, but don't present false precision either.
-
-Respond ONLY with compact JSON, no other text, in exactly one of these two shapes:
-
-If you can estimate:
-{"needsClarification":false,"name":"Chicken Caesar Salad","caloriesPer100":140,"proteinPer100":9.5,"carbsPer100":6,"fatPer100":9,"fiberPer100":1.5,"estimatedGrams":350,"isBeverage":false}
-
-If (and only if) you genuinely cannot estimate at all:
-{"needsClarification":true,"question":"A single brief, specific question — under 15 words"}
-
-"name" should be a clean, title-cased short name for what was described. "isBeverage" should be true only for actual drinks. All numeric fields are required and must be positive numbers when needsClarification is false.`;
 
     // 500 was too low, confirmed live: this prompt's step-by-step
     // ingredient-by-ingredient reasoning (the same methodology /find-recipes
@@ -739,18 +715,18 @@ If (and only if) you genuinely cannot estimate at all:
     // a content array containing only an empty thinking block, nothing else.
     // A single food's estimate needs much less than a multi-recipe response,
     // so this is sized well below /find-recipes rather than matching it.
-    const data = await callClaude([{ role: 'user', content: prompt }], 2000);
-    const textBlock = (data.content || []).find((b) => b.type === 'text');
-    if (!textBlock) {
+    const data = await callClaude({ route: 'estimate', userId: req.userId, system: ESTIMATE_SYSTEM, content: prompt });
+    const replyText = textOf(data);
+    if (!replyText) {
       console.error('/estimate-meal: no text block in response. stop_reason:', data.stop_reason, '| content:', JSON.stringify(data.content).slice(0, 500));
       throw new Error('No text response from model');
     }
 
     let parsed;
     try {
-      parsed = extractJson(textBlock.text);
+      parsed = extractJson(replyText);
     } catch (parseErr) {
-      console.warn('/estimate-meal: model response was not valid JSON. Raw response:', String(textBlock.text).slice(0, 500));
+      console.warn('/estimate-meal: model response was not valid JSON. Raw response:', String(replyText).slice(0, 500));
       return res.status(502).json({ error: 'Could not produce an estimate' });
     }
 
@@ -764,7 +740,7 @@ If (and only if) you genuinely cannot estimate at all:
     const calories = Number(parsed.caloriesPer100);
     const grams = Number(parsed.estimatedGrams);
     if (!Number.isFinite(calories) || calories <= 0 || !Number.isFinite(grams) || grams <= 0) {
-      console.warn('/estimate-meal: model returned an incomplete estimate. Raw response:', String(textBlock.text).slice(0, 500));
+      console.warn('/estimate-meal: model returned an incomplete estimate. Raw response:', String(replyText).slice(0, 500));
       return res.status(502).json({ error: 'Could not produce an estimate' });
     }
 
@@ -783,15 +759,32 @@ If (and only if) you genuinely cannot estimate at all:
     });
   } catch (err) {
     console.error(err);
-    if (err.name === 'TimeoutError') {
-      return res.status(504).json({ error: 'Request timed out', timeout: true });
-    }
-    if (err.status === 529 || err.status === 503) {
-      return res.status(503).json({ error: 'Service overloaded', overloaded: true });
-    }
-    res.status(500).json({ error: 'Failed to estimate nutrition' });
+    const { status, body } = claudeErrorResponse(err, 'Failed to estimate nutrition');
+    res.status(status).json(body);
   }
 });
+
+// Fixed method and output shapes for /estimate-meal-photo, sent as a cached
+// system prompt.
+const PHOTO_SYSTEM = `If you can identify the food(s) clearly enough to make a reasonable estimate, calculate nutrition using a careful method:
+1. Identify the visible food component(s) and judge the portion size from visual cues (plate/bowl size, comparison to typical servings, any hands/utensils visible for scale).
+2. Estimate each component's calorie/protein/carb/fat/fiber contribution using real per-100g nutrition values, accounting for visible preparation (fried vs. grilled, sauce, cheese, etc.) — but be upfront with yourself that anything not visible (oil used in cooking, dressing mixed in, seasoning) cannot be accounted for precisely and should be estimated at a typical/moderate level, not ignored.
+3. Sum the components, then divide by the total estimated weight in grams to get per-100g values.
+4. Cross-check: calories should land within about 10% of (protein × 4) + (carbs × 4) + (fat × 9). Fiber is a subset of carb grams, not additional calories.
+5. Report your best estimate of the total weight in grams for the portion shown.
+
+Respond ONLY with compact JSON, no other text, in exactly one of these three shapes:
+
+If you can produce a reasonable estimate:
+{"canEstimate":true,"name":"Grilled Chicken with Rice","caloriesPer100":165,"proteinPer100":18,"carbsPer100":12,"fatPer100":4,"fiberPer100":1,"estimatedGrams":400,"isBeverage":false}
+
+If the photo clearly does not show food at all (a person, an object, a screen, anything non-edible):
+{"canEstimate":false,"notFood":true}
+
+If the photo does show food, but it's too blurry, dark, obscured, or far away to estimate with any confidence:
+{"canEstimate":false,"notFood":false}
+
+"name" should be a clean, short name for what's shown. "isBeverage" should be true only for actual drinks. All numeric fields are required and must be positive numbers when canEstimate is true.`;
 
 // POST /estimate-meal-photo  { base64, mediaType, caption }
 // Photo estimation is the least reliable of the five logging methods — no
@@ -813,53 +806,30 @@ app.post('/estimate-meal-photo', requireAuth, costLimiter(20), async (req, res) 
       ? `\nThe user also added this note: "${String(caption).trim()}"`
       : '';
 
-    const prompt = `Look at this photo of food and estimate its nutrition. This is inherently uncertain — you can't know exact ingredients, cooking method, or portion weight for certain from a photo alone, only make your best visual judgment.${captionText}
+    const prompt = `Look at this photo of food and estimate its nutrition. This is inherently uncertain — you can't know exact ingredients, cooking method, or portion weight for certain from a photo alone, only make your best visual judgment.${captionText}`;
 
-If you can identify the food(s) clearly enough to make a reasonable estimate, calculate nutrition using a careful method:
-1. Identify the visible food component(s) and judge the portion size from visual cues (plate/bowl size, comparison to typical servings, any hands/utensils visible for scale).
-2. Estimate each component's calorie/protein/carb/fat/fiber contribution using real per-100g nutrition values, accounting for visible preparation (fried vs. grilled, sauce, cheese, etc.) — but be upfront with yourself that anything not visible (oil used in cooking, dressing mixed in, seasoning) cannot be accounted for precisely and should be estimated at a typical/moderate level, not ignored.
-3. Sum the components, then divide by the total estimated weight in grams to get per-100g values.
-4. Cross-check: calories should land within about 10% of (protein × 4) + (carbs × 4) + (fat × 9). Fiber is a subset of carb grams, not additional calories.
-5. Report your best estimate of the total weight in grams for the portion shown.
 
-Respond ONLY with compact JSON, no other text, in exactly one of these three shapes:
+    const data = await callClaude({
+      route: 'estimatePhoto',
+      userId: req.userId,
+      system: PHOTO_SYSTEM,
+      content: [
+        { type: 'image', source: { type: 'base64', media_type: mediaType || 'image/jpeg', data: base64 } },
+        { type: 'text', text: prompt },
+      ],
+    });
 
-If you can produce a reasonable estimate:
-{"canEstimate":true,"name":"Grilled Chicken with Rice","caloriesPer100":165,"proteinPer100":18,"carbsPer100":12,"fatPer100":4,"fiberPer100":1,"estimatedGrams":400,"isBeverage":false}
-
-If the photo clearly does not show food at all (a person, an object, a screen, anything non-edible):
-{"canEstimate":false,"notFood":true}
-
-If the photo does show food, but it's too blurry, dark, obscured, or far away to estimate with any confidence:
-{"canEstimate":false,"notFood":false}
-
-"name" should be a clean, short name for what's shown. "isBeverage" should be true only for actual drinks. All numeric fields are required and must be positive numbers when canEstimate is true.`;
-
-    const data = await callClaude([
-      {
-        role: 'user',
-        content: [
-          { type: 'image', source: { type: 'base64', media_type: mediaType || 'image/jpeg', data: base64 } },
-          { type: 'text', text: prompt },
-        ],
-      },
-      // Same reasoning-heavy budget as /estimate-meal, not the 500 used by
-      // /identify-ingredients' much simpler "just list what you see" task —
-      // confirmed live that this class of step-by-step nutrition reasoning
-      // needs real headroom or the model's thinking consumes the whole budget.
-    ], 2000);
-
-    const textBlock = (data.content || []).find((b) => b.type === 'text');
-    if (!textBlock) {
+    const replyText = textOf(data);
+    if (!replyText) {
       console.error('/estimate-meal-photo: no text block in response. stop_reason:', data.stop_reason, '| content:', JSON.stringify(data.content).slice(0, 500));
       return res.status(502).json({ error: 'Could not produce an estimate' });
     }
 
     let parsed;
     try {
-      parsed = extractJson(textBlock.text);
+      parsed = extractJson(replyText);
     } catch (parseErr) {
-      console.warn('/estimate-meal-photo: model response was not valid JSON. Raw response:', String(textBlock.text).slice(0, 500));
+      console.warn('/estimate-meal-photo: model response was not valid JSON. Raw response:', String(replyText).slice(0, 500));
       return res.status(502).json({ error: 'Could not produce an estimate' });
     }
 
@@ -870,7 +840,7 @@ If the photo does show food, but it's too blurry, dark, obscured, or far away to
     const calories = Number(parsed.caloriesPer100);
     const grams = Number(parsed.estimatedGrams);
     if (!Number.isFinite(calories) || calories <= 0 || !Number.isFinite(grams) || grams <= 0) {
-      console.warn('/estimate-meal-photo: model returned an incomplete estimate. Raw response:', String(textBlock.text).slice(0, 500));
+      console.warn('/estimate-meal-photo: model returned an incomplete estimate. Raw response:', String(replyText).slice(0, 500));
       // Malformed rather than a clean "not food" refusal — closer to "food,
       // but couldn't be estimated" than a confident not-food judgment.
       return res.json({ canEstimate: false, notFood: false });
@@ -891,13 +861,8 @@ If the photo does show food, but it's too blurry, dark, obscured, or far away to
     });
   } catch (err) {
     console.error(err);
-    if (err.name === 'TimeoutError') {
-      return res.status(504).json({ error: 'Request timed out', timeout: true });
-    }
-    if (err.status === 529 || err.status === 503) {
-      return res.status(503).json({ error: 'Service overloaded', overloaded: true });
-    }
-    res.status(500).json({ error: 'Failed to estimate nutrition from photo' });
+    const { status, body } = claudeErrorResponse(err, 'Failed to estimate nutrition from photo');
+    res.status(status).json(body);
   }
 });
 
@@ -953,18 +918,18 @@ Respond ONLY with compact JSON, no other text, in this exact shape:
 
 "name" is the full display line (quantity + ingredient). "fromRecipes" lists which of the recipe titles above contributed to that line.`;
 
-    const data = await callClaude([{ role: 'user', content: prompt }], 3000);
-    const textBlock = (data.content || []).find((b) => b.type === 'text');
-    if (!textBlock) {
+    const data = await callClaude({ route: 'shopping', userId: req.userId, content: prompt });
+    const replyText = textOf(data);
+    if (!replyText) {
       console.error('/consolidate-shopping-list: no text block in response. stop_reason:', data.stop_reason);
       return res.status(502).json({ error: 'Could not generate a shopping list' });
     }
 
     let parsed;
     try {
-      parsed = extractJson(textBlock.text);
+      parsed = extractJson(replyText);
     } catch (parseErr) {
-      console.warn('/consolidate-shopping-list: model response was not valid JSON. Raw response:', String(textBlock.text).slice(0, 500));
+      console.warn('/consolidate-shopping-list: model response was not valid JSON. Raw response:', String(replyText).slice(0, 500));
       return res.status(502).json({ error: 'Could not generate a shopping list' });
     }
 
@@ -980,13 +945,8 @@ Respond ONLY with compact JSON, no other text, in this exact shape:
     res.json({ items });
   } catch (err) {
     console.error(err);
-    if (err.name === 'TimeoutError') {
-      return res.status(504).json({ error: 'Request timed out', timeout: true });
-    }
-    if (err.status === 529 || err.status === 503) {
-      return res.status(503).json({ error: 'Service overloaded', overloaded: true });
-    }
-    res.status(500).json({ error: 'Failed to generate shopping list' });
+    const { status, body } = claudeErrorResponse(err, 'Failed to generate shopping list');
+    res.status(status).json(body);
   }
 });
 
@@ -1047,18 +1007,18 @@ Respond ONLY with compact JSON, no other text, in exactly this shape:
       ]
       : instructions;
 
-    const data = await callClaude([{ role: 'user', content }], 2000);
-    const textBlock = (data.content || []).find((b) => b.type === 'text');
-    if (!textBlock) {
+    const data = await callClaude({ route: 'training', userId: req.userId, content });
+    const replyText = textOf(data);
+    if (!replyText) {
       console.error('/parse-training-plan: no text block in response. stop_reason:', data.stop_reason);
       return res.status(502).json({ error: 'Could not read that routine' });
     }
 
     let parsed;
     try {
-      parsed = extractJson(textBlock.text);
+      parsed = extractJson(replyText);
     } catch (parseErr) {
-      console.warn('/parse-training-plan: model response was not valid JSON. Raw response:', String(textBlock.text).slice(0, 500));
+      console.warn('/parse-training-plan: model response was not valid JSON. Raw response:', String(replyText).slice(0, 500));
       return res.status(502).json({ error: 'Could not read that routine' });
     }
 
@@ -1066,7 +1026,7 @@ Respond ONLY with compact JSON, no other text, in exactly this shape:
       return res.json({ canParse: false, reason: parsed.reason === 'not_a_plan' ? 'not_a_plan' : 'unclear' });
     }
     if (!Array.isArray(parsed.week)) {
-      console.warn('/parse-training-plan: "week" was not an array. Raw response:', String(textBlock.text).slice(0, 500));
+      console.warn('/parse-training-plan: "week" was not an array. Raw response:', String(replyText).slice(0, 500));
       return res.status(502).json({ error: 'Could not read that routine' });
     }
 
@@ -1089,20 +1049,15 @@ Respond ONLY with compact JSON, no other text, in exactly this shape:
 
     const week = WEEKDAYS.map((w) => byWeekday[w] || null);
     if (week.every((d) => d == null)) {
-      console.warn('/parse-training-plan: no usable days after validation. Raw response:', String(textBlock.text).slice(0, 500));
+      console.warn('/parse-training-plan: no usable days after validation. Raw response:', String(replyText).slice(0, 500));
       return res.status(502).json({ error: "Couldn't read that clearly enough — try describing it in a sentence or two instead." });
     }
 
     res.json({ canParse: true, week });
   } catch (err) {
     console.error(err);
-    if (err.name === 'TimeoutError') {
-      return res.status(504).json({ error: 'Request timed out', timeout: true });
-    }
-    if (err.status === 529 || err.status === 503) {
-      return res.status(503).json({ error: 'Service overloaded', overloaded: true });
-    }
-    res.status(500).json({ error: 'Failed to read that routine' });
+    const { status, body } = claudeErrorResponse(err, 'Failed to read that routine');
+    res.status(status).json(body);
   }
 });
 
@@ -1133,5 +1088,17 @@ app.post('/delete-account', requireAuth, async (req, res) => {
 
 app.get('/health', (req, res) => res.json({ ok: true }));
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Shelf backend running on port ${PORT}`));
+// Today's Anthropic spend: calls, active users, cost per active user. Only
+// with the COST_REPORT_TOKEN header; without the env var it doesn't exist.
+app.get('/cost-report', (req, res) => {
+  const token = process.env.COST_REPORT_TOKEN;
+  if (!token || req.get('x-cost-report-token') !== token) return res.status(404).json({ error: 'Not found', code: 'not_found' });
+  res.json(costReport());
+});
+
+module.exports = { app, RECIPES_SYSTEM, ESTIMATE_SYSTEM, PHOTO_SYSTEM, buildRecipeRequest, findDietViolations, DIET_BLOCKLISTS };
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => console.log(`Shelf backend running on port ${PORT}`));
+}
