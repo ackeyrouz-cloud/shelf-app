@@ -1,0 +1,26 @@
+# Keeps the Render free instance from sleeping (it spins down after 15 idle
+# minutes, and the next user waits ~30-60 s for it to boot). One cheap GET to
+# /health every 10 minutes; one always-on service fits the free plan's
+# monthly instance hours. Not needed on a paid instance, which never sleeps.
+#
+# Off until you add a repository variable SHELF_API_URL (Settings > Secrets
+# and variables > Actions > Variables), e.g. https://shelf-backend-97bp.onrender.com
+# GitHub may delay or skip scheduled runs, and pauses them after 60 days
+# without repository activity.
+name: keep-warm
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /health
+        env:
+          URL: ${{ vars.SHELF_API_URL }}
+        run: |
+          if [ -z "$URL" ]; then echo "SHELF_API_URL not set; skipping"; exit 0; fi
+          curl -fsS --max-time 90 "$URL/health"

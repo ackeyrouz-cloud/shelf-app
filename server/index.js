@@ -7,11 +7,16 @@
 
 const express = require('express');
 const cors = require('cors');
-const rateLimit = require('express-rate-limit');
+const compression = require('compression');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { createClient } = require('@supabase/supabase-js');
 const { callClaude, textOf, claudeErrorResponse, costReport } = require('./lib/claude');
 
 const app = express();
+// Render puts one proxy in front of the app. Without this, req.ip is the
+// proxy's address, so every user shared one flood-limit bucket.
+app.set('trust proxy', 1);
+app.use(compression());
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
@@ -25,7 +30,10 @@ app.use(rateLimit({
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Too many requests from this connection. Try again in a few minutes.', rateLimited: true },
+  // ipKeyGenerator groups an IPv6 address by its /56 network, so one client
+  // can't dodge the limit by rotating through addresses in its own range.
+  keyGenerator: (req) => ipKeyGenerator(req.ip),
+  message: { error: 'Too many requests from this connection. Try again in a few minutes.', code: 'rate_limited', rateLimited: true },
 }));
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
@@ -66,13 +74,26 @@ if (!SUPABASE_SERVICE_ROLE_KEY) {
 // token resolves to server-side. Same check /delete-account always did;
 // pulled out here so every cost-sensitive route uses the identical path
 // rather than a copy that could quietly drift.
+const AUTH_TIMEOUT_MS = 10000;
+
 async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
-  if (!token) return res.status(401).json({ error: 'Missing access token' });
+  if (!token) return res.status(401).json({ error: 'Missing access token', code: 'unauthorized' });
 
-  const { data: { user }, error } = await supabaseAuth.auth.getUser(token);
-  if (error || !user) return res.status(401).json({ error: 'Invalid or expired session' });
+  let result;
+  try {
+    // Never hold a request open on a slow auth check.
+    result = await Promise.race([
+      supabaseAuth.auth.getUser(token),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('auth timeout')), AUTH_TIMEOUT_MS)),
+    ]);
+  } catch (err) {
+    console.error('requireAuth:', err.message);
+    return res.status(503).json({ error: 'Could not check your session. Try again.', code: 'auth_unavailable' });
+  }
+  const { data: { user }, error } = result;
+  if (error || !user) return res.status(401).json({ error: 'Invalid or expired session', code: 'unauthorized' });
 
   req.userId = user.id;
   next();
@@ -91,8 +112,8 @@ function costLimiter(max, windowMs = 15 * 60 * 1000) {
     max,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) => req.userId || req.ip,
-    message: { error: 'Too many requests — please slow down and try again in a few minutes.', rateLimited: true },
+    keyGenerator: (req) => req.userId || ipKeyGenerator(req.ip),
+    message: { error: 'Too many requests — please slow down and try again in a few minutes.', code: 'rate_limited', rateLimited: true },
   });
 }
 
@@ -1096,9 +1117,28 @@ app.get('/cost-report', (req, res) => {
   res.json(costReport());
 });
 
+// Anything else: JSON, not Express's HTML page.
+app.use((req, res) => res.status(404).json({ error: 'Not found', code: 'not_found' }));
+
+// Body too large, malformed JSON, or anything a route didn't catch: one
+// JSON shape ({ error, code }) the app can read, never an HTML stack page.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That upload is too large.', code: 'too_large' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request was not valid JSON.', code: 'bad_json' });
+  console.error(err);
+  res.status(500).json({ error: 'Something went wrong on our side.', code: 'failed' });
+});
+
 module.exports = { app, RECIPES_SYSTEM, ESTIMATE_SYSTEM, PHOTO_SYSTEM, buildRecipeRequest, findDietViolations, DIET_BLOCKLISTS };
 
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
-  app.listen(PORT, () => console.log(`Shelf backend running on port ${PORT}`));
+  const server = app.listen(PORT, () => console.log(`Shelf backend running on port ${PORT}`));
+  // A recipe call can take ~2 minutes (lib/claude.js waits up to 130 s), so
+  // requests get 150 s; idle keep-alive sockets outlive Render's proxy so it
+  // never reuses a socket Node has just closed.
+  server.requestTimeout = 150 * 1000;
+  server.keepAliveTimeout = 120 * 1000;
+  server.headersTimeout = 125 * 1000;
 }
