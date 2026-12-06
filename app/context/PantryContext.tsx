@@ -23,6 +23,10 @@ export interface PantryValue {
   /** Resolves false when nothing was removed. */
   removeItem: (id: string) => Promise<boolean>;
   clearAll: () => Promise<void>;
+  /** Cooked it: takes these items off the shelf in one delete. */
+  takeItems: (ids: string[]) => Promise<{ error: unknown }>;
+  /** Undo for takeItems: puts items back by name (new rows). */
+  putBack: (names: string[]) => Promise<{ error: unknown }>;
   pickPhoto: () => Promise<void>;
   reloadPantry: () => Promise<void>;
 }
@@ -128,6 +132,23 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     return !deleteError;
   };
 
+  const takeItems = async (ids: string[]) => {
+    if (!ids.length) return { error: null };
+    const { error: deleteError } = await supabase.from('pantry_items').delete().in('id', ids);
+    if (!deleteError) setPantry((prev) => prev.filter((p) => !ids.includes(p.id)));
+    return { error: deleteError };
+  };
+
+  const putBack = async (names: string[]) => {
+    if (!names.length) return { error: null };
+    const { data, error: insertError } = await supabase
+      .from('pantry_items')
+      .insert(names.map((name) => ({ user_id: userId, name })))
+      .select('id, name');
+    if (!insertError) setPantry((prev) => [...prev, ...(data || [])]);
+    return { error: insertError };
+  };
+
   const clearAll = async () => {
     if (pantryBusy || pantry.length === 0) return;
     setPantryError('');
@@ -214,6 +235,8 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     lastAddedIds,
     addFromText,
     removeItem,
+    takeItems,
+    putBack,
     clearAll,
     pickPhoto,
     reloadPantry,
