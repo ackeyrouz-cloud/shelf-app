@@ -32,9 +32,9 @@ export async function getLoggingStreak({ fresh = false } = {}) {
     cached.key.day === key.day &&
     cached.key.logs === key.logs
   ) {
-    return { streak: cached.streak, error: null };
+    return { streak: cached.streak, weekDays: cached.weekDays, error: null };
   }
-  const { streak, error } = await countStreak(fetchLoggedDays);
-  if (!error) cached = { key, streak };
-  return { streak, error };
+  const { streak, weekDays, error } = await countStreak(fetchLoggedDays);
+  if (!error) cached = { key, streak, weekDays };
+  return { streak, weekDays, error };
 }

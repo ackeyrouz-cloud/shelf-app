@@ -13,13 +13,15 @@ interface Props {
   dayLabel: string;
   isToday: boolean;
   streak: number;
+  /** Logged days this week, shown when there's no run (never a zero). */
+  weekDays: number;
   onPreviousDay: () => void;
   onNextDay: () => void;
   onOpenSettings: () => void;
 }
 
 // ‹ Today › on the left; streak and Settings on the right.
-export function TopBar({ dayLabel, isToday, streak, onPreviousDay, onNextDay, onOpenSettings }: Props) {
+export function TopBar({ dayLabel, isToday, streak, weekDays, onPreviousDay, onNextDay, onOpenSettings }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   // Same haptic as swiping the ring between days.
@@ -70,14 +72,21 @@ export function TopBar({ dayLabel, isToday, streak, onPreviousDay, onNextDay, on
       </View>
 
       <View style={styles.right}>
-        {streak > 0 && (
-          <View style={styles.streak} accessible accessibilityLabel={`${streak} day streak`}>
+        {/* A run shows its length; without one, this week's kitchen days.
+            Nothing at all rather than a zero, and never a red or warning state. */}
+        {streak > 0 ? (
+          <View style={styles.streak} accessible accessibilityLabel={`${streak} kitchen days in a row`}>
             <Icon name="flame" size={TYPE.body} color={colors.ink} />
             <Text style={styles.streakText}>
               {streak} day{streak === 1 ? '' : 's'}
             </Text>
           </View>
-        )}
+        ) : weekDays > 0 ? (
+          <View style={styles.streak} accessible accessibilityLabel={`${weekDays} kitchen days this week`}>
+            <Icon name="calendar" size={TYPE.body} color={colors.ink} />
+            <Text style={styles.streakText}>{weekDays} this week</Text>
+          </View>
+        ) : null}
         <SpringPressable
           onPress={onOpenSettings}
           style={styles.iconButton}

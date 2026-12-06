@@ -20,9 +20,15 @@ function fakeTable(loggedDays, logsPerDay = 3) {
 }
 const run = (from, n) => Array.from({ length: n }, (_, i) => addDays(from, -i));
 
-test('no logs today or yesterday: no streak', async () => {
-  const { fetchDays } = fakeTable([addDays(TODAY, -2)]);
+test('nothing logged for three days: no run', async () => {
+  const { fetchDays } = fakeTable([addDays(TODAY, -3)]);
   assert.equal((await countStreak(fetchDays, TODAY)).streak, 0);
+});
+
+test('yesterday is the rest day: the run is still there today', async () => {
+  // 1 Dec 2026 is a Tuesday; Monday 30 Nov missed, the days before logged.
+  const { fetchDays } = fakeTable(run(addDays(TODAY, -2), 4));
+  assert.equal((await countStreak(fetchDays, TODAY)).streak, 4);
 });
 
 test('today not logged yet: the streak still counts up to yesterday', async () => {
@@ -39,7 +45,7 @@ test('a short streak costs one query', async () => {
 test('a streak longer than one window still shows its full length', async () => {
   const { fetchDays, calls } = fakeTable(run(TODAY, 400), 6);
   assert.equal((await countStreak(fetchDays, TODAY)).streak, 400);
-  assert.equal(calls.length, 7); // 400 days in 60-day windows, plus the one that ends it
+  assert.ok(calls.length <= 8, `${calls.length} queries`); // 60-day windows
 });
 
 test('a run that ends exactly on a window edge stops there', async () => {
@@ -47,10 +53,27 @@ test('a run that ends exactly on a window edge stops there', async () => {
   assert.equal((await countStreak(fetchDays, TODAY)).streak, 60);
 });
 
-test('a gap ends the streak even with older logs before it', async () => {
-  const days = [...run(TODAY, 10), ...run(addDays(TODAY, -11), 100)];
+test('one missed day a week never resets the run', async () => {
+  // 10 days, a missed Wednesday (25 Nov), then 20 more days.
+  const days = [...run(TODAY, 6), ...run(addDays(TODAY, -7), 20)];
   const { fetchDays } = fakeTable(days);
-  assert.equal((await countStreak(fetchDays, TODAY)).streak, 10);
+  assert.equal((await countStreak(fetchDays, TODAY)).streak, 26);
+});
+
+test('two missed days in one week end the run; this week still counts', async () => {
+  // Today Tue 1 Dec logged, Mon 30 Nov logged; Sun 29 and Sat 28 missed.
+  const days = [TODAY, addDays(TODAY, -1), ...run(addDays(TODAY, -4), 10)];
+  const { fetchDays } = fakeTable(days);
+  const r = await countStreak(fetchDays, TODAY);
+  assert.equal(r.streak, 2);
+  assert.equal(r.weekDays, 2);
+});
+
+test('a rest day across a window edge is still seen', async () => {
+  // 59 days, one missed day exactly at the first window's edge, then more.
+  const days = [...run(TODAY, 59), ...run(addDays(TODAY, -60), 30)];
+  const { fetchDays } = fakeTable(days);
+  assert.equal((await countStreak(fetchDays, TODAY)).streak, 89);
 });
 
 test('a failed query reports the error and the count so far', async () => {

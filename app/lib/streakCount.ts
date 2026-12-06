@@ -25,37 +25,68 @@ export function addDays(date: Date, delta: number): Date {
 /** Logged day keys between `from` and `to`, both inclusive. */
 export type FetchDays = (from: Date, to: Date) => Promise<{ days: string[]; error: unknown }>;
 
+/** Monday of the week a date falls in, as a day key: one rest day per week. */
+export function weekKey(date: Date): string {
+  const offset = (date.getDay() + 6) % 7; // Monday 0 ... Sunday 6
+  return dayKey(addDays(date, -offset));
+}
+
+export interface StreakResult {
+  /** Logged days in the current run. A run allows one rest day per week. */
+  streak: number;
+  /** Logged days so far this week (Monday to today), shown when there's no run. */
+  weekDays: number;
+  error: unknown;
+}
+
+// A kind streak: every Monday-to-Sunday week includes one rest day, so a
+// single missed day never ends the run. Only a second missed day in the
+// same week does, and even then the screen shows this week's kitchen days
+// rather than a zero.
 export async function countStreak(
   fetchDays: FetchDays,
   today: Date = new Date(),
   windowDays: number = STREAK_WINDOW_DAYS,
-): Promise<{ streak: number; error: unknown }> {
+): Promise<StreakResult> {
   const start = addDays(today, 0); // local midnight
   let windowEnd = start;
-  let cursor: Date | null = null; // the next day the run needs
+  let cursor: Date | null = null; // the next day the run looks at
   let streak = 0;
+  let weekDays = 0;
+  const restUsed = new Set<string>(); // weeks whose rest day is spent
+  const logged = new Set<string>(); // every logged day seen so far
 
   // A run can't be longer than the account, so this is only a safety stop.
   for (let page = 0; page < 200; page += 1) {
     const windowStart = addDays(windowEnd, -(windowDays - 1));
     const { days, error } = await fetchDays(windowStart, windowEnd);
-    if (error) return { streak, error };
-    const logged = new Set(days);
+    if (error) return { streak, weekDays, error };
+    for (const d of days) logged.add(d);
 
     if (cursor === null) {
-      if (logged.has(dayKey(start))) cursor = start;
-      else if (logged.has(dayKey(addDays(start, -1)))) cursor = addDays(start, -1);
-      else return { streak: 0, error: null };
+      const monday = addDays(start, -((start.getDay() + 6) % 7));
+      for (let d = monday; d <= start; d = addDays(d, 1)) if (logged.has(dayKey(d))) weekDays += 1;
+      // Today not logged yet doesn't count against anything.
+      cursor = logged.has(dayKey(start)) ? start : addDays(start, -1);
     }
 
-    while (cursor >= windowStart && logged.has(dayKey(cursor))) {
-      streak += 1;
+    while (cursor >= windowStart) {
+      if (logged.has(dayKey(cursor))) {
+        streak += 1;
+      } else if (!restUsed.has(weekKey(cursor)) && logged.has(dayKey(addDays(cursor, -1)))) {
+        // The week's rest day: skipped, not counted, run continues. Only
+        // when the day before was logged, so a rest day bridges a gap and
+        // never extends a run that had already ended.
+        restUsed.add(weekKey(cursor));
+      } else if (!restUsed.has(weekKey(cursor)) && addDays(cursor, -1) < windowStart) {
+        // Can't see the day before inside this window: look at it next page.
+        break;
+      } else {
+        return { streak, weekDays, error: null };
+      }
       cursor = addDays(cursor, -1);
     }
-    // Stopped inside this window: the run is over.
-    if (cursor >= windowStart) return { streak, error: null };
-    // Ran off the start of the window unbroken: keep going further back.
     windowEnd = addDays(windowStart, -1);
   }
-  return { streak, error: null };
+  return { streak, weekDays, error: null };
 }

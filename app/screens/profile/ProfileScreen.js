@@ -159,6 +159,7 @@ export function ProfileScreen({ navigation }) {
   }, [selectedDayKey, selectedWeekKey]);
 
   const [streak, setStreak] = useState(0);
+  const [weekDays, setWeekDays] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   // Keys the cards below: bumping it replays their staggered entrance and
@@ -295,8 +296,10 @@ export function ProfileScreen({ navigation }) {
   // Cached in lib/streak until a meal log changes, so this is free on most
   // tab switches. A failed count keeps the number already on screen.
   const fetchStreak = useCallback(async ({ fresh = false } = {}) => {
-    const { streak: value, error } = await getLoggingStreak({ fresh });
-    if (!error) setStreak(value);
+    const { streak: value, weekDays: week, error } = await getLoggingStreak({ fresh });
+    if (error) return;
+    setStreak(value);
+    setWeekDays(week);
   }, []);
 
   // Refetches both on tab focus (e.g. after logging a meal from Recipes)
@@ -567,6 +570,7 @@ export function ProfileScreen({ navigation }) {
           dayLabel={dateLabel(selectedDate)}
           isToday={isToday}
           streak={streak}
+          weekDays={weekDays}
           onPreviousDay={goPrevDay}
           onNextDay={goNextDay}
           onOpenSettings={() => navigation.navigate('Settings')}
