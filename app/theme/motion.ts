@@ -25,6 +25,8 @@ export const DURATION = {
   pulse: 650,
   // The short "working it out" beat before first-time targets appear.
   think: 850,
+  // A milestone note stays this long, then fades (tap closes it sooner).
+  noteHold: 5000,
 } as const;
 
 // Opacity of content that is still loading or switched off.

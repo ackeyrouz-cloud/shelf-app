@@ -47,6 +47,11 @@ import {
   targetsLookHigh,
 } from '../../lib/targets';
 import { getLoggingStreak } from '../../lib/streak';
+import { version } from '../../lib/dataVersion';
+import { reachedMilestone, MILESTONE_NOTE } from '../../lib/milestones';
+import { dayKey } from '../../lib/streakCount';
+import { MilestoneNote } from '../../components/profile/MilestoneNote';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Staggered entrance; Reanimated skips it when Reduce Motion is on.
 const enter = (step) => FadeInUp.delay(step * STAGGER_MS).duration(DURATION.enter);
@@ -293,14 +298,53 @@ export function ProfileScreen({ navigation }) {
 
   // The streak reflects real-world "today", not whichever day is currently
   // selected in the date-nav — refetched on focus only, not on date change.
+  // Milestones only when the run grew because a meal was logged: the
+  // meal-log counter moved since the last count, and there was a last count
+  // (not on first load, a refresh with no new log, or a day change).
+  const [milestone, setMilestone] = useState(null);
+  // Stable, so the note's close timer isn't restarted by every Profile render.
+  const closeMilestone = useCallback(() => setMilestone(null), []);
+  const streakSeenRef = useRef(null);
+  const logsVersionRef = useRef(null);
+  const celebrate = useCallback(
+    async (previous, current) => {
+      if (!userId) return;
+      const storageKey = `shelf.milestones.${userId}`;
+      let celebrated = {};
+      try {
+        celebrated = JSON.parse((await AsyncStorage.getItem(storageKey)) || '{}');
+      } catch {
+        celebrated = {};
+      }
+      const today = dayKey(new Date());
+      const reached = reachedMilestone(previous, current, today, celebrated);
+      if (!reached) return;
+      // Shown even if saving the record fails; at worst it shows again.
+      AsyncStorage.setItem(storageKey, JSON.stringify({ ...celebrated, [reached]: today })).catch(() => {});
+      // No haptic: the logging screen already gave one for this log.
+      setMilestone({ value: reached, key: Date.now() });
+      announce(MILESTONE_NOTE[reached]);
+    },
+    [userId],
+  );
+
   // Cached in lib/streak until a meal log changes, so this is free on most
   // tab switches. A failed count keeps the number already on screen.
-  const fetchStreak = useCallback(async ({ fresh = false } = {}) => {
-    const { streak: value, weekDays: week, error } = await getLoggingStreak({ fresh });
-    if (error) return;
-    setStreak(value);
-    setWeekDays(week);
-  }, []);
+  const fetchStreak = useCallback(
+    async ({ fresh = false } = {}) => {
+      const logsVersion = version('mealLogs');
+      const { streak: value, weekDays: week, error } = await getLoggingStreak({ fresh });
+      if (error) return;
+      const previous = streakSeenRef.current;
+      const afterLog = previous != null && logsVersionRef.current != null && logsVersion !== logsVersionRef.current;
+      streakSeenRef.current = value;
+      logsVersionRef.current = logsVersion;
+      setStreak(value);
+      setWeekDays(week);
+      if (afterLog) celebrate(previous, value);
+    },
+    [celebrate],
+  );
 
   // Refetches both on tab focus (e.g. after logging a meal from Recipes)
   // and whenever selectedDate changes, since react-navigation calls the
@@ -571,10 +615,12 @@ export function ProfileScreen({ navigation }) {
           isToday={isToday}
           streak={streak}
           weekDays={weekDays}
+          celebrateKey={milestone?.key}
           onPreviousDay={goPrevDay}
           onNextDay={goNextDay}
           onOpenSettings={() => navigation.navigate('Settings')}
         />
+        {milestone && <MilestoneNote milestone={milestone.value} onDone={closeMilestone} />}
 
         <PreferencesPrompt
           visible={!!profile && !profile.goal && hasTargets}
