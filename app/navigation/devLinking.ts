@@ -55,8 +55,10 @@ type DevHandle = {
   nav: typeof devNavigationRef;
   setTheme?: (mode: 'light' | 'dark') => void;
   hideLogs: () => void;
+  /** Screens register screenshot previews here: on-screen state only, no writes. */
+  preview: Record<string, (...args: never[]) => void>;
 };
 export const devHandle: DevHandle | null = __DEV__
-  ? { nav: devNavigationRef, hideLogs: () => LogBox.ignoreAllLogs(true) }
+  ? { nav: devNavigationRef, hideLogs: () => LogBox.ignoreAllLogs(true), preview: {} }
   : null;
 if (devHandle) (globalThis as { __shelfDev?: DevHandle }).__shelfDev = devHandle;

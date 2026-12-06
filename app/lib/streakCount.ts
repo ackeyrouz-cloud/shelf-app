@@ -73,14 +73,25 @@ export async function countStreak(
     while (cursor >= windowStart) {
       if (logged.has(dayKey(cursor))) {
         streak += 1;
-      } else if (!restUsed.has(weekKey(cursor)) && logged.has(dayKey(addDays(cursor, -1)))) {
-        // The week's rest day: skipped, not counted, run continues. Only
-        // when the day before was logged, so a rest day bridges a gap and
-        // never extends a run that had already ended.
-        restUsed.add(weekKey(cursor));
-      } else if (!restUsed.has(weekKey(cursor)) && addDays(cursor, -1) < windowStart) {
-        // Can't see the day before inside this window: look at it next page.
-        break;
+      } else if (!restUsed.has(weekKey(cursor))) {
+        // The week's rest day: skipped, not counted, run continues, but only
+        // when it bridges back to a logged day (never extends a run that had
+        // already ended). A missed Sunday and Monday are two weeks' rest
+        // days, so that pair bridges too.
+        const before = addDays(cursor, -1);
+        const twoBefore = addDays(cursor, -2);
+        const pairOk = weekKey(before) !== weekKey(cursor) && !restUsed.has(weekKey(before));
+        if (twoBefore < windowStart && !logged.has(dayKey(before))) break; // need an older page to decide
+        if (before < windowStart) break;
+        if (logged.has(dayKey(before))) {
+          restUsed.add(weekKey(cursor));
+        } else if (pairOk && logged.has(dayKey(twoBefore))) {
+          restUsed.add(weekKey(cursor));
+          restUsed.add(weekKey(before));
+          cursor = before; // skip both rest days
+        } else {
+          return { streak, weekDays, error: null };
+        }
       } else {
         return { streak, weekDays, error: null };
       }

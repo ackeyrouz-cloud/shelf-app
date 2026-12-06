@@ -10,17 +10,29 @@ import { logMeal, deleteMealLogs } from '../lib/mealLogs';
 import { BottomSheet } from './BottomSheet';
 import { Icon } from './Icon';
 import { SpringPressable } from './SpringPressable';
+import { devHandle } from '../navigation/devLinking';
 
 // How long "Logged · Undo" stays on the card after a log.
 const UNDO_MS = 6000;
 
-const norm = (s) => String(s).toLowerCase().trim();
-// Shelf items this recipe uses: a pantry name and a recipe "uses" entry
-// match when either contains the other ("chicken" ~ "chicken thighs").
+const words = (s) =>
+  String(s)
+    .toLowerCase()
+    .match(/[a-z]+/g) || [];
+// Shelf items this recipe uses: whole words only, so "chicken" matches
+// "chicken thighs" but "ice" never matches "rice" or "egg" "eggplant".
 function shelfMatches(pantry, usesFromShelf) {
-  const uses = (usesFromShelf || []).map(norm).filter(Boolean);
-  return pantry.filter((p) => uses.some((u) => u.includes(norm(p.name)) || norm(p.name).includes(u)));
+  const uses = (usesFromShelf || []).map(words).filter((w) => w.length);
+  const within = (small, big) => small.every((w) => big.includes(w));
+  return pantry.filter((p) => {
+    const name = words(p.name);
+    return name.length > 0 && uses.some((u) => within(name, u) || within(u, name));
+  });
 }
+
+// Undo outlives the card switching between its two layouts (each renders
+// its own button), keyed by recipe title.
+const pendingUndo = new Map(); // title -> { logId, names, note, until }
 
 // "Cooked it": opens a sheet to confirm what was eaten (servings, macros)
 // and what came off the shelf, then logs it. Nothing is logged until the
@@ -36,11 +48,42 @@ export function LogMealButton({ recipe }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [taken, setTaken] = useState(null); // ids to take off the shelf
-  const [undo, setUndo] = useState(null); // { logId, names, note }
+  const [undo, setUndoState] = useState(() => {
+    const saved = pendingUndo.get(recipe.title);
+    return saved && saved.until > Date.now() ? saved : null;
+  }); // { logId, names, note, until }
+  const setUndo = (value) => {
+    if (value) pendingUndo.set(recipe.title, value);
+    else pendingUndo.delete(recipe.title);
+    setUndoState(value);
+  };
+  // Dev builds only: a sample shelf for a screenshot, never saved.
+  const [previewShelf, setPreviewShelf] = useState(null);
+  const shelf = previewShelf ?? pantry;
   const undoTimer = useRef(null);
-  useEffect(() => () => clearTimeout(undoTimer.current), []);
+  useEffect(() => {
+    // Picks up the remaining time of an Undo started in the other layout.
+    if (undo) undoTimer.current = setTimeout(() => setUndoState(null), Math.max(0, undo.until - Date.now()));
+    return () => clearTimeout(undoTimer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Dev builds only: lets a screenshot script open this sheet (no writes).
+  useEffect(() => {
+    if (!devHandle || devHandle.preview.cookedIt) return undefined;
+    devHandle.preview.cookedIt = (sampleShelf) => {
+      setPreviewShelf(sampleShelf ?? null);
+      setServings(1);
+      setTaken(null);
+      setOpen(true);
+    };
+    devHandle.preview.cookedItClose = () => setOpen(false);
+    return () => {
+      delete devHandle.preview.cookedIt;
+      delete devHandle.preview.cookedItClose;
+    };
+  }, []);
 
-  const matches = useMemo(() => shelfMatches(pantry, recipe.usesFromShelf), [pantry, recipe.usesFromShelf]);
+  const matches = useMemo(() => shelfMatches(shelf, recipe.usesFromShelf), [shelf, recipe.usesFromShelf]);
   // Everything matched starts ticked; derived until the user changes one.
   const takeIds = taken ?? matches.map((m) => m.id);
 
@@ -66,6 +109,11 @@ export function LogMealButton({ recipe }) {
   };
 
   const confirm = async () => {
+    if (previewShelf) {
+      // Dev preview: nothing is ever written.
+      setOpen(false);
+      return;
+    }
     setSaving(true);
     setError('');
     const { data, error: logError } = await logMeal({
@@ -85,7 +133,9 @@ export function LogMealButton({ recipe }) {
       setError("Couldn't log this meal. Check your connection and try again.");
       return;
     }
-    const takenItems = pantry.filter((p) => takeIds.includes(p.id));
+    // From the list the sheet showed (a dev preview's sample shelf is never
+    // matched against real items: its ids don't exist in the pantry).
+    const takenItems = previewShelf ? [] : shelf.filter((p) => takeIds.includes(p.id));
     const { error: shelfError } = await takeItems(takenItems.map((p) => p.id));
     setSaving(false);
     setOpen(false);
@@ -94,6 +144,7 @@ export function LogMealButton({ recipe }) {
       logId: data?.id,
       names: shelfError ? [] : takenItems.map((p) => p.name),
       note: shelfError ? "Logged. Your shelf didn't update." : 'Logged',
+      until: Date.now() + UNDO_MS,
     });
     clearTimeout(undoTimer.current);
     undoTimer.current = setTimeout(() => setUndo(null), UNDO_MS);
@@ -105,9 +156,25 @@ export function LogMealButton({ recipe }) {
     clearTimeout(undoTimer.current);
     setUndo(null);
     const { error: logError } = current.logId ? await deleteMealLogs([current.logId]) : { error: null };
+    if (logError) {
+      // The meal is still logged, so the shelf stays as it is too.
+      setUndo({
+        logId: null,
+        names: [],
+        note: "Couldn't undo. The meal is still in today's log.",
+        until: Date.now() + UNDO_MS,
+      });
+      undoTimer.current = setTimeout(() => setUndo(null), UNDO_MS);
+      return;
+    }
     const { error: shelfError } = await putBack(current.names);
-    if (logError || shelfError) {
-      setUndo({ logId: null, names: [], note: "Couldn't undo all of it. Check today's meals and your shelf." });
+    if (shelfError) {
+      setUndo({
+        logId: null,
+        names: [],
+        note: "Meal removed. Your shelf items didn't come back.",
+        until: Date.now() + UNDO_MS,
+      });
       undoTimer.current = setTimeout(() => setUndo(null), UNDO_MS);
     }
   };
@@ -116,7 +183,7 @@ export function LogMealButton({ recipe }) {
     <View style={styles.wrap}>
       {undo ? (
         <View style={styles.undoRow} accessibilityLiveRegion="polite">
-          <Icon name="check" size={TYPE.body} color={colors.ink} />
+          <Icon name={undo.logId ? 'check' : 'info'} size={TYPE.body} color={colors.ink} />
           <Text style={styles.undoText}>{undo.note}</Text>
           {!!undo.logId && (
             <SpringPressable
@@ -157,9 +224,13 @@ export function LogMealButton({ recipe }) {
               <SpringPressable
                 onPress={() => stepServings(-0.5)}
                 haptic={null}
-                style={styles.stepperBtn}
+                disabled={servings <= 0.5}
+                style={[styles.stepperBtn, servings <= 0.5 && styles.busy]}
+                accessible
                 accessibilityRole="button"
                 accessibilityLabel="Fewer servings"
+                accessibilityState={{ disabled: servings <= 0.5 }}
+                onAccessibilityTap={() => stepServings(-0.5)}
               >
                 <Icon name="minus" size={TYPE.body} color={colors.ink} />
               </SpringPressable>
@@ -170,8 +241,10 @@ export function LogMealButton({ recipe }) {
                 onPress={() => stepServings(0.5)}
                 haptic={null}
                 style={styles.stepperBtn}
+                accessible
                 accessibilityRole="button"
                 accessibilityLabel="More servings"
+                onAccessibilityTap={() => stepServings(0.5)}
               >
                 <Icon name="plus" size={TYPE.body} color={colors.ink} />
               </SpringPressable>

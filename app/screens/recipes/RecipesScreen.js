@@ -1,3 +1,4 @@
+import { devHandle } from '../../navigation/devLinking';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View, Text, TextInput, ActivityIndicator, Platform } from 'react-native';
 import { KeyboardAvoider } from '../../components/KeyboardAvoider';
@@ -44,6 +45,17 @@ export function RecipesScreen({ navigation, onAssign }) {
   const [loading, setLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
   const [recipes, setRecipes] = useState([]);
+  const scrollRef = useRef(null);
+  // Dev builds only: show sample results for a screenshot (no server call).
+  useEffect(() => {
+    if (!devHandle) return undefined;
+    devHandle.preview.recipes = (list) => setRecipes(list);
+    devHandle.preview.scrollRecipes = () => scrollRef.current?.scrollToEnd({ animated: false });
+    return () => {
+      delete devHandle.preview.recipes;
+      delete devHandle.preview.scrollRecipes;
+    };
+  }, []);
   const [recipeServings, setRecipeServings] = useState('2');
   const [openIndex, setOpenIndex] = useState(null);
   const [error, setError] = useState('');
@@ -194,7 +206,7 @@ export function RecipesScreen({ navigation, onAssign }) {
   // that point, so wrapping again here would nest both. The plain Recipes
   // tab usage (no onAssign) is completely unchanged below.
   const content = (
-    <ScrollView contentContainerStyle={common.tabScreenWrap} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={scrollRef} contentContainerStyle={common.tabScreenWrap} keyboardShouldPersistTaps="handled">
       {!onAssign && (
         <>
           <View style={common.header}>

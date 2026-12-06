@@ -90,7 +90,7 @@ export function TopBar({
           // The burst skips itself under Reduce Motion.
           <CelebrationBurst pulseKey={celebrateKey} color={colors.primary}>
             <View style={styles.streak} accessible accessibilityLabel={`${streak} kitchen days in a row`}>
-              <Icon name="flame" size={TYPE.body} color={colors.ink} />
+              <Icon name="flame" size={TYPE.body} color={colors.accentText} />
               <Text style={styles.streakText}>
                 {streak} day{streak === 1 ? '' : 's'}
               </Text>
@@ -99,7 +99,9 @@ export function TopBar({
         ) : weekDays > 0 ? (
           <View style={styles.streak} accessible accessibilityLabel={`${weekDays} kitchen days this week`}>
             <Icon name="calendar" size={TYPE.body} color={colors.ink} />
-            <Text style={styles.streakText}>{weekDays} this week</Text>
+            <Text style={styles.streakText}>
+              {weekDays} day{weekDays === 1 ? '' : 's'} this week
+            </Text>
           </View>
         ) : null}
         <SpringPressable

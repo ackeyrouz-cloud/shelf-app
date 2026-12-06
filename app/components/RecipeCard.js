@@ -299,7 +299,7 @@ export function RecipeCard({ recipe, servings, open, onToggle, onAssign }) {
             ))}
 
           <View style={styles.expandRow}>
-            <Text style={common.expandHint}>{open ? 'Tap to collapse' : 'Tap for full recipe, or swipe to log'}</Text>
+            <Text style={common.expandHint}>{open ? 'Tap to collapse' : 'Tap for the full recipe'}</Text>
             <Feather name={open ? 'chevron-up' : 'chevron-down'} size={14} color={colors.inkMuted} />
           </View>
 

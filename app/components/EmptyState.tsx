@@ -10,7 +10,8 @@ interface Props {
   icon: keyof typeof Feather.glyphMap;
   title: string;
   /** What to do next, in one sentence. */
-  note: string;
+  /** Left out when something nearby already says what to do. */
+  note?: string;
   /** Optional button under the note. */
   action?: ReactNode;
 }
@@ -27,7 +28,7 @@ export function EmptyState({ icon, title, note, action }: Props) {
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
-      <Text style={styles.note}>{note}</Text>
+      {!!note && <Text style={styles.note}>{note}</Text>}
       {action}
     </View>
   );

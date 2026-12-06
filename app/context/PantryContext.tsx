@@ -140,10 +140,12 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   };
 
   const putBack = async (names: string[]) => {
-    if (!names.length) return { error: null };
+    // Skips anything already back on the shelf (added again meanwhile).
+    const missing = dedupeNewItems(names, pantry);
+    if (!missing.length) return { error: null };
     const { data, error: insertError } = await supabase
       .from('pantry_items')
-      .insert(names.map((name) => ({ user_id: userId, name })))
+      .insert(missing.map((name: string) => ({ user_id: userId, name })))
       .select('id, name');
     if (!insertError) setPantry((prev) => [...prev, ...(data || [])]);
     return { error: insertError };

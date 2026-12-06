@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Alert, StyleSheet, RefreshControl, AccessibilityInfo } from 'react-native';
+import { ScrollView, View, Alert, StyleSheet, RefreshControl, AccessibilityInfo } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
@@ -21,7 +21,7 @@ import { WaterSheet } from '../../components/profile/WaterSheet';
 import { MealsSection } from '../../components/profile/MealsSection';
 import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../context/ProfileContext';
-import { getMealLogsForDate, localDateString, relogMeals, deleteMealLogs } from '../../lib/mealLogs';
+import { getMealLogsForDate, getYesterdayLogs, localDateString, relogMeals, deleteMealLogs } from '../../lib/mealLogs';
 import { SameAsYesterday } from '../../components/profile/SameAsYesterday';
 import { Toast } from '../../components/Toast';
 import { waterGoalMet } from '../../lib/waterFormat';
@@ -50,6 +50,7 @@ import {
 } from '../../lib/targets';
 import { getLoggingStreak } from '../../lib/streak';
 import { version } from '../../lib/dataVersion';
+import { devHandle } from '../../navigation/devLinking';
 import { reachedMilestone, MILESTONE_NOTE } from '../../lib/milestones';
 import { dayKey } from '../../lib/streakCount';
 import { MilestoneNote } from '../../components/profile/MilestoneNote';
@@ -304,9 +305,12 @@ export function ProfileScreen({ navigation }) {
   // meal-log counter moved since the last count, and there was a last count
   // (not on first load, a refresh with no new log, or a day change).
   const [milestone, setMilestone] = useState(null);
+  // Only ever grows, so closing the note doesn't replay the pill's burst.
+  const [burstKey, setBurstKey] = useState(0);
   // Stable, so the note's close timer isn't restarted by every Profile render.
   const closeMilestone = useCallback(() => setMilestone(null), []);
   const streakSeenRef = useRef(null);
+  const streakRequestRef = useRef(0);
   const logsVersionRef = useRef(null);
   const celebrate = useCallback(
     async (previous, current) => {
@@ -325,6 +329,7 @@ export function ProfileScreen({ navigation }) {
       AsyncStorage.setItem(storageKey, JSON.stringify({ ...celebrated, [reached]: today })).catch(() => {});
       // No haptic: the logging screen already gave one for this log.
       setMilestone({ value: reached, key: Date.now() });
+      setBurstKey((k) => k + 1);
       announce(MILESTONE_NOTE[reached]);
     },
     [userId],
@@ -334,9 +339,11 @@ export function ProfileScreen({ navigation }) {
   // tab switches. A failed count keeps the number already on screen.
   const fetchStreak = useCallback(
     async ({ fresh = false } = {}) => {
+      const request = ++streakRequestRef.current;
       const logsVersion = version('mealLogs');
       const { streak: value, weekDays: week, error } = await getLoggingStreak({ fresh });
-      if (error) return;
+      // A late answer from an older count (e.g. before an Undo) is dropped.
+      if (error || request !== streakRequestRef.current) return;
       const previous = streakSeenRef.current;
       const afterLog = previous != null && logsVersionRef.current != null && logsVersion !== logsVersionRef.current;
       streakSeenRef.current = value;
@@ -354,22 +361,70 @@ export function ProfileScreen({ navigation }) {
   // on true focus transitions. The effect callback itself stays sync (fires
   // the async fetch without returning its promise) since useFocusEffect
   // expects undefined or a cleanup function back, not a Promise.
+  const scrollRef = useRef(null);
+  const previewingRef = useRef(false);
+  // Dev builds only: screenshot previews of the habit features. They set
+  // what's on screen and write nothing.
+  useEffect(() => {
+    if (!devHandle) return undefined;
+    devHandle.preview.milestone = (value) => {
+      setMilestone({ value, key: Date.now() });
+      setBurstKey((k) => k + 1);
+    };
+    devHandle.preview.scrollProfile = (y) => scrollRef.current?.scrollTo({ y, animated: false });
+    devHandle.preview.streak = (run, week) => {
+      setStreak(run);
+      setWeekDays(week);
+    };
+    devHandle.preview.yesterday = () => {
+      previewingRef.current = true;
+      setYesterdayLogs([
+        {
+          id: 'p1',
+          recipe_title: 'Oats, honey and banana',
+          servings_logged: 1,
+          calories_per_serving: 420,
+          protein_g_per_serving: 12,
+          carbs_g_per_serving: 78,
+          fat_g_per_serving: 8,
+        },
+        {
+          id: 'p2',
+          recipe_title: 'Chicken rice bowl',
+          servings_logged: 1,
+          calories_per_serving: 640,
+          protein_g_per_serving: 42,
+          carbs_g_per_serving: 70,
+          fat_g_per_serving: 18,
+        },
+        {
+          id: 'p3',
+          recipe_title: 'Greek yogurt',
+          servings_logged: 1,
+          calories_per_serving: 150,
+          protein_g_per_serving: 15,
+          carbs_g_per_serving: 9,
+          fat_g_per_serving: 5,
+        },
+      ]);
+    };
+    return () => {
+      delete devHandle.preview.milestone;
+      delete devHandle.preview.scrollProfile;
+      delete devHandle.preview.streak;
+      delete devHandle.preview.yesterday;
+    };
+  }, []);
+
   // Same as yesterday: yesterday's meals, kept until a meal log changes or
   // the day does, so it costs a query only when something moved.
   const toastRef = useRef(null);
   const [yesterdayLogs, setYesterdayLogs] = useState([]);
   const [relogging, setRelogging] = useState(false);
-  const yesterdayCacheRef = useRef(null);
   const fetchYesterday = useCallback(async () => {
-    const today = localDateString(new Date());
-    const v = version('mealLogs');
-    const cached = yesterdayCacheRef.current;
-    if (cached && cached.today === today && cached.v === v) return;
-    const { data, error } = await getMealLogsForDate(addDays(new Date(), -1));
-    if (error) return; // No offer rather than a wrong one.
-    yesterdayCacheRef.current = { today, v };
-    setYesterdayLogs(data || []);
-  }, []);
+    const { data, error } = await getYesterdayLogs();
+    if (!error) setYesterdayLogs(data); // No offer rather than a wrong one.
+  }, [setYesterdayLogs]);
 
   useFocusEffect(
     useCallback(() => {
@@ -394,10 +449,18 @@ export function ProfileScreen({ navigation }) {
     }, []),
   );
 
-  const relogYesterday = async () => {
-    if (relogging || !yesterdayLogs.length) return;
+  // A ref, not state, so two taps in one frame can't both get through; and
+  // busy until today's list has reloaded, so the row can't offer the same
+  // meals again in between.
+  const reloggingRef = useRef(false);
+  const relogYesterday = async (meals) => {
+    if (reloggingRef.current || !meals.length) return;
+    if (previewingRef.current) return; // dev previews never write
+    reloggingRef.current = true;
     setRelogging(true);
-    const { data, error } = await relogMeals(userId, yesterdayLogs);
+    const { data, error } = await relogMeals(userId, meals);
+    if (!error) await fetchLogs();
+    reloggingRef.current = false;
     setRelogging(false);
     if (error) {
       toastRef.current?.show({
@@ -407,7 +470,6 @@ export function ProfileScreen({ navigation }) {
       return;
     }
     const ids = (data || []).map((r) => r.id);
-    fetchLogs();
     fetchStreak();
     toastRef.current?.show({
       text: `Logged ${ids.length} meal${ids.length === 1 ? '' : 's'} from yesterday`,
@@ -652,15 +714,15 @@ export function ProfileScreen({ navigation }) {
   const todayTitles = new Set(
     (logsDate === selectedDayKey ? logs : NO_LOGS).map((l) => String(l.recipe_title).toLowerCase()),
   );
-  const showSameAsYesterday =
-    isToday &&
-    logsDate === selectedDayKey &&
-    yesterdayLogs.length > 0 &&
-    yesterdayLogs.some((l) => !todayTitles.has(String(l.recipe_title).toLowerCase()));
+  // Only yesterday's meals that today doesn't have yet, so Log all never
+  // logs something twice and the row's count is true.
+  const missingFromToday = yesterdayLogs.filter((l) => !todayTitles.has(String(l.recipe_title).toLowerCase()));
+  const showSameAsYesterday = isToday && logsDate === selectedDayKey && missingFromToday.length > 0;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]} edges={['top', 'left', 'right']}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[styles.content, { paddingBottom: tabContentPadding(insets.bottom) }]}
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -677,12 +739,17 @@ export function ProfileScreen({ navigation }) {
           isToday={isToday}
           streak={streak}
           weekDays={weekDays}
-          celebrateKey={milestone?.key}
+          celebrateKey={burstKey}
           onPreviousDay={goPrevDay}
           onNextDay={goNextDay}
           onOpenSettings={() => navigation.navigate('Settings')}
         />
-        {milestone && <MilestoneNote milestone={milestone.value} onDone={closeMilestone} />}
+        {/* Overlaid under the top bar: the page below never moves. */}
+        {milestone && (
+          <View style={styles.milestoneOverlay} pointerEvents="box-none">
+            <MilestoneNote milestone={milestone.value} onDone={closeMilestone} />
+          </View>
+        )}
 
         <PreferencesPrompt
           visible={!!profile && !profile.goal && hasTargets}
@@ -766,10 +833,10 @@ export function ProfileScreen({ navigation }) {
             offer={
               showSameAsYesterday ? (
                 <SameAsYesterday
-                  meals={yesterdayLogs.length}
-                  calories={Math.round(sumTotals(yesterdayLogs).calories)}
+                  meals={missingFromToday.length}
+                  calories={Math.round(sumTotals(missingFromToday).calories)}
                   busy={relogging}
-                  onPress={relogYesterday}
+                  onPress={() => relogYesterday(missingFromToday)}
                 />
               ) : null
             }
@@ -827,4 +894,12 @@ const styles = StyleSheet.create({
   training: { marginTop: SPACE.m },
   section: { marginTop: SPACE.xl },
   chipSkeleton: { alignSelf: 'center', marginTop: SPACE.m },
+  // Just under the top bar (content padding + its 44 pt row + a gap).
+  milestoneOverlay: {
+    position: 'absolute',
+    top: SPACE.m + HIT + SPACE.s,
+    left: SPACE.l,
+    right: SPACE.l,
+    zIndex: 1,
+  },
 });

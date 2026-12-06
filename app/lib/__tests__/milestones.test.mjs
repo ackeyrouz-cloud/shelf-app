@@ -21,6 +21,7 @@ test('a later run can earn it again', () => {
 
 test('jumping past several (first load after a backfill) gives the highest once', () => {
   assert.equal(reachedMilestone(2, 31, '2026-12-06', {}), 30);
+  assert.equal(reachedMilestone(2, 6, '2026-12-06', {}), null);
 });
 
 test('every milestone has a note, with no pressure words', () => {

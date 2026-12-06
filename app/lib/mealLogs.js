@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { bump } from './dataVersion';
+import { bump, version } from './dataVersion';
 
 // Local (device) calendar day, not UTC — this is what makes "today's total"
 // and history correct regardless of timezone. Never derive a day from a
@@ -141,6 +141,26 @@ const COPY_COLUMNS = [
   'custom_food_id',
   'is_estimated',
 ];
+
+// Yesterday's meals for "Same as yesterday", cached until a meal log changes
+// or the day does, so Profile only queries when something moved.
+let yesterdayCache = null;
+export async function getYesterdayLogs() {
+  const today = localDateString();
+  const v = version('mealLogs');
+  // Tied to the signed-in user: another account on this phone never sees it.
+  const { data: auth } = await supabase.auth.getSession();
+  const userId = auth?.session?.user?.id ?? null;
+  if (yesterdayCache && yesterdayCache.userId === userId && yesterdayCache.today === today && yesterdayCache.v === v) {
+    return { data: yesterdayCache.data, error: null };
+  }
+  const now = new Date();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const { data, error } = await getMealLogsForDate(yesterday);
+  if (error) return { data: [], error };
+  yesterdayCache = { userId, today, v, data: data || [] };
+  return { data: yesterdayCache.data, error: null };
+}
 
 // "Same as yesterday": logs copies of the given meals to today, in one
 // insert (all or nothing). Returns the new rows so they can be undone.

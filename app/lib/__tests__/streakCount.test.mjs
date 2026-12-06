@@ -20,8 +20,8 @@ function fakeTable(loggedDays, logsPerDay = 3) {
 }
 const run = (from, n) => Array.from({ length: n }, (_, i) => addDays(from, -i));
 
-test('nothing logged for three days: no run', async () => {
-  const { fetchDays } = fakeTable([addDays(TODAY, -3)]);
+test('nothing logged since Friday (Sat, Sun, Mon missed): no run', async () => {
+  const { fetchDays } = fakeTable([addDays(TODAY, -4)]);
   assert.equal((await countStreak(fetchDays, TODAY)).streak, 0);
 });
 
@@ -86,4 +86,19 @@ test('a failed query reports the error and the count so far', async () => {
   const { streak, error } = await countStreak(fetchDays, TODAY);
   assert.ok(error);
   assert.equal(streak, 60);
+});
+
+test("a missed Sunday and Monday are two weeks' rest days: the run continues", async () => {
+  // Today Tue 1 Dec logged; Mon 30 Nov and Sun 29 Nov missed; 10 days before.
+  const days = [TODAY, ...run(addDays(TODAY, -3), 10)];
+  const { fetchDays } = fakeTable(days);
+  assert.equal((await countStreak(fetchDays, TODAY)).streak, 11);
+});
+
+test('two missed days inside one week still end the run', async () => {
+  // Today Tue 1 Dec logged... use Thu 3 Dec: Wed 2 and Tue 1 missed (same week).
+  const thu = addDays(TODAY, 2);
+  const days = [thu, ...run(addDays(TODAY, -1), 10)];
+  const { fetchDays } = fakeTable(days);
+  assert.equal((await countStreak(fetchDays, thu)).streak, 1);
 });

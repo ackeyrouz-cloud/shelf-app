@@ -26,14 +26,21 @@ export const Toast = forwardRef(function Toast(_props, ref) {
   const timerRef = useRef(null);
   const onUndoRef = useRef(null);
 
+  const clearRef = useRef(null);
+  // Hidden means gone: the action is dropped at once and the view unmounts
+  // after the fade, so an invisible Undo can never be tapped later.
   const hide = () => {
+    onUndoRef.current = null;
     translateY.value = withSpring(80, SPRING);
     opacity.value = withTiming(0, { duration: 180 });
+    if (clearRef.current) clearTimeout(clearRef.current);
+    clearRef.current = setTimeout(() => setContent(null), 220);
   };
 
   useImperativeHandle(ref, () => ({
     show: ({ text, actionLabel, onAction, haptic = Haptics.NotificationFeedbackType.Success }) => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (clearRef.current) clearTimeout(clearRef.current);
       onUndoRef.current = onAction || null;
       setContent({ text, actionLabel });
       if (haptic) Haptics.notificationAsync(haptic);
@@ -46,14 +53,16 @@ export const Toast = forwardRef(function Toast(_props, ref) {
   useEffect(
     () => () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (clearRef.current) clearTimeout(clearRef.current);
     },
     [],
   );
 
   const handleAction = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    onUndoRef.current?.();
+    const action = onUndoRef.current;
     hide();
+    action?.();
   };
 
   const animatedStyle = useAnimatedStyle(() => ({

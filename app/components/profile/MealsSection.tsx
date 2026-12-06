@@ -96,7 +96,7 @@ export function MealsSection({ heading, isToday, loading, error, logs, freshIds,
         />
       </View>
 
-      {!loading && offer}
+      {!loading && !!offer && <View style={styles.offer}>{offer}</View>}
 
       {loading ? (
         <View style={[styles.card, styles.loading]} accessible accessibilityLabel="Loading meals">
@@ -114,7 +114,8 @@ export function MealsSection({ heading, isToday, loading, error, logs, freshIds,
               <EmptyState
                 icon="coffee"
                 title="Your first meal goes here"
-                note="Tap Log meal to search, scan or describe what you ate."
+                // With Same as yesterday above, one instruction is enough.
+                note={offer ? undefined : 'Tap Log meal to search, scan or describe what you ate.'}
               />
             ) : (
               <EmptyState icon="calendar" title="Nothing logged this day" note="Meals you log are added to today." />
@@ -148,6 +149,7 @@ export function MealsSection({ heading, isToday, loading, error, logs, freshIds,
 
 function makeStyles(colors: ThemeColors) {
   return StyleSheet.create({
+    offer: { marginTop: SPACE.m },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.m },
     heading: { flexShrink: 1, fontFamily: FONTS.displayExtraBold, fontSize: TYPE.body, color: colors.ink },
     card: {

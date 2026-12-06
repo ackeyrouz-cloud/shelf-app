@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import type { ThemeColors } from '../../theme/colors';
 import { FONTS } from '../../theme/fonts';
-import { HIT, RADIUS, SPACE, TYPE } from '../../theme/layout';
+import { HIT_LARGE, RADIUS, SPACE, TYPE } from '../../theme/layout';
 import { Icon } from '../Icon';
 import { SpringPressable } from '../SpringPressable';
 
@@ -24,7 +24,7 @@ export function SameAsYesterday({ meals, calories, busy, onPress }: Props) {
     <SpringPressable
       onPress={onPress}
       disabled={busy}
-      style={[styles.row, busy && styles.busy]}
+      style={styles.row}
       accessible
       accessibilityRole="button"
       accessibilityLabel={`Log the same as yesterday: ${meals} meals, ${calories} calories`}
@@ -47,14 +47,13 @@ function makeStyles(colors: ThemeColors) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: SPACE.m,
-      minHeight: HIT + SPACE.m,
+      minHeight: HIT_LARGE,
       paddingHorizontal: SPACE.m,
       marginBottom: SPACE.s,
       borderRadius: RADIUS.card,
       backgroundColor: colors.chip,
     },
-    busy: { opacity: 0.6 },
-    text: { flex: 1, gap: SPACE.xs / 2 },
+    text: { flex: 1, gap: SPACE.xs },
     title: { fontFamily: FONTS.bodyBold, fontSize: TYPE.body, color: colors.ink },
     summary: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted },
     action: { fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.accentText },
