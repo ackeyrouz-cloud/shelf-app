@@ -118,6 +118,47 @@ export async function getMealLogsForDate(date) {
     .order('logged_at', { ascending: true });
 }
 
+// The columns a log is made of (everything but its id, owner, day and time),
+// so a copy is the same meal: same name, servings, macros and source.
+const COPY_COLUMNS = [
+  'recipe_title',
+  'servings_logged',
+  'calories_per_serving',
+  'protein_g_per_serving',
+  'carbs_g_per_serving',
+  'fat_g_per_serving',
+  'fiber_g_per_serving',
+  'source',
+  'base_calories_per_100',
+  'base_protein_g_per_100',
+  'base_carbs_g_per_100',
+  'base_fat_g_per_100',
+  'base_fiber_g_per_100',
+  'quantity',
+  'quantity_unit',
+  'off_code',
+  'usda_id',
+  'custom_food_id',
+  'is_estimated',
+];
+
+// "Same as yesterday": logs copies of the given meals to today, in one
+// insert (all or nothing). Returns the new rows so they can be undone.
+export async function relogMeals(userId, logs) {
+  const rows = logs.map((log) => {
+    const row = { user_id: userId, log_date: localDateString() };
+    for (const c of COPY_COLUMNS) row[c] = log[c] ?? null;
+    row.is_estimated = !!log.is_estimated;
+    return row;
+  });
+  return bumpOnSuccess(supabase.from('meal_logs').insert(rows).select());
+}
+
+// Undo for a batch of logs (Same as yesterday, Cooked it).
+export async function deleteMealLogs(ids) {
+  return bumpOnSuccess(supabase.from('meal_logs').delete().in('id', ids));
+}
+
 export async function updateMealLogServings(id, servings) {
   return bumpOnSuccess(supabase.from('meal_logs').update({ servings_logged: servings }).eq('id', id).select().single());
 }

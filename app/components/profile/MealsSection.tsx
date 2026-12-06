@@ -23,6 +23,8 @@ interface Props {
   freshIds: Set<string>;
   onLogMeal: () => void;
   onChanged: () => void;
+  /** Shown above the list on today, e.g. Same as yesterday. */
+  offer?: React.ReactNode;
 }
 
 const ARRIVE = FadeInDown.duration(DURATION.enter);
@@ -74,7 +76,7 @@ function MealRow({
   );
 }
 
-export function MealsSection({ heading, isToday, loading, error, logs, freshIds, onLogMeal, onChanged }: Props) {
+export function MealsSection({ heading, isToday, loading, error, logs, freshIds, onLogMeal, onChanged, offer }: Props) {
   const { colors } = useTheme();
   const common = useCommonStyles();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -93,6 +95,8 @@ export function MealsSection({ heading, isToday, loading, error, logs, freshIds,
           accessibilityLabel={isToday ? 'Log a meal' : 'Log a meal for today'}
         />
       </View>
+
+      {!loading && offer}
 
       {loading ? (
         <View style={[styles.card, styles.loading]} accessible accessibilityLabel="Loading meals">

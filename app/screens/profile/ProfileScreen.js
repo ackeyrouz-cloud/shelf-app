@@ -21,7 +21,9 @@ import { WaterSheet } from '../../components/profile/WaterSheet';
 import { MealsSection } from '../../components/profile/MealsSection';
 import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../context/ProfileContext';
-import { getMealLogsForDate, localDateString } from '../../lib/mealLogs';
+import { getMealLogsForDate, localDateString, relogMeals, deleteMealLogs } from '../../lib/mealLogs';
+import { SameAsYesterday } from '../../components/profile/SameAsYesterday';
+import { Toast } from '../../components/Toast';
 import { waterGoalMet } from '../../lib/waterFormat';
 import {
   quickAddAmounts,
@@ -352,14 +354,32 @@ export function ProfileScreen({ navigation }) {
   // on true focus transitions. The effect callback itself stays sync (fires
   // the async fetch without returning its promise) since useFocusEffect
   // expects undefined or a cleanup function back, not a Promise.
+  // Same as yesterday: yesterday's meals, kept until a meal log changes or
+  // the day does, so it costs a query only when something moved.
+  const toastRef = useRef(null);
+  const [yesterdayLogs, setYesterdayLogs] = useState([]);
+  const [relogging, setRelogging] = useState(false);
+  const yesterdayCacheRef = useRef(null);
+  const fetchYesterday = useCallback(async () => {
+    const today = localDateString(new Date());
+    const v = version('mealLogs');
+    const cached = yesterdayCacheRef.current;
+    if (cached && cached.today === today && cached.v === v) return;
+    const { data, error } = await getMealLogsForDate(addDays(new Date(), -1));
+    if (error) return; // No offer rather than a wrong one.
+    yesterdayCacheRef.current = { today, v };
+    setYesterdayLogs(data || []);
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       fetchLogs();
       fetchWater();
       fetchStreak();
+      fetchYesterday();
       fetchTrainingTypes();
       fetchTrainingWeek();
-    }, [fetchLogs, fetchWater, fetchStreak, fetchTrainingTypes, fetchTrainingWeek]),
+    }, [fetchLogs, fetchWater, fetchStreak, fetchYesterday, fetchTrainingTypes, fetchTrainingWeek]),
   );
 
   // Separate and stable: changing day must not replay the entrance, or the
@@ -373,6 +393,38 @@ export function ProfileScreen({ navigation }) {
       setFocusKey((k) => k + 1);
     }, []),
   );
+
+  const relogYesterday = async () => {
+    if (relogging || !yesterdayLogs.length) return;
+    setRelogging(true);
+    const { data, error } = await relogMeals(userId, yesterdayLogs);
+    setRelogging(false);
+    if (error) {
+      toastRef.current?.show({
+        text: "Couldn't log yesterday's meals. Check your connection and try again.",
+        haptic: Haptics.NotificationFeedbackType.Warning,
+      });
+      return;
+    }
+    const ids = (data || []).map((r) => r.id);
+    fetchLogs();
+    fetchStreak();
+    toastRef.current?.show({
+      text: `Logged ${ids.length} meal${ids.length === 1 ? '' : 's'} from yesterday`,
+      actionLabel: 'Undo',
+      onAction: async () => {
+        const { error: undoError } = await deleteMealLogs(ids);
+        if (undoError) {
+          toastRef.current?.show({
+            text: "Couldn't undo. You can remove them from today's meals.",
+            haptic: Haptics.NotificationFeedbackType.Warning,
+          });
+        }
+        fetchLogs();
+        fetchStreak();
+      },
+    });
+  };
 
   // An edit or delete on Profile can change today's streak too.
   const handleMealsChanged = () => {
@@ -596,6 +648,16 @@ export function ProfileScreen({ navigation }) {
     },
   ];
 
+  // Offered on today when yesterday had meals that today doesn't have yet.
+  const todayTitles = new Set(
+    (logsDate === selectedDayKey ? logs : NO_LOGS).map((l) => String(l.recipe_title).toLowerCase()),
+  );
+  const showSameAsYesterday =
+    isToday &&
+    logsDate === selectedDayKey &&
+    yesterdayLogs.length > 0 &&
+    yesterdayLogs.some((l) => !todayTitles.has(String(l.recipe_title).toLowerCase()));
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]} edges={['top', 'left', 'right']}>
       <ScrollView
@@ -701,10 +763,21 @@ export function ProfileScreen({ navigation }) {
             logs={logsDate === selectedDayKey ? logs : NO_LOGS}
             freshIds={freshLogIds}
             onLogMeal={() => navigation.navigate('LogMealMethod')}
+            offer={
+              showSameAsYesterday ? (
+                <SameAsYesterday
+                  meals={yesterdayLogs.length}
+                  calories={Math.round(sumTotals(yesterdayLogs).calories)}
+                  busy={relogging}
+                  onPress={relogYesterday}
+                />
+              ) : null
+            }
             onChanged={handleMealsChanged}
           />
         </Animated.View>
       </ScrollView>
+      <Toast ref={toastRef} />
 
       <TrainingSheet
         visible={trainingSheetOpen}
