@@ -78,6 +78,23 @@ export function SettingsScreen({ navigation }) {
     }
   };
 
+  // Rewards preferences: optimistic, rolled back (and said so) if the save fails.
+  const saveRewardsPref = async (field, next) => {
+    Haptics.selectionAsync();
+    const previous = profile?.[field];
+    setProfile({ ...profile, [field]: next });
+    const { error } = await supabase
+      .from('profiles')
+      .update({ [field]: next })
+      .eq('id', userId);
+    if (error) {
+      setProfile({ ...profile, [field]: previous });
+      Alert.alert("Couldn't save that", 'Check your connection and try again.');
+    }
+  };
+  const hideRewards = !!profile?.hide_rewards;
+  const recapOn = profile?.recap_enabled !== false;
+
   const saveNotificationsPref = async (next) => {
     const previous = !!profile?.notifications_enabled;
     setProfile({ ...profile, notifications_enabled: next });
@@ -186,6 +203,45 @@ export function SettingsScreen({ navigation }) {
                 accessibilityLabel="Toggle notifications"
               />
             )}
+          </View>
+        </View>
+
+        <Text style={common.filterTitle}>Rewards</Text>
+        <View style={[common.card, { paddingVertical: 4 }]}>
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: colors.chip }]}>
+              <Feather name="eye-off" size={18} color={colors.ink} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowLabel}>Hide streaks and rewards</Text>
+              <Text style={styles.rowSublabel}>Logging works the same. Nothing is deleted.</Text>
+            </View>
+            <Switch
+              value={hideRewards}
+              onValueChange={(next) => saveRewardsPref('hide_rewards', next)}
+              trackColor={{ false: colors.hairline, true: colors.solid }}
+              thumbColor={colors.surface}
+              accessibilityLabel="Hide streaks and rewards"
+            />
+          </View>
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: colors.chip }]}>
+              <Feather name="calendar" size={18} color={colors.ink} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowLabel}>Sunday recap</Text>
+              <Text style={styles.rowSublabel}>
+                {hideRewards ? 'Hidden with rewards' : 'A look back at your week, in the app'}
+              </Text>
+            </View>
+            <Switch
+              value={recapOn && !hideRewards}
+              disabled={hideRewards}
+              onValueChange={(next) => saveRewardsPref('recap_enabled', next)}
+              trackColor={{ false: colors.hairline, true: colors.solid }}
+              thumbColor={colors.surface}
+              accessibilityLabel="Sunday recap"
+            />
           </View>
         </View>
 

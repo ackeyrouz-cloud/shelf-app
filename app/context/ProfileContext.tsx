@@ -34,6 +34,10 @@ export interface Profile {
   macro_fat_pct?: number | null;
   unit_system: 'metric' | 'imperial';
   notifications_enabled: boolean;
+  /** Hides the streak, jars, milestones, day-logged and recap. Logging is unchanged. */
+  hide_rewards?: boolean | null;
+  /** In-app Sunday recap. */
+  recap_enabled?: boolean | null;
   created_at: string;
   updated_at: string;
 }

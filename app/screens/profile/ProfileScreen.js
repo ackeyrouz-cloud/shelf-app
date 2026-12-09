@@ -101,6 +101,12 @@ function dateLabel(date) {
 
 export function ProfileScreen({ navigation }) {
   const { profile } = useProfile();
+  // Settings > Hide streaks and rewards: logging is unchanged, rewards hidden.
+  const hideRewards = !!profile?.hide_rewards;
+  const hideRewardsRef = useRef(hideRewards);
+  useEffect(() => {
+    hideRewardsRef.current = hideRewards;
+  }, [hideRewards]);
   const { userId } = useAuth();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -358,7 +364,7 @@ export function ProfileScreen({ navigation }) {
       const afterLog = previous != null && logsVersionRef.current != null && logsVersion !== logsVersionRef.current;
       streakSeenRef.current = total;
       logsVersionRef.current = logsVersion;
-      if (afterLog) celebrate(previous, total);
+      if (afterLog && !hideRewardsRef.current) celebrate(previous, total);
     },
     [celebrate],
   );
@@ -745,15 +751,15 @@ export function ProfileScreen({ navigation }) {
         <TopBar
           dayLabel={dateLabel(selectedDate)}
           isToday={isToday}
-          streak={streak}
-          weekDays={weekDays}
+          streak={hideRewards ? 0 : streak}
+          weekDays={hideRewards ? 0 : weekDays}
           celebrateKey={burstKey}
           onPreviousDay={goPrevDay}
           onNextDay={goNextDay}
           onOpenSettings={() => navigation.navigate('Settings')}
         />
         {/* Overlaid under the top bar: the page below never moves. */}
-        {milestone && (
+        {milestone && !hideRewards && (
           <View style={styles.milestoneOverlay} pointerEvents="box-none">
             <MilestoneNote milestone={milestone.value} onDone={closeMilestone} />
           </View>
