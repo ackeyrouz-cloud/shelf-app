@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View, Alert, StyleSheet, RefreshControl, AccessibilityInfo } from 'react-native';
+import { ScrollView, View, Text, Alert, StyleSheet, RefreshControl, AccessibilityInfo } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../context/ThemeContext';
-import { CHIP_SKELETON_WIDTH, HIT, RADIUS, SPACE, tabContentPadding } from '../../theme/layout';
+import { FONTS } from '../../theme/fonts';
+import { CHIP_SKELETON_WIDTH, HIT, RADIUS, SPACE, TYPE, tabContentPadding } from '../../theme/layout';
 import { DURATION, STAGGER_MS } from '../../theme/motion';
 import { PreferencesPrompt } from '../../components/PreferencesPrompt';
 import { TopBar } from '../../components/profile/TopBar';
@@ -53,7 +54,11 @@ import { version } from '../../lib/dataVersion';
 import { devHandle } from '../../navigation/devLinking';
 import { reachedMilestone, MILESTONE_NOTE } from '../../lib/milestones';
 import { getKitchenDayCounts } from '../../lib/kitchenDays';
-import { kitchenDayTotal } from '../../lib/shelf';
+import { isDayLogged, markDayLogged } from '../../lib/loggedDays';
+import { DayLoggedSheet } from '../../components/profile/DayLoggedSheet';
+import { kitchenDayTotal, nextUnlock } from '../../lib/shelf';
+import { Icon } from '../../components/Icon';
+import { SpringPressable } from '../../components/SpringPressable';
 import { dayKey } from '../../lib/streakCount';
 import { MilestoneNote } from '../../components/profile/MilestoneNote';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -176,6 +181,20 @@ export function ProfileScreen({ navigation }) {
 
   const [streak, setStreak] = useState(0);
   const [weekDays, setWeekDays] = useState(0);
+  const [kitchenTotal, setKitchenTotal] = useState(0);
+  // "That's my day": optional; never counted toward jars, days or the streak.
+  const [dayLogged, setDayLogged] = useState(false);
+  const [dayLoggedOpen, setDayLoggedOpen] = useState(false);
+  const [markingDay, setMarkingDay] = useState(false);
+  const dayLoggedDayRef = useRef(null);
+  const fetchDayLogged = useCallback(async () => {
+    const today = localDateString(new Date());
+    if (dayLoggedDayRef.current === today) return; // already logged today: nothing to ask
+    const { logged, error } = await isDayLogged();
+    if (error) return;
+    setDayLogged(logged);
+    if (logged) dayLoggedDayRef.current = today;
+  }, []);
   const [refreshing, setRefreshing] = useState(false);
 
   // Keys the cards below: bumping it replays their staggered entrance and
@@ -360,6 +379,7 @@ export function ProfileScreen({ navigation }) {
       if (daysError) return;
       // Milestones and unlocks: total kitchen days, only after a real log.
       const total = kitchenDayTotal(counts);
+      setKitchenTotal(total);
       const previous = streakSeenRef.current;
       const afterLog = previous != null && logsVersionRef.current != null && logsVersion !== logsVersionRef.current;
       streakSeenRef.current = total;
@@ -446,9 +466,10 @@ export function ProfileScreen({ navigation }) {
       fetchWater();
       fetchStreak();
       fetchYesterday();
+      fetchDayLogged();
       fetchTrainingTypes();
       fetchTrainingWeek();
-    }, [fetchLogs, fetchWater, fetchStreak, fetchYesterday, fetchTrainingTypes, fetchTrainingWeek]),
+    }, [fetchLogs, fetchWater, fetchStreak, fetchYesterday, fetchDayLogged, fetchTrainingTypes, fetchTrainingWeek]),
   );
 
   // Separate and stable: changing day must not replay the entrance, or the
@@ -500,6 +521,24 @@ export function ProfileScreen({ navigation }) {
         fetchStreak();
       },
     });
+  };
+
+  const markToday = async () => {
+    if (markingDay) return;
+    setMarkingDay(true);
+    const { error } = await markDayLogged();
+    setMarkingDay(false);
+    if (error) {
+      toastRef.current?.show({
+        text: "Couldn't close the day. Your meals are saved; try again later.",
+        haptic: Haptics.NotificationFeedbackType.Warning,
+      });
+      return;
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    dayLoggedDayRef.current = localDateString(new Date());
+    setDayLogged(true);
+    setDayLoggedOpen(true);
   };
 
   // An edit or delete on Profile can change today's streak too.
@@ -731,6 +770,7 @@ export function ProfileScreen({ navigation }) {
   // Only yesterday's meals that today doesn't have yet, so Log all never
   // logs something twice and the row's count is true.
   const missingFromToday = yesterdayLogs.filter((l) => !todayTitles.has(String(l.recipe_title).toLowerCase()));
+  const todayMeals = isToday && logsDate === selectedDayKey ? logs.length : 0;
   const showSameAsYesterday = isToday && logsDate === selectedDayKey && missingFromToday.length > 0;
 
   return (
@@ -844,6 +884,36 @@ export function ProfileScreen({ navigation }) {
             logs={logsDate === selectedDayKey ? logs : NO_LOGS}
             freshIds={freshLogIds}
             onLogMeal={() => navigation.navigate('LogMealMethod')}
+            footer={
+              isToday && !hideRewards && todayMeals > 0 ? (
+                dayLogged ? (
+                  <View
+                    style={[styles.dayChip, { backgroundColor: colors.chip }]}
+                    accessible
+                    accessibilityLabel="Day logged"
+                  >
+                    <Icon name="check" size={TYPE.small} color={colors.ink} />
+                    <Text style={{ fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.ink }}>
+                      Day logged
+                    </Text>
+                  </View>
+                ) : (
+                  <SpringPressable
+                    onPress={markToday}
+                    disabled={markingDay}
+                    style={[styles.dayChip, { backgroundColor: colors.chip }]}
+                    accessible
+                    accessibilityRole="button"
+                    accessibilityLabel="That's my day: close today. Optional."
+                    onAccessibilityTap={markToday}
+                  >
+                    <Text style={{ fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.ink }}>
+                      {markingDay ? 'Closing…' : 'That’s my day'}
+                    </Text>
+                  </SpringPressable>
+                )
+              ) : null
+            }
             offer={
               showSameAsYesterday ? (
                 <SameAsYesterday
@@ -858,6 +928,12 @@ export function ProfileScreen({ navigation }) {
           />
         </Animated.View>
       </ScrollView>
+      <DayLoggedSheet
+        visible={dayLoggedOpen}
+        meals={todayMeals}
+        next={nextUnlock(kitchenTotal)}
+        onClose={() => setDayLoggedOpen(false)}
+      />
       <Toast ref={toastRef} />
 
       <TrainingSheet
@@ -909,6 +985,14 @@ const styles = StyleSheet.create({
   section: { marginTop: SPACE.xl },
   chipSkeleton: { alignSelf: 'center', marginTop: SPACE.m },
   // Just under the top bar (content padding + its 44 pt row + a gap).
+  dayChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.xs,
+    minHeight: HIT,
+    paddingHorizontal: SPACE.m,
+    borderRadius: RADIUS.pill,
+  },
   milestoneOverlay: {
     position: 'absolute',
     top: SPACE.m + HIT + SPACE.s,

@@ -2,11 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { JarShelf } from '../../components/shelf/JarShelf';
 import { getKitchenDayCounts } from '../../lib/kitchenDays';
-import { jarsFrom, kitchenDayTotal, nextUnlock, unlockedItems } from '../../lib/shelf';
+import { countByDay, jarsFrom, kitchenDayTotal, nextUnlock, unlockedItems } from '../../lib/shelf';
 import { localDateString } from '../../lib/mealLogs';
 import { useProfile } from '../../context/ProfileContext';
 import { devHandle } from '../../navigation/devLinking';
-import { countByDay } from '../../lib/shelf';
 import {
   ScrollView,
   View,

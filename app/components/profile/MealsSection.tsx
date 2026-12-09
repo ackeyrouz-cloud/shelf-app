@@ -25,6 +25,8 @@ interface Props {
   onChanged: () => void;
   /** Shown above the list on today, e.g. Same as yesterday. */
   offer?: React.ReactNode;
+  /** Under the list on today, e.g. That's my day. */
+  footer?: React.ReactNode;
 }
 
 const ARRIVE = FadeInDown.duration(DURATION.enter);
@@ -76,7 +78,18 @@ function MealRow({
   );
 }
 
-export function MealsSection({ heading, isToday, loading, error, logs, freshIds, onLogMeal, onChanged, offer }: Props) {
+export function MealsSection({
+  heading,
+  isToday,
+  loading,
+  error,
+  logs,
+  freshIds,
+  onLogMeal,
+  onChanged,
+  offer,
+  footer,
+}: Props) {
   const { colors } = useTheme();
   const common = useCommonStyles();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -138,6 +151,8 @@ export function MealsSection({ heading, isToday, loading, error, logs, freshIds,
         </View>
       )}
 
+      {!loading && !!footer && <View style={styles.footer}>{footer}</View>}
+
       {!!error && (
         <View style={common.errorBox}>
           <Text style={common.errorText}>{error}</Text>
@@ -150,6 +165,7 @@ export function MealsSection({ heading, isToday, loading, error, logs, freshIds,
 function makeStyles(colors: ThemeColors) {
   return StyleSheet.create({
     offer: { marginTop: SPACE.m },
+    footer: { marginTop: SPACE.s, alignItems: 'flex-start' },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.m },
     heading: { flexShrink: 1, fontFamily: FONTS.displayExtraBold, fontSize: TYPE.body, color: colors.ink },
     card: {
