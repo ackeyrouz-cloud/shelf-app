@@ -188,6 +188,8 @@ export function ProfileScreen({ navigation }) {
   const [awayDays, setAwayDays] = useState(0);
   // Sunday recap: in the app only, on Sundays, if on and rewards aren't hidden.
   const [recapPreview, setRecapPreview] = useState(false);
+  const [welcomePreview, setWelcomePreview] = useState(false); // dev screenshots only
+  const [previewMeals, setPreviewMeals] = useState(null); // dev screenshots only
   const [welcomeClosedDay, setWelcomeClosedDay] = useState(null);
   useEffect(() => {
     AsyncStorage.getItem('shelf.welcomeClosed')
@@ -423,8 +425,12 @@ export function ProfileScreen({ navigation }) {
       setMilestone({ value, key: Date.now() });
       setBurstKey((k) => k + 1);
     };
-    devHandle.preview.welcome = (days) => setAwayDays(days);
+    devHandle.preview.welcome = (days) => {
+      setAwayDays(days);
+      setWelcomePreview(true);
+    };
     devHandle.preview.recapCard = () => setRecapPreview(true);
+    devHandle.preview.todayMeals = (n) => setPreviewMeals(n);
     devHandle.preview.dayLogged = () => setDayLoggedOpen(true);
     devHandle.preview.dayLoggedClose = () => setDayLoggedOpen(false);
     devHandle.preview.scrollProfile = (y) => scrollRef.current?.scrollTo({ y, animated: false });
@@ -470,6 +476,7 @@ export function ProfileScreen({ navigation }) {
       delete devHandle.preview.welcome;
       delete devHandle.preview.recapCard;
       delete devHandle.preview.dayLogged;
+      delete devHandle.preview.todayMeals;
       delete devHandle.preview.dayLoggedClose;
       delete devHandle.preview.streak;
       delete devHandle.preview.yesterday;
@@ -796,7 +803,7 @@ export function ProfileScreen({ navigation }) {
   // Only yesterday's meals that today doesn't have yet, so Log all never
   // logs something twice and the row's count is true.
   const missingFromToday = yesterdayLogs.filter((l) => !todayTitles.has(String(l.recipe_title).toLowerCase()));
-  const todayMeals = isToday && logsDate === selectedDayKey ? logs.length : 0;
+  const todayMeals = previewMeals ?? (isToday && logsDate === selectedDayKey ? logs.length : 0);
   const showSameAsYesterday = isToday && logsDate === selectedDayKey && missingFromToday.length > 0;
 
   return (
@@ -824,7 +831,7 @@ export function ProfileScreen({ navigation }) {
           onNextDay={goNextDay}
           onOpenSettings={() => navigation.navigate('Settings')}
         />
-        {isToday && awayDays >= 2 && todayMeals === 0 && welcomeClosedDay !== selectedDayKey && (
+        {isToday && awayDays >= 2 && (todayMeals === 0 || welcomePreview) && welcomeClosedDay !== selectedDayKey && (
           <WelcomeBack
             restCovered={!hideRewards && streak > 0}
             onFindMeal={() => navigation.navigate('Recipes')}
