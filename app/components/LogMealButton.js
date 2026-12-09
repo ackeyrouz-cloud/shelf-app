@@ -7,6 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { usePantry } from '../context/PantryContext';
 import { logMeal, deleteMealLogs } from '../lib/mealLogs';
+import { stampRecipe, unstampRecipe } from '../lib/cookbook';
 import { BottomSheet } from './BottomSheet';
 import { Icon } from './Icon';
 import { SpringPressable } from './SpringPressable';
@@ -137,13 +138,20 @@ export function LogMealButton({ recipe }) {
     // matched against real items: its ids don't exist in the pantry).
     const takenItems = previewShelf ? [] : shelf.filter((p) => takeIds.includes(p.id));
     const { error: shelfError } = await takeItems(takenItems.map((p) => p.id));
+    // Stamp the cookbook. A failed stamp never blocks the log; it's said.
+    const { error: stampError } = await stampRecipe(recipe);
     setSaving(false);
     setOpen(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setUndo({
       logId: data?.id,
       names: shelfError ? [] : takenItems.map((p) => p.name),
-      note: shelfError ? "Logged. Your shelf didn't update." : 'Logged',
+      stamped: !stampError,
+      note: shelfError
+        ? "Logged. Your shelf didn't update."
+        : stampError
+          ? "Logged. Your cookbook didn't update."
+          : 'Logged and stamped',
       until: Date.now() + UNDO_MS,
     });
     clearTimeout(undoTimer.current);
@@ -166,6 +174,22 @@ export function LogMealButton({ recipe }) {
       });
       undoTimer.current = setTimeout(() => setUndo(null), UNDO_MS);
       return;
+    }
+    if (current.stamped) {
+      const { error: stampError } = await unstampRecipe(recipe.title);
+      if (stampError) {
+        const { error: backError } = await putBack(current.names);
+        setUndo({
+          logId: null,
+          names: [],
+          note: backError
+            ? "Meal removed. The stamp and your shelf items didn't change back."
+            : 'Meal removed. The cookbook stamp stayed.',
+          until: Date.now() + UNDO_MS,
+        });
+        undoTimer.current = setTimeout(() => setUndo(null), UNDO_MS);
+        return;
+      }
     }
     const { error: shelfError } = await putBack(current.names);
     if (shelfError) {

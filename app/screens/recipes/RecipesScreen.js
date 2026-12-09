@@ -15,6 +15,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { SpringPressable } from '../../components/SpringPressable';
 import { usePantry } from '../../context/PantryContext';
 import { useProfile } from '../../context/ProfileContext';
+import { RADIUS, SPACE, TYPE } from '../../theme/layout';
 import { getAuthHeaders } from '../../lib/supabase';
 import { DIETS, DIET_CONFLICTS, TIMES, SERVINGS, dietLabel } from '../../lib/diets';
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, TIMEOUT_MESSAGE, OVERLOADED_MESSAGE } from '../../lib/config';
@@ -27,6 +28,7 @@ import { getTrainingContextForDate } from '../../lib/trainingDay';
 export function RecipesScreen({ navigation, onAssign }) {
   const { pantry } = usePantry();
   const { profile } = useProfile();
+  const hideRewards = !!profile?.hide_rewards;
   const { colors } = useTheme();
   const common = useCommonStyles();
 
@@ -240,6 +242,33 @@ export function RecipesScreen({ navigation, onAssign }) {
             </View>
             <Feather name="chevron-right" size={18} color={colors.inkMuted} />
           </SpringPressable>
+          {!hideRewards && (
+            <SpringPressable
+              onPress={() => navigation.navigate('Cookbook')}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: SPACE.m,
+                backgroundColor: colors.chip,
+                borderRadius: RADIUS.card,
+                padding: SPACE.m,
+                marginBottom: SPACE.l,
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Your cookbook"
+            >
+              <Feather name="book-open" size={TYPE.body} color={colors.ink} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: FONTS.bodyBold, fontSize: TYPE.body, color: colors.ink }}>
+                  Your cookbook
+                </Text>
+                <Text style={{ fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted }}>
+                  Every recipe you’ve cooked, stamped
+                </Text>
+              </View>
+              <Feather name="chevron-right" size={TYPE.body} color={colors.inkMuted} />
+            </SpringPressable>
+          )}
         </>
       )}
 

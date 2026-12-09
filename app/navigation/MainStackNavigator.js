@@ -17,6 +17,7 @@ import { BarcodeScannerScreen } from '../screens/logging/BarcodeScannerScreen';
 import { DescribeMealScreen } from '../screens/logging/DescribeMealScreen';
 import { PhotoMealScreen } from '../screens/logging/PhotoMealScreen';
 import { WeekPlanScreen } from '../screens/planning/WeekPlanScreen';
+import { CookbookScreen } from '../screens/recipes/CookbookScreen';
 import { AssignMealScreen } from '../screens/planning/AssignMealScreen';
 import { ShoppingListScreen } from '../screens/planning/ShoppingListScreen';
 
@@ -60,6 +61,7 @@ export function MainStackNavigator() {
       <Stack.Screen name="PhotoMeal" component={PhotoMealScreen} />
 
       <Stack.Screen name="WeekPlan" component={WeekPlanScreen} />
+      <Stack.Screen name="Cookbook" component={CookbookScreen} />
       <Stack.Screen
         name="AssignMeal"
         component={AssignMealScreen}
