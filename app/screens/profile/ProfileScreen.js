@@ -22,7 +22,16 @@ import { WaterSheet } from '../../components/profile/WaterSheet';
 import { MealsSection } from '../../components/profile/MealsSection';
 import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../context/ProfileContext';
-import { getMealLogsForDate, getYesterdayLogs, localDateString, relogMeals, deleteMealLogs } from '../../lib/mealLogs';
+import {
+  getMealLogsForDate,
+  getYesterdayLogs,
+  getLogAgainFoods,
+  localDateString,
+  relogMeals,
+  deleteMealLogs,
+} from '../../lib/mealLogs';
+import { foodFromRecentLog } from '../../lib/foodSearch';
+import { LogAgainRow } from '../../components/profile/LogAgainRow';
 import { SameAsYesterday } from '../../components/profile/SameAsYesterday';
 import { Toast } from '../../components/Toast';
 import { waterGoalMet } from '../../lib/waterFormat';
@@ -355,9 +364,23 @@ export function ProfileScreen({ navigation }) {
   const [burstKey, setBurstKey] = useState(0);
   // Stable, so the note's close timer isn't restarted by every Profile render.
   const closeMilestone = useCallback(() => setMilestone(null), []);
+  const toastRef = useRef(null);
   const streakSeenRef = useRef(null);
   const streakRequestRef = useRef(0);
   const logsVersionRef = useRef(null);
+  // The very first log puts a jar on the Shelf tab: say so once, ever, so
+  // the reward isn't left for someone to stumble on.
+  const showFirstJar = useCallback(async () => {
+    if (!userId) return;
+    const key = `shelf.firstJar.${userId}`;
+    if (await AsyncStorage.getItem(key).catch(() => null)) return;
+    AsyncStorage.setItem(key, '1').catch(() => {});
+    toastRef.current?.show({
+      text: 'Your first jar is on the shelf',
+      actionLabel: 'See it',
+      onAction: () => navigation.navigate('Shelf'),
+    });
+  }, [userId, navigation]);
   const celebrate = useCallback(
     async (previous, current) => {
       if (!userId) return;
@@ -405,8 +428,9 @@ export function ProfileScreen({ navigation }) {
       streakSeenRef.current = total;
       logsVersionRef.current = logsVersion;
       if (afterLog && !hideRewardsRef.current) celebrate(previous, total);
+      if (afterLog && previous === 0 && total > 0 && !hideRewardsRef.current) showFirstJar();
     },
-    [celebrate],
+    [celebrate, showFirstJar],
   );
 
   // Refetches both on tab focus (e.g. after logging a meal from Recipes)
@@ -437,6 +461,14 @@ export function ProfileScreen({ navigation }) {
     devHandle.preview.streak = (run, week) => {
       setStreak(run);
       setWeekDays(week);
+    };
+    devHandle.preview.logAgain = () => {
+      previewingRef.current = true;
+      setAgainFoods([
+        { id: 'p1', recipe_title: 'Greek yogurt', servings_logged: 1, calories_per_serving: 146 },
+        { id: 'p2', recipe_title: 'Oat milk flat white', servings_logged: 1, calories_per_serving: 120 },
+        { id: 'p3', recipe_title: 'Banana', servings_logged: 1, calories_per_serving: 105 },
+      ]);
     };
     devHandle.preview.yesterday = () => {
       previewingRef.current = true;
@@ -480,14 +512,20 @@ export function ProfileScreen({ navigation }) {
       delete devHandle.preview.dayLoggedClose;
       delete devHandle.preview.streak;
       delete devHandle.preview.yesterday;
+      delete devHandle.preview.logAgain;
     };
   }, []);
 
   // Same as yesterday: yesterday's meals, kept until a meal log changes or
   // the day does, so it costs a query only when something moved.
-  const toastRef = useRef(null);
   const [yesterdayLogs, setYesterdayLogs] = useState([]);
   const [relogging, setRelogging] = useState(false);
+  const [againFoods, setAgainFoods] = useState([]);
+  const [againBusyId, setAgainBusyId] = useState(null);
+  const fetchLogAgain = useCallback(async () => {
+    const { data, error } = await getLogAgainFoods();
+    if (!error) setAgainFoods(data); // On failure, keep what's shown.
+  }, [setAgainFoods]);
   const fetchYesterday = useCallback(async () => {
     const { data, error } = await getYesterdayLogs();
     if (!error) setYesterdayLogs(data); // No offer rather than a wrong one.
@@ -499,10 +537,20 @@ export function ProfileScreen({ navigation }) {
       fetchWater();
       fetchStreak();
       fetchYesterday();
+      fetchLogAgain();
       fetchDayLogged();
       fetchTrainingTypes();
       fetchTrainingWeek();
-    }, [fetchLogs, fetchWater, fetchStreak, fetchYesterday, fetchDayLogged, fetchTrainingTypes, fetchTrainingWeek]),
+    }, [
+      fetchLogs,
+      fetchWater,
+      fetchStreak,
+      fetchYesterday,
+      fetchLogAgain,
+      fetchDayLogged,
+      fetchTrainingTypes,
+      fetchTrainingWeek,
+    ]),
   );
 
   // Separate and stable: changing day must not replay the entrance, or the
@@ -554,6 +602,54 @@ export function ProfileScreen({ navigation }) {
         fetchStreak();
       },
     });
+  };
+
+  // Log again: one tap copies the last log of that food to today, same
+  // amount. A ref guards against a double tap landing twice.
+  const againRef = useRef(false);
+  const logAgain = async (food) => {
+    if (againRef.current || previewingRef.current) return; // dev previews never write
+    againRef.current = true;
+    setAgainBusyId(food.id);
+    const { data, error } = await relogMeals(userId, [food]);
+    if (!error) await fetchLogs();
+    againRef.current = false;
+    setAgainBusyId(null);
+    if (error) {
+      toastRef.current?.show({
+        text: `Couldn't log ${food.recipe_title}. Check your connection and try again.`,
+        haptic: Haptics.NotificationFeedbackType.Warning,
+      });
+      return;
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const ids = (data || []).map((r) => r.id);
+    fetchStreak();
+    toastRef.current?.show({
+      text: `Logged ${food.recipe_title}`,
+      actionLabel: 'Undo',
+      onAction: async () => {
+        const { error: undoError } = await deleteMealLogs(ids);
+        if (undoError) {
+          toastRef.current?.show({
+            text: "Couldn't undo. You can remove it from today's meals.",
+            haptic: Haptics.NotificationFeedbackType.Warning,
+          });
+        }
+        fetchLogs();
+        fetchStreak();
+      },
+    });
+  };
+  const adjustAgain = (food) => {
+    const detail = foodFromRecentLog(food);
+    if (!detail) return null;
+    return () =>
+      navigation.navigate('FoodDetail', {
+        food: detail,
+        defaultQuantity: food.quantity,
+        defaultUnit: food.quantity_unit,
+      });
   };
 
   const markToday = async () => {
@@ -979,6 +1075,11 @@ export function ProfileScreen({ navigation }) {
                   busy={relogging}
                   onPress={() => relogYesterday(missingFromToday)}
                 />
+              ) : null
+            }
+            again={
+              isToday ? (
+                <LogAgainRow foods={againFoods} busyId={againBusyId} onLog={logAgain} onAdjust={adjustAgain} />
               ) : null
             }
             onChanged={handleMealsChanged}

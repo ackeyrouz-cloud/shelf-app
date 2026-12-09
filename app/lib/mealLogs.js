@@ -110,6 +110,22 @@ export async function getRecentFoods(limit = 8) {
   return { data: deduped, error: null };
 }
 
+// "Log again" on Profile: the 3 most recent foods, cached until a meal log
+// changes, so tab focus costs nothing. Tied to the signed-in user.
+let logAgainCache = null;
+export async function getLogAgainFoods() {
+  const v = version('mealLogs');
+  const { data: auth } = await supabase.auth.getSession();
+  const userId = auth?.session?.user?.id ?? null;
+  if (logAgainCache && logAgainCache.userId === userId && logAgainCache.v === v) {
+    return { data: logAgainCache.data, error: null };
+  }
+  const { data, error } = await getRecentFoods(3);
+  if (error) return { data: [], error };
+  logAgainCache = { userId, v, data };
+  return { data, error: null };
+}
+
 export async function getMealLogsForDate(date) {
   return supabase
     .from('meal_logs')

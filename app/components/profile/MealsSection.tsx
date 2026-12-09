@@ -27,6 +27,8 @@ interface Props {
   offer?: React.ReactNode;
   /** Under the list on today, e.g. That's my day. */
   footer?: React.ReactNode;
+  /** Under the list: quick re-logs (today only). */
+  again?: React.ReactNode;
 }
 
 const ARRIVE = FadeInDown.duration(DURATION.enter);
@@ -89,6 +91,7 @@ export function MealsSection({
   onChanged,
   offer,
   footer,
+  again,
 }: Props) {
   const { colors } = useTheme();
   const common = useCommonStyles();
@@ -151,6 +154,8 @@ export function MealsSection({
         </View>
       )}
 
+      {!loading && !!again && <View style={styles.again}>{again}</View>}
+
       {!loading && !!footer && <View style={styles.footer}>{footer}</View>}
 
       {!!error && (
@@ -166,6 +171,7 @@ function makeStyles(colors: ThemeColors) {
   return StyleSheet.create({
     offer: { marginTop: SPACE.m },
     footer: { marginTop: SPACE.s, alignItems: 'flex-start' },
+    again: { marginTop: SPACE.m },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.m },
     heading: { flexShrink: 1, fontFamily: FONTS.displayExtraBold, fontSize: TYPE.body, color: colors.ink },
     card: {
