@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { QuestionScreenLayout } from '../../components/QuestionScreenLayout';
@@ -13,7 +13,7 @@ import { useOnboarding } from '../../context/OnboardingContext';
 import type { ThemeColors } from '../../theme/colors';
 import { FONTS } from '../../theme/fonts';
 import { HIT_LARGE, ICON, RADIUS, SPACE, TYPE } from '../../theme/layout';
-import { SEX_OPTIONS, type Sex } from '../../lib/targets';
+import { MAX_AGE, MIN_AGE, SEX_OPTIONS, type Sex } from '../../lib/targets';
 import { formatHeight, formatWeight, validateHeight, validateWeight } from '../../lib/bodyUnits';
 
 type Field = 'age' | 'height' | 'weight';
@@ -32,6 +32,13 @@ export function AboutYouScreen({ navigation, route }: Props) {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [open, setOpen] = useState<Field>(route?.params?.open ?? 'age');
   const [typing, setTyping] = useState(false);
+
+  // A profile saved before the 18+ minimum (age under 18) opens at 18: the
+  // wheel can't show less, and nothing is saved unless they press Save.
+  const { age, setAge } = o;
+  useEffect(() => {
+    if (age < MIN_AGE) setAge(MIN_AGE);
+  }, [age, setAge]);
 
   const invalid = !o.sex || !!validateHeight(o.height, o.unitSystem) || !!validateWeight(o.weight, o.unitSystem);
   const rows: { key: Field; label: string; value: string }[] = [
@@ -118,8 +125,8 @@ export function AboutYouScreen({ navigation, route }: Props) {
                 <NumberWheelPicker
                   value={o.age}
                   onChange={o.setAge}
-                  min={13}
-                  max={100}
+                  min={MIN_AGE}
+                  max={MAX_AGE}
                   step={1}
                   unit="years"
                   visibleCount={3}
@@ -141,6 +148,7 @@ export function AboutYouScreen({ navigation, route }: Props) {
             </View>
           );
         })}
+        <Text style={styles.note}>Shelf is for adults 18+.</Text>
       </View>
     </QuestionScreenLayout>
   );
@@ -175,6 +183,7 @@ function makeStyles(colors: ThemeColors) {
     },
     rowLabel: { flex: 1, fontFamily: FONTS.bodySemiBold, fontSize: TYPE.body, color: colors.inkMuted },
     rowValue: { fontFamily: FONTS.bodyBold, fontSize: TYPE.body, color: colors.ink },
+    note: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted, textAlign: 'center' },
     error: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted, textAlign: 'center' },
   });
 }

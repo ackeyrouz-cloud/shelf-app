@@ -50,6 +50,11 @@ export interface TrainingTypeLike {
   intensity?: Intensity | null;
 }
 
+/** Shelf is for adults: onboarding and Edit Targets start the age wheel here. */
+export const MIN_AGE = 18;
+/** Oldest age the wheel offers. */
+export const MAX_AGE = 100;
+
 export const SEX_OPTIONS: { v: Sex; label: string }[] = [
   { v: 'male', label: 'Male' },
   { v: 'female', label: 'Female' },

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
-import { calculateTargets, targetsForSave, type ActivityLevel, type Sex, pacePlan } from '../lib/targets';
+import { calculateTargets, targetsForSave, MIN_AGE, type ActivityLevel, type Sex, pacePlan } from '../lib/targets';
 import { checkSplit, splitFromGrams, type Split } from '../lib/macroSplit';
 import { saveProfileRow, type ProfilesClient } from '../lib/saveTargets';
 import type { UnitSystem } from '../lib/bodyUnits';
@@ -123,7 +123,7 @@ function useOnboardingState() {
     if (
       !sex ||
       !activityLevel ||
-      !(age > 0) ||
+      !(age >= MIN_AGE) ||
       !(height > 0) ||
       !(weight > 0) ||
       !(targetWeight > 0) ||
