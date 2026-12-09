@@ -1,8 +1,6 @@
 // Rewards logic with fixture data, in America/Toronto (each test file runs in
 // its own process, so this time zone stays here). DST in Toronto in 2026:
 // clocks go forward Sun 8 Mar 02:00, back Sun 1 Nov 02:00.
-process.env.TZ = 'America/Toronto';
-
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { countByDay, jarsFrom, kitchenDayTotal, daysAway, nextUnlock, MAX_BANDS } from '../shelf.ts';
@@ -10,6 +8,10 @@ import { reachedMilestone } from '../milestones.ts';
 import { countStreak, dayKey, addDays, weekKey } from '../streakCount.ts';
 import { buildRecap, weekStart } from '../recap.ts';
 import { stampRecipeWith, unstampRecipeWith, markDayLoggedWith, recipeKey, localDay } from '../rewardsApi.ts';
+
+// Set after the imports (they're hoisted anyway); Node applies a TZ change at
+// runtime, and the first test checks it took.
+process.env.TZ = 'America/Toronto';
 
 test('the time zone really is Toronto (guards the DST tests below)', () => {
   assert.equal(new Date(2026, 6, 1).getTimezoneOffset(), 240); // EDT
