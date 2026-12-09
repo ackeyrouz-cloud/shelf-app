@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { localDateString } from './mealLogs';
+import { markDayLoggedWith } from './rewardsApi';
 
 // "That's my day": optional, and only for the moment itself. Jars, kitchen
 // days and the streak never read it.
@@ -14,7 +15,4 @@ export async function isDayLogged(date = new Date()) {
 }
 
 // Duplicate-safe on the server (on conflict do nothing), so a retry is fine.
-export async function markDayLogged(date = new Date()) {
-  const { error } = await supabase.rpc('mark_day_logged', { p_date: localDateString(date) });
-  return { error };
-}
+export const markDayLogged = (date = new Date()) => markDayLoggedWith(supabase, date);
