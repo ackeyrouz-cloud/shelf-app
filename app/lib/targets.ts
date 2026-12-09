@@ -526,17 +526,31 @@ export function paceRateLabel(kgPerWeek: number, unit: 'metric' | 'imperial'): s
   return [kgPerWeek < 0 ? 'Lose' : 'Gain', amount, unit === 'imperial' ? 'lb' : 'kg', 'per', 'week'].join('\u00A0');
 }
 
-/** Fastest pace Shelf treats as realistic, per week. */
-export const MAX_GAIN_KG_PER_WEEK = 0.5;
+/**
+ * Weekly pace tiers as a share of bodyweight (Gentle, Steady, Aggressive).
+ * Gain spans 0.25-0.5% a week (Iraki et al. 2019); loss tops out under the
+ * 1% ceiling (Helms et al. 2014). Steady is what a too-fast plan is offered.
+ */
+export const PACE_LOSS_PCT = { gentle: 0.0025, steady: 0.005, aggressive: 0.0075 } as const;
+export const PACE_GAIN_PCT = { gentle: 0.0025, steady: 0.00375, aggressive: 0.005 } as const;
+
+/** Fastest gain Shelf treats as realistic: 0.5% of bodyweight a week. */
+export const MAX_WEEKLY_GAIN_PCT_BODYWEIGHT = 0.005;
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+// A pace exactly at a limit is fine; this keeps float noise from flagging it.
+const PACE_EPS = 1e-9;
 
 /**
- * A calmer pace to suggest when the requested one is faster than about 1% of
- * bodyweight a week (loss) or 0.5 kg a week (gain); null when it's fine.
+ * A calmer pace to suggest (the Steady tier) when the requested one is faster
+ * than 1% of bodyweight a week (loss) or 0.5% (gain); null when it's fine.
  */
 export function paceCheck(weeklyRateKg: number, weightKg: number): { suggestedKgPerWeek: number } | null {
-  if (weeklyRateKg < 0 && -weeklyRateKg > weightKg * MAX_WEEKLY_LOSS_PCT_BODYWEIGHT) {
-    return { suggestedKgPerWeek: -Math.round(weightKg * 0.005 * 100) / 100 };
+  if (weeklyRateKg < 0 && -weeklyRateKg > weightKg * MAX_WEEKLY_LOSS_PCT_BODYWEIGHT + PACE_EPS) {
+    return { suggestedKgPerWeek: -round2(weightKg * PACE_LOSS_PCT.steady) };
   }
-  if (weeklyRateKg > MAX_GAIN_KG_PER_WEEK) return { suggestedKgPerWeek: 0.2 };
+  if (weeklyRateKg > weightKg * MAX_WEEKLY_GAIN_PCT_BODYWEIGHT + PACE_EPS) {
+    return { suggestedKgPerWeek: round2(weightKg * PACE_GAIN_PCT.steady) };
+  }
   return null;
 }

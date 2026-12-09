@@ -54,8 +54,8 @@ export const RULES: Rule[] = [
   {
     title: 'Gaining weight',
     what:
-      'Shelf adds 250 to 500 kcal a day. The research suggests gaining 0.25–0.5% of your bodyweight a week; Shelf ' +
-      'suggests a calmer pace when a plan asks for more than 0.5 kg a week.',
+      'Shelf adds 250 to 500 kcal a day. Its paces gain 0.25–0.5% of your bodyweight a week, and it suggests a ' +
+      'calmer pace when a plan asks for more than 0.5% a week.',
     sources: [
       'Iraki J, Fitschen P, Espinar S, Helms E. Nutrition recommendations for bodybuilders in the off-season: a narrative review. Sports (Basel). 2019;7(7):154.',
     ],

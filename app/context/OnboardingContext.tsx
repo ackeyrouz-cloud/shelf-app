@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
-import { calculateTargets, targetsForSave, MIN_AGE, type ActivityLevel, type Sex, pacePlan } from '../lib/targets';
+import { calculateTargets, targetsForSave, MIN_AGE, PACE_GAIN_PCT, PACE_LOSS_PCT, type ActivityLevel, type Sex, pacePlan } from '../lib/targets';
 import { checkSplit, splitFromGrams, type Split } from '../lib/macroSplit';
 import { saveProfileRow, type ProfilesClient } from '../lib/saveTargets';
 import type { UnitSystem } from '../lib/bodyUnits';
@@ -171,13 +171,10 @@ function useOnboardingState() {
     setCustomSplit(null);
   };
 
-  // Weekly rate each pace tier implies: loss scales with bodyweight, gain
-  // is a flat kg/week. calculateTargets' own caps hold either way.
-  const PACE_LOSS_PCT_PER_WEEK: Record<Pace, number> = { gentle: 0.0025, steady: 0.005, aggressive: 0.0075 };
-  const PACE_GAIN_KG_PER_WEEK: Record<Pace, number> = { gentle: 0.1, steady: 0.2, aggressive: 0.35 };
-
+  // Weekly rate each pace tier implies, as a share of bodyweight for both
+  // loss and gain (lib/targets). calculateTargets' own caps hold either way.
   const weeklyRateForPace = (paceKey: Pace, atWeight = weight, atTargetWeight = targetWeight) =>
-    atTargetWeight < atWeight ? atWeight * PACE_LOSS_PCT_PER_WEEK[paceKey] : PACE_GAIN_KG_PER_WEEK[paceKey];
+    atWeight * (atTargetWeight < atWeight ? PACE_LOSS_PCT[paceKey] : PACE_GAIN_PCT[paceKey]);
 
   // Whole weeks for a tier and the real rate they give; the Pace screen
   // shows this rate, so it always matches what the targets use.

@@ -187,8 +187,14 @@ test('training changes carbs only, on top of a custom split', () => {
 });
 
 test('pace: too fast gets a calmer suggestion, realistic paces do not', () => {
-  assert.deepEqual(paceCheck(1, 71.5), { suggestedKgPerWeek: 0.2 });
+  // Gain: the limit is 0.5% of bodyweight a week, the suggestion is Steady (0.375%).
+  assert.deepEqual(paceCheck(1, 71.5), { suggestedKgPerWeek: 0.27 });
   assert.equal(paceCheck(0.2, 71.5), null);
+  assert.equal(paceCheck(0.35, 71.5), null); // 0.49%
+  assert.deepEqual(paceCheck(0.36, 71.5), { suggestedKgPerWeek: 0.27 }); // 0.503%
+  assert.deepEqual(paceCheck(0.3, 50), { suggestedKgPerWeek: 0.19 }); // 0.6%: was fine under the old flat 0.5 kg
+  assert.equal(paceCheck(0.5, 100), null); // exactly 0.5%
+  assert.deepEqual(paceCheck(0.51, 100), { suggestedKgPerWeek: 0.38 });
   assert.equal(paceCheck(-0.5, 71.5), null);
   assert.deepEqual(paceCheck(-1, 71.5), { suggestedKgPerWeek: -0.36 });
 });
@@ -219,9 +225,9 @@ test('weeksForRate never implies a faster pace than the one chosen', () => {
         assert.equal(paceCheck(-rate, w), null, `loss ${w}kg ${pct} ${diff}`);
       }
     }
-    for (const kg of [0.1, 0.2, 0.35]) {
+    for (const pct of [0.0025, 0.00375, 0.005]) {
       for (let diff = 0.1; diff < 30; diff += 0.37) {
-        assert.equal(paceCheck(diff / weeksForRate(diff, kg), w), null, `gain ${kg} ${diff}`);
+        assert.equal(paceCheck(diff / weeksForRate(diff, w * pct), w), null, `gain ${w}kg ${pct} ${diff}`);
       }
     }
   }
@@ -229,12 +235,12 @@ test('weeksForRate never implies a faster pace than the one chosen', () => {
 
 test('the pace shown is the pace the targets use', () => {
   const tiersLoss = [0.0025, 0.005, 0.0075];
-  const tiersGain = [0.1, 0.2, 0.35];
+  const tiersGain = [0.0025, 0.00375, 0.005];
   for (const weight of [45, 71.5, 120]) {
     for (let diff = 0.2; diff < 25; diff += 0.29) {
       for (const [target, tiers, perKg] of [
         [weight - diff, tiersLoss, true],
-        [weight + diff, tiersGain, false],
+        [weight + diff, tiersGain, true],
       ]) {
         for (const t of tiers) {
           const tier = perKg ? weight * t : t;
@@ -247,7 +253,7 @@ test('the pace shown is the pace the targets use', () => {
             activityLevel: 'moderate',
             targetWeight: target,
             targetTimeframeWeeks: plan.weeks,
-            goal: perKg ? 'lose' : 'gain',
+            goal: target < weight ? 'lose' : 'gain',
           });
           // Same number the targets are built from.
           assert.ok(Math.abs(calc.weeklyGoalRateKg - plan.kgPerWeek) < 1e-12);
