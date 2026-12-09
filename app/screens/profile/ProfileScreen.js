@@ -369,11 +369,18 @@ export function ProfileScreen({ navigation }) {
   // Milestones only when the run grew because a meal was logged: the
   // meal-log counter moved since the last count, and there was a last count
   // (not on first load, a refresh with no new log, or a day change).
-  const [milestone, setMilestone] = useState(null);
+  // A queue: each note waits its turn, and waits while Welcome back is on
+  // screen, so a note never covers that card (see showMilestone below).
+  const [milestones, setMilestones] = useState([]);
+  const milestone = milestones[0] ?? null;
+  const queueMilestone = useCallback(
+    (value) => setMilestones((q) => (q.some((m) => m.value === value) ? q : [...q, { value, key: Date.now() }])),
+    [setMilestones],
+  );
   // Only ever grows, so closing the note doesn't replay the pill's burst.
   const [burstKey, setBurstKey] = useState(0);
   // Stable, so the note's close timer isn't restarted by every Profile render.
-  const closeMilestone = useCallback(() => setMilestone(null), []);
+  const closeMilestone = useCallback(() => setMilestones((q) => q.slice(1)), [setMilestones]);
   const toastRef = useRef(null);
   const streakSeenRef = useRef(null);
   const streakRequestRef = useRef(0);
@@ -407,11 +414,9 @@ export function ProfileScreen({ navigation }) {
       // Shown even if saving the record fails; at worst it shows again.
       AsyncStorage.setItem(storageKey, JSON.stringify({ ...celebrated, [reached]: today })).catch(() => {});
       // No haptic: the logging screen already gave one for this log.
-      setMilestone({ value: reached, key: Date.now() });
-      setBurstKey((k) => k + 1);
-      announce(MILESTONE_NOTE[reached]);
+      queueMilestone(reached); // burst and announcement when it actually shows
     },
-    [userId],
+    [userId, queueMilestone],
   );
 
   // Cached in lib/streak until a meal log changes, so this is free on most
@@ -455,13 +460,14 @@ export function ProfileScreen({ navigation }) {
   // what's on screen and write nothing.
   useEffect(() => {
     if (!devHandle) return undefined;
-    devHandle.preview.milestone = (value) => {
-      setMilestone({ value, key: Date.now() });
-      setBurstKey((k) => k + 1);
-    };
+    devHandle.preview.milestone = (value) => queueMilestone(value);
     devHandle.preview.welcome = (days) => {
       setAwayDays(days);
       setWelcomePreview(true);
+    };
+    devHandle.preview.welcomeClose = () => {
+      setWelcomePreview(false);
+      setAwayDays(0);
     };
     devHandle.preview.recapCard = () => setRecapPreview(true);
     devHandle.preview.todayMeals = (n) => setPreviewMeals(n);
@@ -520,6 +526,7 @@ export function ProfileScreen({ navigation }) {
       delete devHandle.preview.milestone;
       delete devHandle.preview.scrollProfile;
       delete devHandle.preview.welcome;
+      delete devHandle.preview.welcomeClose;
       delete devHandle.preview.recapCard;
       delete devHandle.preview.dayLogged;
       delete devHandle.preview.todayMeals;
@@ -962,6 +969,18 @@ export function ProfileScreen({ navigation }) {
   // logs something twice and the row's count is true.
   const missingFromToday = yesterdayLogs.filter((l) => !todayTitles.has(String(l.recipe_title).toLowerCase()));
   const todayMeals = previewMeals ?? (isToday && logsDate === selectedDayKey ? logs.length : 0);
+  const welcomeVisible =
+    isToday && awayDays >= 2 && (todayMeals === 0 || welcomePreview) && welcomeClosedDay !== selectedDayKey;
+  // The front of the milestone queue, held back while Welcome back shows.
+  const showMilestone = !!milestone && !hideRewards && !welcomeVisible;
+  const shownMilestoneKey = showMilestone ? milestone.key : null;
+  useEffect(() => {
+    if (shownMilestoneKey == null) return;
+    setBurstKey((k) => k + 1);
+    announce(MILESTONE_NOTE[milestone.value]);
+    // Once per note, when it appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownMilestoneKey]);
   const showSameAsYesterday = isToday && logsDate === selectedDayKey && missingFromToday.length > 0;
 
   return (
@@ -989,7 +1008,7 @@ export function ProfileScreen({ navigation }) {
           onNextDay={goNextDay}
           onOpenSettings={() => navigation.navigate('Settings')}
         />
-        {isToday && awayDays >= 2 && (todayMeals === 0 || welcomePreview) && welcomeClosedDay !== selectedDayKey && (
+        {welcomeVisible && (
           <WelcomeBack
             restCovered={!hideRewards && streak > 0}
             onFindMeal={() => navigation.navigate('Recipes')}
@@ -1014,7 +1033,7 @@ export function ProfileScreen({ navigation }) {
         )}
 
         {/* Overlaid under the top bar: the page below never moves. */}
-        {milestone && !hideRewards && (
+        {showMilestone && (
           <View style={styles.milestoneOverlay} pointerEvents="box-none">
             <MilestoneNote milestone={milestone.value} onDone={closeMilestone} />
           </View>
