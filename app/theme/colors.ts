@@ -87,6 +87,26 @@ export const LIGHT_COLORS = {
   onHeroTint: 'rgba(255,255,255,0.14)',
   heroFallback: '#2E2620', // HERO_GRADIENT's first stop, painted under it
 
+  // The shelf's glass jars and earned objects (components/shelf/JarShelf).
+  // One light source, top left. No gradients: softness is blur and alpha.
+  jarGlass: '#FBF6EF',
+  jarWall: '#DDD2C2',
+  jarLid: '#8C6B4F',
+  jarLidShade: '#6E523C',
+  jarBandShade: '#D9652A',
+  jarBandGloss: 'rgba(255,255,255,0.35)',
+  jarInnerShade: 'rgba(60,40,20,0.10)',
+  jarSpecular: 'rgba(255,255,255,0.85)',
+  jarContactShadow: 'rgba(60,40,20,0.18)',
+  plank: '#E6DED1',
+  plankEdge: '#CFC3B1',
+  oak: '#C9A27A',
+  oakEdge: '#A47E58',
+  copper: '#B8693A',
+  copperShade: '#8F4F29',
+  terracotta: '#C0704F',
+  herbLeaf: '#5E8C4A',
+
   // The camera screen is always dark, whatever the theme.
   cameraBg: '#000000',
   onCamera: '#FFFFFF',
@@ -155,6 +175,24 @@ export const DARK_COLORS: ThemeColors = {
   onHeroMuted: 'rgba(255,255,255,0.68)',
   onHeroTint: 'rgba(255,255,255,0.14)',
   heroFallback: '#2E2620',
+
+  jarGlass: 'rgba(255,248,240,0.06)',
+  jarWall: 'rgba(255,248,240,0.18)',
+  jarLid: '#A8836A',
+  jarLidShade: '#7E604B',
+  jarBandShade: '#D97A3F',
+  jarBandGloss: 'rgba(255,255,255,0.35)',
+  jarInnerShade: 'rgba(0,0,0,0.35)',
+  jarSpecular: 'rgba(255,248,240,0.22)',
+  jarContactShadow: 'rgba(0,0,0,0.45)',
+  plank: 'rgba(255,248,240,0.12)',
+  plankEdge: 'rgba(255,248,240,0.2)',
+  oak: '#6B5440',
+  oakEdge: '#54412F',
+  copper: '#C77A4A',
+  copperShade: '#9A5A33',
+  terracotta: '#D08262',
+  herbLeaf: '#7FAF68',
 
   cameraBg: '#000000',
   onCamera: '#FFFFFF',

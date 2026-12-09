@@ -43,3 +43,6 @@ export function tabBarOffset(insetBottom: number): number {
 export function tabContentPadding(insetBottom: number): number {
   return tabBarOffset(insetBottom) + TAB_BAR.height + SPACE.m;
 }
+
+/** One glass jar on the shelf (components/shelf/JarShelf), in points. */
+export const JAR = { w: 32, h: 48, neck: 4, lid: 8, inset: 4, gap: 8, perRow: 7 } as const;
