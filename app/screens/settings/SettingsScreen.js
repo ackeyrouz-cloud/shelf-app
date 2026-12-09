@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SafeAreaView,
   ScrollView,
@@ -22,6 +22,7 @@ import { ChipRow } from '../../components/ChipRow';
 import { FilterBlock } from '../../components/FilterBlock';
 import { SpringPressable } from '../../components/SpringPressable';
 import { WellbeingNote } from '../../components/WellbeingNote';
+import { devHandle } from '../../navigation/devLinking';
 import { getNotificationPermissionStatus, requestNotificationPermission, syncSundayRecap } from '../../lib/notifications';
 
 const UNIT_SYSTEM_OPTIONS = [
@@ -55,6 +56,17 @@ export function SettingsScreen({ navigation }) {
   const unitSystem = profile?.unit_system ?? 'metric';
   const [notifPermission, setNotifPermission] = useState(null); // 'granted' | 'denied' | 'undetermined' | null (loading)
   const [notifBusy, setNotifBusy] = useState(false);
+
+  // Dev builds only: scroll for screenshots (Settings › About is below the fold).
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    if (!devHandle) return undefined;
+    devHandle.preview.scrollSettings = (y) =>
+      y == null ? scrollRef.current?.scrollToEnd({ animated: false }) : scrollRef.current?.scrollTo({ y, animated: false });
+    return () => {
+      delete devHandle.preview.scrollSettings;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -138,7 +150,7 @@ export function SettingsScreen({ navigation }) {
 
   return (
     <SafeAreaView style={common.safe}>
-      <ScrollView contentContainerStyle={common.wrap}>
+      <ScrollView ref={scrollRef} contentContainerStyle={common.wrap}>
         <View style={[common.header, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
           <SpringPressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Back">
             <Feather name="chevron-left" size={24} color={colors.ink} />
