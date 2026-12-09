@@ -76,8 +76,9 @@ create index if not exists pantry_items_user_created_idx
 -- The new index starts with user_id, so it covers everything the old one did.
 drop index if exists public.pantry_items_user_id_idx;
 
-commit;
-
--- Refresh planner statistics for the tables touched.
+-- Refresh planner statistics for the tables touched (allowed inside a
+-- transaction, unlike vacuum).
 analyze public.meal_logs;
 analyze public.pantry_items;
+
+commit;
