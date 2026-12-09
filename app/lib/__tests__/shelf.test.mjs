@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countByDay, kitchenDayTotal, jarsFrom, unlockedItems, nextUnlock, MAX_BANDS } from '../shelf.ts';
+import { countByDay, kitchenDayTotal, jarsFrom, unlockedItems, nextUnlock, MAX_BANDS, daysAway } from '../shelf.ts';
 import { MILESTONES, MILESTONE_NOTE } from '../milestones.ts';
 
 test('one jar per kitchen day, a band per meal, four at most', () => {
@@ -35,4 +35,12 @@ test('unlocks follow the fixed list; next is informational', () => {
 test('milestones and unlocks are one list, each with a note', () => {
   assert.deepEqual(MILESTONES, [7, 30, 100, 365]);
   for (const m of MILESTONES) assert.ok(MILESTONE_NOTE[m]);
+});
+
+test('days away: whole days between the last kitchen day and today', () => {
+  const c = countByDay(['2026-12-01', '2026-12-04']);
+  assert.equal(daysAway(c, '2026-12-05'), 0); // logged yesterday
+  assert.equal(daysAway(c, '2026-12-07'), 2); // 5 and 6 away
+  assert.equal(daysAway({}, '2026-12-07'), 0); // new account: no welcome back
+  assert.equal(daysAway(countByDay(['2026-12-07']), '2026-12-07'), 0); // only today
 });

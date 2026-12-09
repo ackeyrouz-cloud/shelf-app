@@ -56,7 +56,8 @@ import { reachedMilestone, MILESTONE_NOTE } from '../../lib/milestones';
 import { getKitchenDayCounts } from '../../lib/kitchenDays';
 import { isDayLogged, markDayLogged } from '../../lib/loggedDays';
 import { DayLoggedSheet } from '../../components/profile/DayLoggedSheet';
-import { kitchenDayTotal, nextUnlock } from '../../lib/shelf';
+import { daysAway, kitchenDayTotal, nextUnlock } from '../../lib/shelf';
+import { WelcomeBack } from '../../components/profile/WelcomeBack';
 import { Icon } from '../../components/Icon';
 import { SpringPressable } from '../../components/SpringPressable';
 import { dayKey } from '../../lib/streakCount';
@@ -182,6 +183,19 @@ export function ProfileScreen({ navigation }) {
   const [streak, setStreak] = useState(0);
   const [weekDays, setWeekDays] = useState(0);
   const [kitchenTotal, setKitchenTotal] = useState(0);
+  // Welcome back: shown after 2+ days away, until today's first log or a close.
+  const [awayDays, setAwayDays] = useState(0);
+  const [welcomeClosedDay, setWelcomeClosedDay] = useState(null);
+  useEffect(() => {
+    AsyncStorage.getItem('shelf.welcomeClosed')
+      .then((day) => setWelcomeClosedDay(day))
+      .catch(() => {});
+  }, []);
+  const closeWelcome = () => {
+    const today = localDateString(new Date());
+    setWelcomeClosedDay(today);
+    AsyncStorage.setItem('shelf.welcomeClosed', today).catch(() => {});
+  };
   // "That's my day": optional; never counted toward jars, days or the streak.
   const [dayLogged, setDayLogged] = useState(false);
   const [dayLoggedOpen, setDayLoggedOpen] = useState(false);
@@ -380,6 +394,7 @@ export function ProfileScreen({ navigation }) {
       // Milestones and unlocks: total kitchen days, only after a real log.
       const total = kitchenDayTotal(counts);
       setKitchenTotal(total);
+      setAwayDays(daysAway(counts, localDateString(new Date())));
       const previous = streakSeenRef.current;
       const afterLog = previous != null && logsVersionRef.current != null && logsVersion !== logsVersionRef.current;
       streakSeenRef.current = total;
@@ -405,6 +420,7 @@ export function ProfileScreen({ navigation }) {
       setMilestone({ value, key: Date.now() });
       setBurstKey((k) => k + 1);
     };
+    devHandle.preview.welcome = (days) => setAwayDays(days);
     devHandle.preview.scrollProfile = (y) => scrollRef.current?.scrollTo({ y, animated: false });
     devHandle.preview.streak = (run, week) => {
       setStreak(run);
@@ -445,6 +461,7 @@ export function ProfileScreen({ navigation }) {
     return () => {
       delete devHandle.preview.milestone;
       delete devHandle.preview.scrollProfile;
+      delete devHandle.preview.welcome;
       delete devHandle.preview.streak;
       delete devHandle.preview.yesterday;
     };
@@ -798,6 +815,14 @@ export function ProfileScreen({ navigation }) {
           onNextDay={goNextDay}
           onOpenSettings={() => navigation.navigate('Settings')}
         />
+        {isToday && awayDays >= 2 && todayMeals === 0 && welcomeClosedDay !== selectedDayKey && (
+          <WelcomeBack
+            restCovered={!hideRewards && streak > 0}
+            onFindMeal={() => navigation.navigate('Recipes')}
+            onClose={closeWelcome}
+          />
+        )}
+
         {/* Overlaid under the top bar: the page below never moves. */}
         {milestone && !hideRewards && (
           <View style={styles.milestoneOverlay} pointerEvents="box-none">

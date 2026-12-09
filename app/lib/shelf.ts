@@ -53,3 +53,17 @@ export function unlockedItems(total: number): Unlock[] {
 export function nextUnlock(total: number): Unlock | null {
   return UNLOCKS.find((u) => total < u.days) ?? null;
 }
+
+/**
+ * Whole days since the last kitchen day before today (0 if yesterday or
+ * none at all, so a brand-new account never sees "welcome back").
+ */
+export function daysAway(counts: DayCounts, today: string): number {
+  const before = Object.keys(counts)
+    .filter((d) => d < today && counts[d] > 0)
+    .sort();
+  const last = before[before.length - 1];
+  if (!last) return 0;
+  const gap = Math.round((Date.parse(today) - Date.parse(last)) / 86400000) - 1;
+  return Math.max(0, gap);
+}
