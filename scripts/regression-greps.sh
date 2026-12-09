@@ -9,6 +9,7 @@
 #   hard-color       a hex/rgb/hsl/named color outside app/theme/
 #   icon-barrel      import from '@expo/vector-icons' (ships every icon font)
 #   absolute-fill    StyleSheet.absoluteFillObject (removed in RN 0.88)
+#   dev-hook         devHandle.* / __shelfDev outside a devHandle or __DEV__ guard
 #   marker           [VERIFY SOURCE] / LINK PLACEHOLDER left in the app (RELEASE=1 or production EAS builds only)
 set -euo pipefail
 cd "$(dirname "$0")/.."

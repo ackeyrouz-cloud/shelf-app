@@ -62,10 +62,36 @@ const isComponentFn = (path) => {
   return !!name && /^[A-Z]/.test(name);
 };
 
+// Dev hooks (devHandle.*, globalThis.__shelfDev) only exist in dev builds.
+// A use counts as guarded when an enclosing if / && / || / ternary tests
+// devHandle or __DEV__, or an earlier statement in an enclosing block is an
+// early return on one of them (`if (!devHandle) return`).
+const DEV_GUARD = /\b(devHandle|__DEV__)\b/;
+const testText = (src, n) => (n ? src.slice(n.start, n.end) : '');
+const isDevGuarded = (path, src) => {
+  for (let p = path; p.parentPath; p = p.parentPath) {
+    const parent = p.parentPath.node;
+    if ((parent.type === 'IfStatement' || parent.type === 'ConditionalExpression') && p.key !== 'test' &&
+        DEV_GUARD.test(testText(src, parent.test))) return true;
+    if (parent.type === 'LogicalExpression' && p.key === 'right' && DEV_GUARD.test(testText(src, parent.left))) return true;
+    if (Array.isArray(p.container) && typeof p.key === 'number') {
+      for (let i = 0; i < p.key; i++) {
+        const prev = p.container[i];
+        if (prev.type === 'IfStatement' && DEV_GUARD.test(testText(src, prev.test)) &&
+            (prev.consequent.type === 'ReturnStatement' ||
+             prev.consequent.body?.some?.((x) => x.type === 'ReturnStatement'))) return true;
+      }
+    }
+  }
+  return false;
+};
+
 for (const file of files) {
   let ast;
+  let src = '';
   try {
-    ast = parse(readFileSync(file, 'utf8'), { sourceType: 'module', plugins: ['jsx', 'typescript'] });
+    src = readFileSync(file, 'utf8');
+    ast = parse(src, { sourceType: 'module', plugins: ['jsx', 'typescript'] });
   } catch (e) { out.push(`${relative(join(APP, '..'), file)}  [parse] ${e.message}`); continue; }
 
   traverse(ast, {
@@ -81,11 +107,21 @@ for (const file of files) {
       // no size (this is what left every gradient button flat yellow).
       if (n.object.name === 'StyleSheet' && n.property.name === 'absoluteFillObject')
         report(file, n, 'absolute-fill', 'StyleSheet.absoluteFillObject is gone in RN 0.88 — use StyleSheet.absoluteFill');
+      // Every dev hook sits behind a devHandle / __DEV__ guard.
+      if ((n.object.name === 'devHandle' && !p.parentPath.isMemberExpression({ property: n })) ||
+          n.property.name === '__shelfDev') {
+        if (!isDevGuarded(p, src)) report(file, n, 'dev-hook', 'dev hook used outside a devHandle / __DEV__ guard');
+      }
       if (n.object.name === 'AbortSignal' && (n.property.name === 'timeout' || n.property.value === 'timeout'))
         report(file, n, 'abort-timeout', 'bare AbortSignal.timeout — use AbortController + setTimeout');
     },
     // The barrel import ships every icon family's font (~4 MB). Import one
     // family by path, or better, use components/Icon.
+    // devHandle itself may only be built inside __DEV__.
+    VariableDeclarator(p) {
+      if (p.node.id.name === 'devHandle' && !/^__DEV__\b/.test(testText(src, p.node.init)))
+        report(file, p.node, 'dev-hook', 'devHandle must be created as `__DEV__ ? {...} : null`');
+    },
     ImportDeclaration(p) {
       if (p.node.source.value === '@expo/vector-icons')
         report(file, p.node, 'icon-barrel', "import from '@expo/vector-icons' ships every icon font — use components/Icon");
