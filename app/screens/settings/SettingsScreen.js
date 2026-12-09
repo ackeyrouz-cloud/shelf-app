@@ -277,6 +277,15 @@ export function SettingsScreen({ navigation }) {
               sublabel="What we collect and how deletion works"
               onPress={() => navigation.navigate('PrivacyInfo')}
             />
+            <SettingsRow
+              colors={colors}
+              styles={styles}
+              icon="book-open"
+              iconColor={colors.ink}
+              label="How Shelf calculates"
+              sublabel="The research behind your targets"
+              onPress={() => navigation.navigate('HowShelfCalculates')}
+            />
           </View>
         </View>
 

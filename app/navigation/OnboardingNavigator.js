@@ -14,6 +14,7 @@ import { PaceScreen } from '../screens/onboarding/PaceScreen';
 import { TrainingSetupScreen } from '../screens/onboarding/TrainingSetupScreen';
 import { TargetsReviewScreen } from '../screens/onboarding/TargetsReviewScreen';
 import { TrainingAIBuilderScreen } from '../screens/training/TrainingAIBuilderScreen';
+import { HowShelfCalculatesScreen } from '../screens/settings/HowShelfCalculatesScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -45,6 +46,7 @@ export function OnboardingNavigator() {
         <Stack.Screen name="TrainingSetup" component={TrainingSetupScreen} />
         <Stack.Screen name="Review" component={TargetsReviewScreen} />
         <Stack.Screen name="TrainingAIBuilder" component={TrainingAIBuilderScreen} />
+        <Stack.Screen name="HowShelfCalculates" component={HowShelfCalculatesScreen} />
       </Stack.Navigator>
     </OnboardingProvider>
   );

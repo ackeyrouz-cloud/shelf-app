@@ -302,9 +302,14 @@ export function TargetsReviewScreen({ navigation }) {
               </View>
 
               <Text style={styles.muted}>
-                These are general guidelines, not medical advice. Talk to a doctor or dietitian if you have a health
+                These are general estimates, not medical advice. Talk to a doctor or dietitian if you have a health
                 condition.
               </Text>
+              <InkButton
+                label="How Shelf calculates"
+                tone="soft"
+                onPress={() => navigation.navigate('HowShelfCalculates')}
+              />
 
               {!!saveError && <SoftNote message={saveError} />}
               {!!waitingOn && <Text style={[styles.muted, styles.center]}>{waitingOn}</Text>}

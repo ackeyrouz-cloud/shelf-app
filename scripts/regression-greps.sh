@@ -9,6 +9,10 @@
 #   hard-color       a hex/rgb/hsl/named color outside app/theme/
 #   icon-barrel      import from '@expo/vector-icons' (ships every icon font)
 #   absolute-fill    StyleSheet.absoluteFillObject (removed in RN 0.88)
+#   marker           [VERIFY SOURCE] / LINK PLACEHOLDER left in the app (RELEASE=1 or EAS builds only)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 node scripts/regression-check.mjs
+# Owner markers (unverified citations, placeholder links) only block a
+# release: EAS builds and RELEASE=1 fail on them; day-to-day runs don't.
+if [[ "${RELEASE:-}" == "1" || -n "${EAS_BUILD:-}" ]]; then node scripts/check-markers.mjs; fi

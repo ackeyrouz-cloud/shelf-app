@@ -9,6 +9,7 @@ import { TrainingAIBuilderScreen } from '../screens/training/TrainingAIBuilderSc
 import { ChangePasswordScreen } from '../screens/settings/ChangePasswordScreen';
 import { DeleteAccountScreen } from '../screens/settings/DeleteAccountScreen';
 import { PrivacyInfoScreen } from '../screens/settings/PrivacyInfoScreen';
+import { HowShelfCalculatesScreen } from '../screens/settings/HowShelfCalculatesScreen';
 import { LogMealMethodScreen } from '../screens/logging/LogMealMethodScreen';
 import { LogMealScreen } from '../screens/logging/LogMealScreen';
 import { FoodSearchScreen } from '../screens/logging/FoodSearchScreen';
@@ -40,6 +41,7 @@ export function MainStackNavigator() {
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
       <Stack.Screen name="PrivacyInfo" component={PrivacyInfoScreen} />
+      <Stack.Screen name="HowShelfCalculates" component={HowShelfCalculatesScreen} />
       <Stack.Screen
         name="EditTargets"
         component={OnboardingNavigator}

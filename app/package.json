@@ -12,7 +12,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "targets": "node --experimental-loader=./lib/__tests__/resolve-no-ext.mjs ../scripts/explain-targets.mjs"
+    "targets": "node --experimental-loader=./lib/__tests__/resolve-no-ext.mjs ../scripts/explain-targets.mjs",
+    "check:markers": "node ../scripts/check-markers.mjs",
+    "eas-build-post-install": "node ../scripts/check-markers.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/manrope": "^0.4.3",
