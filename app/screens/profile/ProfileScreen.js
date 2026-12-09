@@ -52,6 +52,8 @@ import { getLoggingStreak } from '../../lib/streak';
 import { version } from '../../lib/dataVersion';
 import { devHandle } from '../../navigation/devLinking';
 import { reachedMilestone, MILESTONE_NOTE } from '../../lib/milestones';
+import { getKitchenDayCounts } from '../../lib/kitchenDays';
+import { kitchenDayTotal } from '../../lib/shelf';
 import { dayKey } from '../../lib/streakCount';
 import { MilestoneNote } from '../../components/profile/MilestoneNote';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -341,16 +343,22 @@ export function ProfileScreen({ navigation }) {
     async ({ fresh = false } = {}) => {
       const request = ++streakRequestRef.current;
       const logsVersion = version('mealLogs');
-      const { streak: value, weekDays: week, error } = await getLoggingStreak({ fresh });
+      const [{ streak: value, weekDays: week, error }, { counts, error: daysError }] = await Promise.all([
+        getLoggingStreak({ fresh }),
+        getKitchenDayCounts({ fresh }),
+      ]);
       // A late answer from an older count (e.g. before an Undo) is dropped.
       if (error || request !== streakRequestRef.current) return;
-      const previous = streakSeenRef.current;
-      const afterLog = previous != null && logsVersionRef.current != null && logsVersion !== logsVersionRef.current;
-      streakSeenRef.current = value;
-      logsVersionRef.current = logsVersion;
       setStreak(value);
       setWeekDays(week);
-      if (afterLog) celebrate(previous, value);
+      if (daysError) return;
+      // Milestones and unlocks: total kitchen days, only after a real log.
+      const total = kitchenDayTotal(counts);
+      const previous = streakSeenRef.current;
+      const afterLog = previous != null && logsVersionRef.current != null && logsVersion !== logsVersionRef.current;
+      streakSeenRef.current = total;
+      logsVersionRef.current = logsVersion;
+      if (afterLog) celebrate(previous, total);
     },
     [celebrate],
   );

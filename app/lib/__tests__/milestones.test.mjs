@@ -11,12 +11,12 @@ test('no growth, no celebration (refresh, app open, day change)', () => {
   assert.equal(reachedMilestone(8, 0, '2026-12-06', {}), null);
 });
 
-test('not twice in the same run', () => {
+test('not twice', () => {
   assert.equal(reachedMilestone(6, 7, '2026-12-06', { 7: '2026-12-03' }), null);
 });
 
-test('a later run can earn it again', () => {
-  assert.equal(reachedMilestone(6, 7, '2026-12-06', { 7: '2026-11-20' }), 7);
+test('shown once ever: re-crossing after an undo never repeats it', () => {
+  assert.equal(reachedMilestone(6, 7, '2026-12-06', { 7: '2026-11-20' }), null);
 });
 
 test('jumping past several (first load after a backfill) gives the highest once', () => {

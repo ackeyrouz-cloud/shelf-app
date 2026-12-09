@@ -1,8 +1,8 @@
-// Milestones: small, warm rewards for real progress. Pure, so it's tested.
+// Milestones and unlocks are one system: reaching 7, 30, 100 or 365 kitchen
+// days unlocks a shelf item and shows its note, once. Pure, so it's tested.
+import { UNLOCKS } from './shelf';
 
-// Rare on purpose (docs/DESIGN_PRINCIPLES.md: 7/30/100), so each one feels
-// special; plus a year.
-export const MILESTONES = [7, 30, 100, 365] as const;
+export const MILESTONES = UNLOCKS.map((u) => u.days);
 
 // Says what was done, warmly. No pressure, nothing about keeping it up.
 export const MILESTONE_NOTE: Record<number, string> = {
@@ -12,30 +12,24 @@ export const MILESTONE_NOTE: Record<number, string> = {
   365: 'A whole year of kitchen days.',
 };
 
-/** Day key of the last celebration, per milestone. */
+/** Day key each milestone was shown, so it's shown once. */
 export type Celebrated = Record<string, string>;
 
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-
 /**
- * The milestone a run just reached, or null. Only when the run grew (a real
- * log, not a refresh), and not if this milestone was already celebrated
- * within the current run (fewer days ago than the milestone itself, so a
- * later run can earn it again).
+ * The milestone just reached, or null. Only when the total grew (a real log,
+ * not a refresh), and only the first time: a total only falls when a log is
+ * deleted, so re-crossing after an undo never repeats the note.
  */
 export function reachedMilestone(
   previous: number,
   current: number,
-  today: string,
+  _today: string,
   celebrated: Celebrated,
 ): number | null {
   if (!(current > previous)) return null;
   let reached: number | null = null;
   for (const m of MILESTONES) {
-    if (previous < m && current >= m) {
-      const last = celebrated[m];
-      if (!last || daysBetween(last, today) >= m) reached = m;
-    }
+    if (previous < m && current >= m && !celebrated[m]) reached = m;
   }
   return reached;
 }
