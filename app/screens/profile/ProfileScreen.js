@@ -58,6 +58,7 @@ import { isDayLogged, markDayLogged } from '../../lib/loggedDays';
 import { DayLoggedSheet } from '../../components/profile/DayLoggedSheet';
 import { daysAway, kitchenDayTotal, nextUnlock } from '../../lib/shelf';
 import { WelcomeBack } from '../../components/profile/WelcomeBack';
+import { isSunday } from '../../lib/recap';
 import { Icon } from '../../components/Icon';
 import { SpringPressable } from '../../components/SpringPressable';
 import { dayKey } from '../../lib/streakCount';
@@ -185,6 +186,8 @@ export function ProfileScreen({ navigation }) {
   const [kitchenTotal, setKitchenTotal] = useState(0);
   // Welcome back: shown after 2+ days away, until today's first log or a close.
   const [awayDays, setAwayDays] = useState(0);
+  // Sunday recap: in the app only, on Sundays, if on and rewards aren't hidden.
+  const [recapPreview, setRecapPreview] = useState(false);
   const [welcomeClosedDay, setWelcomeClosedDay] = useState(null);
   useEffect(() => {
     AsyncStorage.getItem('shelf.welcomeClosed')
@@ -421,6 +424,9 @@ export function ProfileScreen({ navigation }) {
       setBurstKey((k) => k + 1);
     };
     devHandle.preview.welcome = (days) => setAwayDays(days);
+    devHandle.preview.recapCard = () => setRecapPreview(true);
+    devHandle.preview.dayLogged = () => setDayLoggedOpen(true);
+    devHandle.preview.dayLoggedClose = () => setDayLoggedOpen(false);
     devHandle.preview.scrollProfile = (y) => scrollRef.current?.scrollTo({ y, animated: false });
     devHandle.preview.streak = (run, week) => {
       setStreak(run);
@@ -462,6 +468,9 @@ export function ProfileScreen({ navigation }) {
       delete devHandle.preview.milestone;
       delete devHandle.preview.scrollProfile;
       delete devHandle.preview.welcome;
+      delete devHandle.preview.recapCard;
+      delete devHandle.preview.dayLogged;
+      delete devHandle.preview.dayLoggedClose;
       delete devHandle.preview.streak;
       delete devHandle.preview.yesterday;
     };
@@ -823,6 +832,22 @@ export function ProfileScreen({ navigation }) {
           />
         )}
 
+        {isToday && !hideRewards && profile?.recap_enabled !== false && (isSunday(new Date()) || recapPreview) && (
+          <SpringPressable
+            onPress={() => navigation.navigate('Recap')}
+            style={[styles.recapCard, { backgroundColor: colors.card, boxShadow: colors.shadow }]}
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel="Your week in the kitchen. Open the Sunday recap."
+          >
+            <Icon name="calendar" size={TYPE.body} color={colors.ink} />
+            <Text style={{ flex: 1, fontFamily: FONTS.bodyBold, fontSize: TYPE.body, color: colors.ink }}>
+              Your week in the kitchen
+            </Text>
+            <Text style={{ fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.accentText }}>See it</Text>
+          </SpringPressable>
+        )}
+
         {/* Overlaid under the top bar: the page below never moves. */}
         {milestone && !hideRewards && (
           <View style={styles.milestoneOverlay} pointerEvents="box-none">
@@ -1010,6 +1035,15 @@ const styles = StyleSheet.create({
   section: { marginTop: SPACE.xl },
   chipSkeleton: { alignSelf: 'center', marginTop: SPACE.m },
   // Just under the top bar (content padding + its 44 pt row + a gap).
+  recapCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.m,
+    minHeight: HIT + SPACE.s,
+    marginTop: SPACE.m,
+    paddingHorizontal: SPACE.m,
+    borderRadius: RADIUS.card,
+  },
   dayChip: {
     flexDirection: 'row',
     alignItems: 'center',

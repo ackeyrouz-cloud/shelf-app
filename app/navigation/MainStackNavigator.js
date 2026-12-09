@@ -18,6 +18,7 @@ import { DescribeMealScreen } from '../screens/logging/DescribeMealScreen';
 import { PhotoMealScreen } from '../screens/logging/PhotoMealScreen';
 import { WeekPlanScreen } from '../screens/planning/WeekPlanScreen';
 import { CookbookScreen } from '../screens/recipes/CookbookScreen';
+import { RecapScreen } from '../screens/profile/RecapScreen';
 import { AssignMealScreen } from '../screens/planning/AssignMealScreen';
 import { ShoppingListScreen } from '../screens/planning/ShoppingListScreen';
 
@@ -62,6 +63,7 @@ export function MainStackNavigator() {
 
       <Stack.Screen name="WeekPlan" component={WeekPlanScreen} />
       <Stack.Screen name="Cookbook" component={CookbookScreen} />
+      <Stack.Screen name="Recap" component={RecapScreen} />
       <Stack.Screen
         name="AssignMeal"
         component={AssignMealScreen}

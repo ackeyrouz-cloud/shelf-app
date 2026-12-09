@@ -1,0 +1,127 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme, useCommonStyles } from '../../context/ThemeContext';
+import { FONTS } from '../../theme/fonts';
+import { HIT, RADIUS, SPACE, TYPE } from '../../theme/layout';
+import { getWeekRecap } from '../../lib/recapData';
+import { SpringPressable } from '../../components/SpringPressable';
+import { Skeleton } from '../../components/Skeleton';
+import { devHandle } from '../../navigation/devLinking';
+
+const dayLabel = (d) => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+
+// Your week in the kitchen: only what happened. In the app only for now; the
+// share card comes with the next native rebuild.
+export function RecapScreen({ navigation }) {
+  const { colors } = useTheme();
+  const common = useCommonStyles();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const [recap, setRecap] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    getWeekRecap().then(({ recap: data, error: loadError }) => {
+      if (!live) return;
+      if (loadError) setError("Couldn't load your week. Check your connection and try again.");
+      else setRecap(data);
+    });
+    // Dev builds only: sample numbers for screenshots (no writes).
+    if (devHandle) devHandle.preview.recap = (sample) => setRecap(sample);
+    return () => {
+      live = false;
+      if (devHandle) delete devHandle.preview.recap;
+    };
+  }, []);
+
+  const stats = recap
+    ? [
+        [recap.kitchenDays, `kitchen day${recap.kitchenDays === 1 ? '' : 's'}`],
+        [recap.meals, `meal${recap.meals === 1 ? '' : 's'} logged`],
+        [recap.recipesCooked, `recipe${recap.recipesCooked === 1 ? '' : 's'} cooked`],
+        [recap.newStamps, `new cookbook stamp${recap.newStamps === 1 ? '' : 's'}`],
+      ]
+    : [];
+  return (
+    <SafeAreaView style={[common.safe, { backgroundColor: colors.canvas }]} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.meta}>{dayLabel(new Date())}</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Your week in the kitchen
+        </Text>
+
+        {!!error && <Text style={styles.meta}>{error}</Text>}
+        {!recap && !error && <Skeleton width="100%" height={SPACE.xl * 8} radius={RADIUS.card} />}
+
+        {recap && (
+          <View
+            style={styles.card}
+            accessible
+            accessibilityLabel={`This week: ${stats.map(([n, l]) => `${n} ${l}`).join(', ')}.${recap.mostCooked ? ` Most cooked: ${recap.mostCooked}.` : ''}`}
+          >
+            <View style={styles.jars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {Array.from({ length: Math.min(7, recap.kitchenDays) }, (_, i) => (
+                <View key={i} style={styles.jar}>
+                  <View style={styles.lid} />
+                  <View style={styles.jarBody} />
+                </View>
+              ))}
+            </View>
+            <View style={styles.grid}>
+              {stats.map(([n, label]) => (
+                <View key={label} style={styles.stat}>
+                  <Text style={styles.statValue}>{n}</Text>
+                  <Text style={styles.statLabel}>{label}</Text>
+                </View>
+              ))}
+            </View>
+            {!!recap.mostCooked && <Text style={styles.statLabel}>Most cooked: {recap.mostCooked}</Text>}
+          </View>
+        )}
+
+        <Text style={styles.meta}>Only what happened this week. No calories, weight or comparisons.</Text>
+        <SpringPressable
+          onPress={() => navigation.goBack()}
+          style={styles.done}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel="Done"
+        >
+          <Text style={styles.doneText}>Done</Text>
+        </SpringPressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function makeStyles(colors) {
+  return StyleSheet.create({
+    content: { padding: SPACE.l, paddingTop: SPACE.xl, gap: SPACE.m },
+    title: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.title, color: colors.ink },
+    meta: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted },
+    // The dark hero card (one per screen), with its own on-hero text tokens.
+    card: { gap: SPACE.m, padding: SPACE.l, borderRadius: RADIUS.card, backgroundColor: colors.heroFallback },
+    jars: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.s },
+    jar: { alignItems: 'center' },
+    lid: { width: SPACE.l, height: SPACE.s, borderRadius: SPACE.xs, backgroundColor: colors.onHero },
+    jarBody: {
+      width: SPACE.l + SPACE.s,
+      height: SPACE.xl + SPACE.s,
+      borderRadius: SPACE.s,
+      backgroundColor: colors.primary,
+    },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: SPACE.m },
+    stat: { width: '50%', gap: SPACE.xs },
+    statValue: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.title, color: colors.onHero },
+    statLabel: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.onHeroSecondary },
+    done: {
+      minHeight: HIT,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: RADIUS.pill,
+      backgroundColor: colors.solid,
+    },
+    doneText: { fontFamily: FONTS.bodyBold, fontSize: TYPE.body, color: colors.onSolid },
+  });
+}
