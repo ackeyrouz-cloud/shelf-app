@@ -20,6 +20,7 @@ import { supabase } from '../../lib/supabase';
 import { ChipRow } from '../../components/ChipRow';
 import { FilterBlock } from '../../components/FilterBlock';
 import { SpringPressable } from '../../components/SpringPressable';
+import { WellbeingNote } from '../../components/WellbeingNote';
 import { getNotificationPermissionStatus, requestNotificationPermission } from '../../lib/notifications';
 
 const UNIT_SYSTEM_OPTIONS = [
@@ -295,6 +296,9 @@ export function SettingsScreen({ navigation }) {
               sublabel="The research behind your targets"
               onPress={() => navigation.navigate('HowShelfCalculates')}
             />
+            <View style={{ paddingVertical: 12 }}>
+              <WellbeingNote />
+            </View>
           </View>
         </View>
 

@@ -12,6 +12,7 @@ import { SegmentedToggle } from '../../components/SegmentedToggle';
 import { MacroSplitEditor } from '../../components/MacroSplitEditor';
 import { SoftNote } from '../../components/SoftNote';
 import { InkButton } from '../../components/InkButton';
+import { WellbeingNote } from '../../components/WellbeingNote';
 import { Skeleton } from '../../components/Skeleton';
 import { KEYBOARD_DONE_ID, KeyboardDone } from '../../components/KeyboardDone';
 import { useCountUp } from '../../hooks/useCountUp';
@@ -305,6 +306,8 @@ export function TargetsReviewScreen({ navigation }) {
                 These are general estimates, not medical advice. Talk to a doctor or dietitian if you have a health
                 condition.
               </Text>
+              {/* Once, as a new plan is set; Settings › About keeps it for later. */}
+              {!isEditingExisting && <WellbeingNote />}
               <InkButton
                 label="How Shelf calculates"
                 tone="soft"
