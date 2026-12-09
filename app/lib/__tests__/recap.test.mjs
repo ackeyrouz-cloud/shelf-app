@@ -15,6 +15,7 @@ test('recap counts kitchen days, meals, cooked recipes and stamps only', () => {
     recipesCooked: 3,
     newStamps: 1,
     mostCooked: 'Chickpea skillet',
+    dayMeals: [2, 1, 1],
   });
 });
 
@@ -24,7 +25,14 @@ test('no most-cooked line unless something was cooked twice', () => {
 });
 
 test("an empty week is all zeros (the screen just doesn't show then)", () => {
-  assert.deepEqual(buildRecap([], []), { kitchenDays: 0, meals: 0, recipesCooked: 0, newStamps: 0, mostCooked: null });
+  assert.deepEqual(buildRecap([], []), {
+    kitchenDays: 0,
+    meals: 0,
+    recipesCooked: 0,
+    newStamps: 0,
+    mostCooked: null,
+    dayMeals: [],
+  });
 });
 
 test('weeks start on Monday; Sunday detection', () => {

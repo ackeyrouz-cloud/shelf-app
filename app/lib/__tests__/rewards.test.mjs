@@ -121,6 +121,7 @@ test('recap numbers for a week, and after a log is deleted', () => {
     recipesCooked: 2,
     newStamps: 1,
     mostCooked: 'Chickpea skillet',
+    dayMeals: [2, 1, 1],
   });
   const afterDelete = buildRecap(week.slice(1), []); // the first skillet removed
   assert.equal(afterDelete.recipesCooked, 1);

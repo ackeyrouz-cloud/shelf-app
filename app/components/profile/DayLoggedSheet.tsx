@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import type { ThemeColors } from '../../theme/colors';
@@ -6,6 +6,7 @@ import { FONTS } from '../../theme/fonts';
 import { HIT, RADIUS, SPACE, TYPE } from '../../theme/layout';
 import { MAX_BANDS, type Unlock } from '../../lib/shelf';
 import { BottomSheet } from '../BottomSheet';
+import { GlassJar } from '../shelf/GlassJar';
 import { SpringPressable } from '../SpringPressable';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 }
 
 const WORDS = ['', 'One', 'Two', 'Three', 'Four'];
+const JAR_SCALE = 2.25; // the shelf jar, sized for the moment
 
 // The day-logged moment: today's jar with its lid on. Optional and calm:
 // it closes the day, it doesn't count toward anything.
@@ -27,14 +29,8 @@ export function DayLoggedSheet({ visible, meals, next, onClose }: Props) {
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.wrap}>
-        <View style={styles.jar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={styles.lid} />
-          <View style={styles.body}>
-            {Array.from({ length: bands }, (_, i) => (
-              <View key={i} style={styles.band} />
-            ))}
-          </View>
-        </View>
+        {/* Mounted with the sheet, so the lid lands each time it opens. */}
+        {visible && <GlassJar bands={bands} palette={colors} scale={JAR_SCALE} lidDrop />}
         <Text style={styles.title} accessibilityRole="header">
           Day logged
         </Text>
@@ -63,20 +59,6 @@ export function DayLoggedSheet({ visible, meals, next, onClose }: Props) {
 function makeStyles(colors: ThemeColors) {
   return StyleSheet.create({
     wrap: { alignItems: 'center', gap: SPACE.m, paddingBottom: SPACE.s },
-    jar: { alignItems: 'center' },
-    lid: { width: SPACE.xl + SPACE.l, height: SPACE.m, borderRadius: SPACE.s, backgroundColor: colors.solid },
-    body: {
-      width: SPACE.xl * 2 + SPACE.s,
-      height: SPACE.xl * 2 + SPACE.m,
-      padding: SPACE.s,
-      gap: SPACE.xs,
-      flexDirection: 'column-reverse',
-      borderRadius: SPACE.m,
-      borderWidth: 2,
-      borderColor: colors.track,
-      backgroundColor: colors.card,
-    },
-    band: { height: SPACE.m - SPACE.xs, borderRadius: SPACE.xs, backgroundColor: colors.primary },
     title: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.title, color: colors.ink },
     body1: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.body, color: colors.inkSecondary, textAlign: 'center' },
     note: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted, textAlign: 'center' },

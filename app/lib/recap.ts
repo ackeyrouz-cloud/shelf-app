@@ -13,6 +13,8 @@ export interface Recap {
   recipesCooked: number;
   newStamps: number;
   mostCooked: string | null;
+  /** Meals on each kitchen day, oldest first: one jar each on the recap. */
+  dayMeals: number[];
 }
 
 export function buildRecap(logs: WeekLog[], newStampTitles: string[]): Recap {
@@ -39,6 +41,7 @@ export function buildRecap(logs: WeekLog[], newStampTitles: string[]): Recap {
     recipesCooked: cooked.length,
     newStamps: newStampTitles.length,
     mostCooked,
+    dayMeals: [...days].sort().map((d) => logs.filter((l) => l.log_date === d).length),
   };
 }
 

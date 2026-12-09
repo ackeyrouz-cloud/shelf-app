@@ -8,6 +8,9 @@ import { getWeekRecap } from '../../lib/recapData';
 import { SpringPressable } from '../../components/SpringPressable';
 import { Skeleton } from '../../components/Skeleton';
 import { devHandle } from '../../navigation/devLinking';
+import { GlassJar } from '../../components/shelf/GlassJar';
+import { DARK_COLORS } from '../../theme/colors';
+import { MAX_BANDS } from '../../lib/shelf';
 
 const dayLabel = (d) => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -61,11 +64,9 @@ export function RecapScreen({ navigation }) {
             accessibilityLabel={`This week: ${stats.map(([n, l]) => `${n} ${l}`).join(', ')}.${recap.mostCooked ? ` Most cooked: ${recap.mostCooked}.` : ''}`}
           >
             <View style={styles.jars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              {Array.from({ length: Math.min(7, recap.kitchenDays) }, (_, i) => (
-                <View key={i} style={styles.jar}>
-                  <View style={styles.lid} />
-                  <View style={styles.jarBody} />
-                </View>
+              {/* The hero card is always dark, so the jars use the dark set. */}
+              {(recap.dayMeals ?? Array(recap.kitchenDays).fill(MAX_BANDS)).slice(0, 7).map((n, i) => (
+                <GlassJar key={i} bands={n} palette={DARK_COLORS} />
               ))}
             </View>
             <View style={styles.grid}>
@@ -102,15 +103,8 @@ function makeStyles(colors) {
     meta: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.small, color: colors.inkMuted },
     // The dark hero card (one per screen), with its own on-hero text tokens.
     card: { gap: SPACE.m, padding: SPACE.l, borderRadius: RADIUS.card, backgroundColor: colors.heroFallback },
-    jars: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.s },
-    jar: { alignItems: 'center' },
-    lid: { width: SPACE.l, height: SPACE.s, borderRadius: SPACE.xs, backgroundColor: colors.onHero },
-    jarBody: {
-      width: SPACE.l + SPACE.s,
-      height: SPACE.xl + SPACE.s,
-      borderRadius: SPACE.s,
-      backgroundColor: colors.primary,
-    },
+    // GlassJar pads itself (4 pt each side), so 7 jars fit the card with no gap.
+    jars: { flexDirection: 'row', alignItems: 'flex-end' },
     grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: SPACE.m },
     stat: { width: '50%', gap: SPACE.xs },
     statValue: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.title, color: colors.onHero },
