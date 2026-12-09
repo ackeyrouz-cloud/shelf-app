@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { FONTS } from './fonts';
 import { HARVEST_GRADIENT } from './gradients';
-import { tabContentPadding } from './layout';
+import { TYPE, tabContentPadding } from './layout';
 
 // Shared style atoms reused across screens — layout shells, the card
 // surface, text inputs, chip shape, the primary CTA's shape, the one dark
@@ -32,7 +32,7 @@ export function makeCommonStyles(colors, isDark = false, tabBarInsetBottom = 0) 
       textTransform: 'uppercase',
       color: colors.inkSecondary,
     },
-    h1: { fontFamily: FONTS.displayExtraBold, fontSize: 32, color: colors.ink, marginTop: 10, letterSpacing: -0.8 },
+    h1: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.heading, color: colors.ink, marginTop: 10, letterSpacing: -0.8 },
     tagline: { fontFamily: FONTS.bodyRegular, fontSize: 16, color: colors.inkMuted, marginTop: 6, lineHeight: 22 },
 
     card: {
@@ -133,7 +133,7 @@ export function makeCommonStyles(colors, isDark = false, tabBarInsetBottom = 0) 
     chipText: { fontFamily: FONTS.bodyBold, fontSize: 13 },
 
     cta: { marginTop: 24, minHeight: 54, paddingVertical: 17, alignItems: 'center', justifyContent: 'center' },
-    ctaText: { fontFamily: FONTS.displayExtraBold, fontSize: 16, letterSpacing: -0.3, color: colors.onGradient },
+    ctaText: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.body, letterSpacing: -0.3, color: colors.onGradient },
 
     ghostButton: {
       backgroundColor: colors.bg,

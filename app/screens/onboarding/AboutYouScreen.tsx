@@ -143,6 +143,7 @@ export function AboutYouScreen({ navigation, route }: Props) {
                   onChange={o.setWeight}
                   accessibilityLabel="Current weight"
                   onEditingChange={setTyping}
+                  size="heading"
                 />
               )}
             </View>

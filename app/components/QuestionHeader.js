@@ -4,6 +4,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from '
 import Feather from '@expo/vector-icons/Feather';
 import { Icon } from './Icon';
 import { FONTS } from '../theme/fonts';
+import { TYPE } from '../theme/layout';
 import { useTheme, useCommonStyles } from '../context/ThemeContext';
 import { SpringPressable } from './SpringPressable';
 
@@ -64,7 +65,7 @@ export function QuestionHeader({ step, totalSteps, onBack, title, subtitle, icon
           />
         </View>
         <Text
-          style={{ fontFamily: FONTS.bodyBold, fontSize: 12, color: colors.inkMuted, minWidth: 30, textAlign: 'right' }}
+          style={{ fontFamily: FONTS.bodyBold, fontSize: TYPE.small, color: colors.inkMuted, minWidth: 30, textAlign: 'right' }}
         >
           {step}/{totalSteps}
         </Text>

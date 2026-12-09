@@ -91,6 +91,8 @@ interface Props {
   accessibilityLabel: string;
   /** True while a typed value is open; the screen holds Continue meanwhile. */
   onEditingChange?: (editing: boolean) => void;
+  /** 'heading' where the screen already has other pickers (About you), to keep 3 text sizes. */
+  size?: 'hero' | 'heading';
 }
 
 // A horizontal ruler with a big live number. Scrubbing runs on the UI
@@ -98,9 +100,9 @@ interface Props {
 // throttled, and the value is committed once, on release, with a firmer
 // haptic. Tap the number to type one. Switching units counts the number
 // across without touching the stored kg.
-export function RulerPicker({ valueKg, unit, onChange, accessibilityLabel, onEditingChange }: Props) {
+export function RulerPicker({ valueKg, unit, onChange, accessibilityLabel, onEditingChange, size = 'hero' }: Props) {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const styles = useMemo(() => makeStyles(colors, size), [colors, size]);
   const reducedMotion = useReducedMotion();
   const { step, min, count } = useMemo(() => rangeFor(unit), [unit]);
   const groups = useMemo(() => Array.from({ length: Math.ceil((count + 1) / TICKS_PER_GROUP) }, (_, k) => k), [count]);
@@ -329,14 +331,14 @@ export function RulerPicker({ valueKg, unit, onChange, accessibilityLabel, onEdi
   );
 }
 
-function makeStyles(colors: ThemeColors) {
+function makeStyles(colors: ThemeColors, size: 'hero' | 'heading' = 'hero') {
   return StyleSheet.create({
     wrap: { gap: SPACE.m },
     numberRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: SPACE.s },
     number: {
       fontFamily: FONTS.displayExtraBold,
-      fontSize: TYPE.hero,
-      letterSpacing: -2,
+      fontSize: TYPE[size],
+      letterSpacing: size === 'hero' ? -2 : -0.8,
       fontVariant: ['tabular-nums'],
       color: colors.ink,
       padding: 0,

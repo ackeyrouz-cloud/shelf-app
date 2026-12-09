@@ -1,8 +1,11 @@
 // Sizes the redesigned screens share. Colors live in ./colors, springs in
 // ./motion.
 
-/** At most three of these per screen. */
-export const TYPE = { hero: 56, title: 40, body: 17, small: 13 } as const;
+/**
+ * At most three of these per screen. `heading` is the onboarding and
+ * settings screen title (common.h1).
+ */
+export const TYPE = { hero: 56, title: 40, heading: 32, body: 17, small: 13 } as const;
 
 /** 8-pt grid; `xs` only inside a component. */
 export const SPACE = { xs: 4, s: 8, m: 16, l: 24, xl: 32 } as const;
