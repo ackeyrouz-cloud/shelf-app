@@ -258,6 +258,15 @@ export function SettingsScreen({ navigation }) {
           <SettingsRow
             colors={colors}
             styles={styles}
+            icon="coffee"
+            iconColor={colors.ink}
+            label="Diet and allergies"
+            sublabel="Recipes follow these everywhere"
+            onPress={() => navigation.navigate('EditTargets', { screen: 'Diet' })}
+          />
+          <SettingsRow
+            colors={colors}
+            styles={styles}
             icon="lock"
             iconColor={colors.accentText}
             label="Change Password"

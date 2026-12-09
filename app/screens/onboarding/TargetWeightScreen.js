@@ -15,7 +15,7 @@ export function TargetWeightScreen({ navigation }) {
 
   return (
     <QuestionScreenLayout
-      step={8}
+      step={4}
       totalSteps={totalSteps}
       title="What's your target weight?"
       icon="target"

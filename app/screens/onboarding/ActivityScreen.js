@@ -52,18 +52,26 @@ function activityOptions(colors) {
 export function ActivityScreen({ navigation, route }) {
   // From Review's "Check activity level": straight back, not the whole flow.
   const returnTo = route?.params?.returnTo;
-  const { activityLevel, setActivityLevel, totalSteps } = useOnboarding();
+  const { activityLevel, setActivityLevel, totalSteps, needsPace, applyMaintainTarget } = useOnboarding();
   const { colors } = useTheme();
   const ACTIVITY_OPTIONS = activityOptions(colors);
 
   return (
     <QuestionScreenLayout
-      step={6}
+      step={3}
       totalSteps={totalSteps}
       title="How active are you day-to-day?"
       subtitle="Your usual week, workouts included. Training days add carbs on top, so if you're between two, pick the lower one."
       onBack={() => navigation.goBack()}
-      onContinue={() => navigation.navigate(returnTo ?? 'Diet')}
+      onContinue={() => {
+        if (returnTo) navigation.navigate(returnTo);
+        else if (needsPace) navigation.navigate('TargetWeight');
+        else {
+          // Maintain/healthier never ask for a target weight or pace.
+          applyMaintainTarget();
+          navigation.navigate('Review');
+        }
+      }}
       continueDisabled={!activityLevel}
     >
       <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: '100%' }}>

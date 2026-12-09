@@ -6,6 +6,7 @@ import { saveProfileRow, type ProfilesClient } from '../lib/saveTargets';
 import type { UnitSystem } from '../lib/bodyUnits';
 import { mlToDisplay, displayToMl, displayUnitLabel } from '../lib/water';
 import { useAuth } from './AuthContext';
+import { markSetupLater } from '../lib/setupLater';
 import { useProfile, type Profile } from './ProfileContext';
 
 type Pace = 'gentle' | 'steady' | 'aggressive';
@@ -64,10 +65,10 @@ function useOnboardingState() {
   const [pace, setPace] = useState<Pace>('steady');
   const [dietTags, setDietTags] = useState<string[]>(() => profile?.diet_tags ?? []);
   const [allergies, setAllergies] = useState<string[]>(() => profile?.allergies ?? []);
-  // Full path: Goal, Sex, Age, Height, Weight, Activity, Diet, TargetWeight,
-  // Pace, TrainingSetup, Review = 11. Maintain/healthier skips TargetWeight
-  // and Pace = 9.
-  const totalSteps = needsPace ? 11 : 9;
+  // Full path: Goal, About you, Activity, TargetWeight, Pace, Review = 6.
+  // Maintain/healthier skips TargetWeight and Pace = 4. Diet and training
+  // are asked later, from Profile, so the first session stays short.
+  const totalSteps = needsPace ? 6 : 4;
 
   // Calories typed by hand (null = use the calculated target).
   const [typedCalories, setTypedCalories] = useState<number | null>(() =>
@@ -247,6 +248,8 @@ function useOnboardingState() {
       );
       return false;
     }
+    // A new account: diet and training are offered later, on Profile.
+    if (!isEditingExisting) await markSetupLater(userId);
     setProfile(result.profile);
     return true;
   };

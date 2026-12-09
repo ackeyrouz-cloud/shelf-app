@@ -32,6 +32,8 @@ import {
 } from '../../lib/mealLogs';
 import { foodFromRecentLog } from '../../lib/foodSearch';
 import { LogAgainRow } from '../../components/profile/LogAgainRow';
+import { SetupLaterCard } from '../../components/profile/SetupLaterCard';
+import { getSetupLater, dismissSetupLater } from '../../lib/setupLater';
 import { SameAsYesterday } from '../../components/profile/SameAsYesterday';
 import { Toast } from '../../components/Toast';
 import { waterGoalMet } from '../../lib/waterFormat';
@@ -520,6 +522,11 @@ export function ProfileScreen({ navigation }) {
   // the day does, so it costs a query only when something moved.
   const [yesterdayLogs, setYesterdayLogs] = useState([]);
   const [relogging, setRelogging] = useState(false);
+  // Diet and training, offered after the first session (lib/setupLater).
+  const [setupLater, setSetupLater] = useState(null);
+  const fetchSetupLater = useCallback(async () => {
+    if (userId) setSetupLater(await getSetupLater(userId));
+  }, [userId, setSetupLater]);
   const [againFoods, setAgainFoods] = useState([]);
   const [againBusyId, setAgainBusyId] = useState(null);
   const fetchLogAgain = useCallback(async () => {
@@ -538,6 +545,7 @@ export function ProfileScreen({ navigation }) {
       fetchStreak();
       fetchYesterday();
       fetchLogAgain();
+      fetchSetupLater();
       fetchDayLogged();
       fetchTrainingTypes();
       fetchTrainingWeek();
@@ -547,6 +555,7 @@ export function ProfileScreen({ navigation }) {
       fetchStreak,
       fetchYesterday,
       fetchLogAgain,
+      fetchSetupLater,
       fetchDayLogged,
       fetchTrainingTypes,
       fetchTrainingWeek,
@@ -956,6 +965,19 @@ export function ProfileScreen({ navigation }) {
           <View style={styles.milestoneOverlay} pointerEvents="box-none">
             <MilestoneNote milestone={milestone.value} onDone={closeMilestone} />
           </View>
+        )}
+
+        {!!setupLater && hasTargets && (
+          <SetupLaterCard
+            pending={setupLater}
+            onOpen={(item) =>
+              navigation.navigate('EditTargets', { screen: item === 'diet' ? 'Diet' : 'TrainingSetup' })
+            }
+            onDismiss={() => {
+              setSetupLater(null);
+              if (userId) dismissSetupLater(userId);
+            }}
+          />
         )}
 
         <PreferencesPrompt

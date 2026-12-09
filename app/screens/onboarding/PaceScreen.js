@@ -44,7 +44,7 @@ export function PaceScreen({ navigation }) {
 
   return (
     <QuestionScreenLayout
-      step={9}
+      step={5}
       totalSteps={totalSteps}
       onBack={() => navigation.goBack()}
       title="What pace works for you?"
@@ -54,7 +54,7 @@ export function PaceScreen({ navigation }) {
           : 'A slower pace keeps more of the gain lean muscle, not just weight.'
       }
       icon="activity"
-      onContinue={() => navigation.navigate('TrainingSetup')}
+      onContinue={() => navigation.navigate('Review')}
       continueDisabled={!pace}
     >
       <View style={{ gap: 12 }}>

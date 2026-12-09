@@ -14,14 +14,14 @@ export function QuestionScreenLayout({
   totalSteps,
   onBack,
   title,
-  subtitle,
+  subtitle = undefined,
   icon,
-  iconColor,
+  iconColor = undefined,
   children,
   onContinue,
   continueLabel = 'Continue',
   continueDisabled = false,
-  error,
+  error = undefined,
 }) {
   const common = useCommonStyles();
   return (

@@ -9,6 +9,10 @@ import { PantryTag } from '../../components/PantryTag';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { useOnboarding } from '../../context/OnboardingContext';
 import { DIETS } from '../../lib/diets';
+import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../context/AuthContext';
+import { useProfile } from '../../context/ProfileContext';
+import { completeSetupLater } from '../../lib/setupLater';
 
 const MAX_ALLERGY_LENGTH = 30;
 
@@ -16,9 +20,34 @@ const MAX_ALLERGY_LENGTH = 30;
 // matters (Recipes' own filter row, the /find-recipes prompt, and the
 // server's deterministic blocklist for the religious/health-critical
 // ones) — see ProfileScreen/RecipesScreen for where this gets read back.
+// Asked after the first session (Profile's "when you're ready" card, or
+// Settings), inside the EditTargets modal: it saves on its own and closes.
 export function DietScreen({ navigation }) {
-  const { dietTags, setDietTags, allergies, setAllergies, totalSteps, needsPace, applyMaintainTarget } =
-    useOnboarding();
+  const { dietTags, setDietTags, allergies, setAllergies } = useOnboarding();
+  const { userId } = useAuth();
+  const { profile, setProfile } = useProfile();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const close = () => navigation.getParent()?.goBack();
+
+  const save = async () => {
+    if (saving || !userId) return;
+    setSaving(true);
+    setSaveError('');
+    const { error } = await supabase
+      .from('profiles')
+      .update({ diet_tags: dietTags, allergies })
+      .eq('id', userId);
+    setSaving(false);
+    if (error) {
+      setSaveError("Couldn't save your preferences. Check your connection and try again.");
+      return;
+    }
+    if (profile) setProfile({ ...profile, diet_tags: dietTags, allergies });
+    completeSetupLater(userId, 'diet');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    close();
+  };
   const { colors } = useTheme();
   const common = useCommonStyles();
   const [allergyText, setAllergyText] = useState('');
@@ -45,19 +74,16 @@ export function DietScreen({ navigation }) {
 
   return (
     <QuestionScreenLayout
-      step={7}
-      totalSteps={totalSteps}
+      step={1}
+      totalSteps={1}
+      onBack={close}
       title="Any dietary needs?"
-      subtitle="Pick as many as apply. We'll use these as your default filters everywhere — editable later in Settings."
+      subtitle="Pick as many as apply. Recipes follow these everywhere; change them any time in Settings."
       icon="coffee"
-      onContinue={() => {
-        if (needsPace) {
-          navigation.navigate('TargetWeight');
-          return;
-        }
-        applyMaintainTarget();
-        navigation.navigate('TrainingSetup');
-      }}
+      onContinue={save}
+      continueLabel={saving ? 'Saving…' : 'Save'}
+      continueDisabled={saving}
+      error={saveError}
     >
       <View style={{ gap: 20 }}>
         <View>

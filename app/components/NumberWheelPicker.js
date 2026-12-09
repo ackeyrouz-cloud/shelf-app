@@ -15,7 +15,6 @@ import { SPACE, TYPE } from '../theme/layout';
 
 const ITEM_HEIGHT = 56; // on the 8-pt grid
 const VISIBLE_COUNT = 5;
-const CONTAINER_HEIGHT = ITEM_HEIGHT * VISIBLE_COUNT;
 
 function WheelItem({ label, index, scrollY, styles }) {
   const style = useAnimatedStyle(() => {
@@ -54,12 +53,25 @@ const tick = () => Haptics.selectionAsync();
  *   unit?: string,
  *   formatValue?: (value: number) => string,
  *   accentColor?: string,
+ *   visibleCount?: number,
  *   accessibilityLabel?: string,
  * }} props
  */
-export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, formatValue, accessibilityLabel }) {
+export function NumberWheelPicker({
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  unit,
+  formatValue,
+  accessibilityLabel,
+  visibleCount = VISIBLE_COUNT,
+}) {
+  // 5 rows by default; 3 where a screen holds several pickers.
+  const CONTAINER_HEIGHT = ITEM_HEIGHT * visibleCount;
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const styles = useMemo(() => makeStyles(colors, CONTAINER_HEIGHT), [colors, CONTAINER_HEIGHT]);
   const items = useMemo(() => {
     const out = [];
     for (let v = min; v <= max + 1e-6; v = Math.round((v + step) * 1000) / 1000) out.push(Math.round(v * 1000) / 1000);
@@ -183,7 +195,7 @@ export function NumberWheelPicker({ value, onChange, min, max, step = 1, unit, f
   );
 }
 
-function makeStyles(colors) {
+function makeStyles(colors, CONTAINER_HEIGHT) {
   return StyleSheet.create({
     wrap: { height: CONTAINER_HEIGHT, alignItems: 'center', justifyContent: 'center' },
     selectionWindow: {

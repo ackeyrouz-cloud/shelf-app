@@ -7,8 +7,8 @@ import { QuestionScreenLayout } from '../../components/QuestionScreenLayout';
 import { SpringPressable } from '../../components/SpringPressable';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { useOnboarding } from '../../context/OnboardingContext';
 import { getTrainingTypes } from '../../lib/trainingTypes';
+import { completeSetupLater } from '../../lib/setupLater';
 import { QUICK_SETUP_PRESETS, buildPresetPlan } from '../../lib/trainingPresets';
 import {
   trainingWeekStart,
@@ -25,7 +25,13 @@ export function TrainingSetupScreen({ navigation }) {
   const { userId } = useAuth();
   const { colors } = useTheme();
   const common = useCommonStyles();
-  const { totalSteps, needsPace } = useOnboarding();
+  // Opened on its own after the first session (inside the EditTargets
+  // modal), so finishing or skipping closes the modal.
+  const close = () => navigation.getParent()?.goBack();
+  const finish = () => {
+    if (userId) completeSetupLater(userId, 'training');
+    close();
+  };
   const [types, setTypes] = useState([]);
   const [applyingKey, setApplyingKey] = useState(null);
   const [error, setError] = useState('');
@@ -36,7 +42,7 @@ export function TrainingSetupScreen({ navigation }) {
 
   const applyPreset = async (presetKey) => {
     if (presetKey === 'none') {
-      navigation.navigate('Review');
+      finish();
       return;
     }
     setApplyingKey(presetKey);
@@ -54,19 +60,19 @@ export function TrainingSetupScreen({ navigation }) {
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    navigation.navigate('Review');
+    finish();
   };
 
   return (
     <QuestionScreenLayout
-      step={needsPace ? 10 : 8}
-      totalSteps={totalSteps}
-      onBack={() => navigation.goBack()}
+      step={1}
+      totalSteps={1}
+      onBack={close}
       title="How do you train?"
       subtitle="One tap fills in a sensible week — change any day later from Profile or Training."
       icon="activity"
-      onContinue={() => navigation.navigate('Review')}
-      continueLabel="Skip for now"
+      onContinue={close}
+      continueLabel="Not now"
       error={error}
     >
       <View style={{ gap: 10 }}>

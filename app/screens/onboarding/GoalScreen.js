@@ -32,7 +32,7 @@ export function GoalScreen({ navigation }) {
       title="What's your goal?"
       subtitle="This shapes the whole plan — you can always change it later in Settings."
       icon="flag"
-      onContinue={() => navigation.navigate('Sex')}
+      onContinue={() => navigation.navigate('AboutYou')}
       continueDisabled={!goal}
     >
       <View style={{ gap: 12 }}>

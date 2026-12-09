@@ -3,10 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTheme } from '../context/ThemeContext';
 import { OnboardingProvider } from '../context/OnboardingContext';
 import { GoalScreen } from '../screens/onboarding/GoalScreen';
-import { SexScreen } from '../screens/onboarding/SexScreen';
-import { AgeScreen } from '../screens/onboarding/AgeScreen';
-import { HeightScreen } from '../screens/onboarding/HeightScreen';
-import { WeightScreen } from '../screens/onboarding/WeightScreen';
+import { AboutYouScreen } from '../screens/onboarding/AboutYouScreen';
 import { ActivityScreen } from '../screens/onboarding/ActivityScreen';
 import { DietScreen } from '../screens/onboarding/DietScreen';
 import { TargetWeightScreen } from '../screens/onboarding/TargetWeightScreen';
@@ -18,8 +15,10 @@ import { HowShelfCalculatesScreen } from '../screens/settings/HowShelfCalculates
 
 const Stack = createNativeStackNavigator();
 
-// Goal -> Sex -> Age -> Height -> Weight -> Activity -> Diet ->
-// [TargetWeight -> Pace, only for lose/gain] -> TrainingSetup -> Review.
+// Goal -> AboutYou -> Activity -> [TargetWeight -> Pace, only for
+// lose/gain] -> Review. Diet and TrainingSetup are opened on their own
+// (route param standalone) from Profile's "when you're ready" card and
+// Settings, inside the EditTargets modal, and save themselves.
 // TrainingAIBuilder is the exact same component MainStackNavigator uses
 // for the Training tab's own "Build with AI" — registered here too since
 // this is a fully separate navigator (RootNavigator swaps between
@@ -35,10 +34,7 @@ export function OnboardingNavigator() {
         screenOptions={{ headerShown: false, statusBarStyle: isDark ? 'light' : 'dark', animation: 'slide_from_right' }}
       >
         <Stack.Screen name="Goal" component={GoalScreen} />
-        <Stack.Screen name="Sex" component={SexScreen} />
-        <Stack.Screen name="Age" component={AgeScreen} />
-        <Stack.Screen name="Height" component={HeightScreen} />
-        <Stack.Screen name="Weight" component={WeightScreen} />
+        <Stack.Screen name="AboutYou" component={AboutYouScreen} />
         <Stack.Screen name="Activity" component={ActivityScreen} />
         <Stack.Screen name="Diet" component={DietScreen} />
         <Stack.Screen name="TargetWeight" component={TargetWeightScreen} />
