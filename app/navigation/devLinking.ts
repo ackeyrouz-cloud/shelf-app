@@ -1,4 +1,4 @@
-import { LogBox } from 'react-native';
+import { AccessibilityInfo, LogBox } from 'react-native';
 import {
   createNavigationContainerRef,
   type LinkingOptions,
@@ -55,10 +55,17 @@ type DevHandle = {
   nav: typeof devNavigationRef;
   setTheme?: (mode: 'light' | 'dark') => void;
   hideLogs: () => void;
+  /** What the app sees for the system Reduce Motion setting. */
+  reduceMotion: () => Promise<boolean>;
   /** Screens register screenshot previews here: on-screen state only, no writes. */
   preview: Record<string, (...args: never[]) => void>;
 };
 export const devHandle: DevHandle | null = __DEV__
-  ? { nav: devNavigationRef, hideLogs: () => LogBox.ignoreAllLogs(true), preview: {} }
+  ? {
+      nav: devNavigationRef,
+      hideLogs: () => LogBox.ignoreAllLogs(true),
+      reduceMotion: () => AccessibilityInfo.isReduceMotionEnabled(),
+      preview: {},
+    }
   : null;
 if (devHandle) (globalThis as { __shelfDev?: DevHandle }).__shelfDev = devHandle;
