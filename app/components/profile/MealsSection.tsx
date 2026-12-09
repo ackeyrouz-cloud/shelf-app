@@ -129,7 +129,7 @@ export function MealsSection({
             {isToday ? (
               <EmptyState
                 icon="coffee"
-                title="Your first meal goes here"
+                title={again ? 'Nothing logged yet today' : 'Your first meal goes here'}
                 // With Same as yesterday above, one instruction is enough.
                 note={offer ? undefined : 'Tap Log meal to search, scan or describe what you ate.'}
               />

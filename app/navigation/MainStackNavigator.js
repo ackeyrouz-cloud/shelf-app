@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import * as Notifications from 'expo-notifications';
 import { useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -79,20 +79,24 @@ export function MainStackNavigator() {
   );
 }
 
-// Tapping the Sunday note opens the recap, once per tap (including the tap
-// that launched the app).
+// Tapping the Sunday note opens the recap, once per tap: the tap that
+// launched the app (read once on mount) and each tap after. Every response
+// is cleared once handled, so a remount (sign-out and in) never replays it.
+// Not useLastNotificationResponse: it keeps the first response while the
+// identifier stays the same, and the weekly note's never changes.
 function useOpenRecapFromNotification() {
   const navigation = useNavigation();
-  const response = Notifications.useLastNotificationResponse();
-  const handled = useRef(null);
   useEffect(() => {
-    // The id repeats every week, so the delivery time makes each tap unique.
-    const id = response && `${response.notification.request.identifier}:${response.notification.date}`;
-    if (!id || handled.current === id || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
-    handled.current = id;
-    // This hook runs in the Root stack's "Main" screen, so name the nested route.
-    if (response.notification.request.content.data?.route === 'Recap') {
-      navigation.navigate('Main', { screen: 'Recap' });
-    }
-  }, [response, navigation]);
+    const handle = (response) => {
+      if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+      Notifications.clearLastNotificationResponse();
+      // This hook runs in the Root stack's "Main" screen, so name the nested route.
+      if (response.notification.request.content.data?.route === 'Recap') {
+        navigation.navigate('Main', { screen: 'Recap' });
+      }
+    };
+    handle(Notifications.getLastNotificationResponse());
+    const sub = Notifications.addNotificationResponseReceivedListener(handle);
+    return () => sub.remove();
+  }, [navigation]);
 }

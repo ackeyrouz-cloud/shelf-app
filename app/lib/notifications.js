@@ -25,6 +25,11 @@ export const SUNDAY_RECAP = {
   body: 'A short look back at your week is ready.',
 };
 
+/** On sign-out: this phone stops sending the Sunday note. */
+export async function cancelSundayRecap() {
+  await Notifications.cancelScheduledNotificationAsync(SUNDAY_RECAP_ID).catch(() => {});
+}
+
 /** True when a Sunday recap should be scheduled for this profile. */
 export function wantsSundayRecap(profile, permission) {
   return (

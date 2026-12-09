@@ -18,7 +18,7 @@ export function WellbeingNote() {
       <Text style={styles.text}>{WELLBEING_NOTE}</Text>
       {linked ? (
         <SpringPressable
-          onPress={() => Linking.openURL(SUPPORT_URL)}
+          onPress={() => Linking.openURL(SUPPORT_URL).catch(() => {})}
           style={styles.link}
           accessible
           accessibilityRole="link"

@@ -7,6 +7,7 @@ import Animated, {
   withSequence,
   withTiming,
   Easing,
+  useReducedMotion,
 } from 'react-native-reanimated';
 import { useTheme } from '../context/ThemeContext';
 import { DURATION } from '../theme/motion';
@@ -21,8 +22,14 @@ import { DURATION } from '../theme/motion';
 export function Skeleton({ width = '100%', height = 14, radius = 7, style }) {
   const { colors } = useTheme();
   const pulse = useSharedValue(0.5);
+  // Reduce Motion: a still placeholder, no endless pulse.
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
+    if (reducedMotion) {
+      pulse.value = 0.75;
+      return;
+    }
     pulse.value = withRepeat(
       withSequence(
         withTiming(1, { duration: DURATION.pulse, easing: Easing.inOut(Easing.sin) }),
@@ -31,7 +38,7 @@ export function Skeleton({ width = '100%', height = 14, radius = 7, style }) {
       -1,
       false,
     );
-  }, []);
+  }, [reducedMotion, pulse]);
 
   const animatedStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
 

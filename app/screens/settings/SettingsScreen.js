@@ -13,6 +13,7 @@ import {
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { FONTS } from '../../theme/fonts';
+import { SPACE } from '../../theme/layout';
 import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useProfile } from '../../context/ProfileContext';
@@ -304,7 +305,7 @@ export function SettingsScreen({ navigation }) {
               sublabel="The research behind your targets"
               onPress={() => navigation.navigate('HowShelfCalculates')}
             />
-            <View style={{ paddingVertical: 12 }}>
+            <View style={{ paddingVertical: SPACE.m }}>
               <WellbeingNote />
             </View>
           </View>

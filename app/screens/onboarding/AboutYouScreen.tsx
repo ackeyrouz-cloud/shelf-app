@@ -88,7 +88,11 @@ export function AboutYouScreen({ navigation, route }: Props) {
                     {row.label}
                   </Text>
                   {row.key === 'age' ? (
-                    <Text style={styles.rowValue}>{row.value}</Text>
+                    <>
+                      <Text style={styles.rowValue}>{row.value}</Text>
+                      {/* Holds the chevron's place, so values line up. */}
+                      <View style={{ width: ICON.row }} />
+                    </>
                   ) : (
                     <BodyUnitToggle kind={row.key} unit={o.unitSystem} onChange={o.setUnitSystem} />
                   )}

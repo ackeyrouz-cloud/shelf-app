@@ -177,7 +177,7 @@ export const DARK_COLORS: ThemeColors = {
   heroFallback: '#2E2620',
 
   jarGlass: 'rgba(255,248,240,0.06)',
-  jarWall: 'rgba(255,248,240,0.18)',
+  jarWall: 'rgba(255,248,240,0.26)',
   jarLid: '#A8836A',
   jarLidShade: '#7E604B',
   jarBandShade: '#D97A3F',
@@ -187,7 +187,7 @@ export const DARK_COLORS: ThemeColors = {
   jarContactShadow: 'rgba(0,0,0,0.45)',
   plank: 'rgba(255,248,240,0.12)',
   plankEdge: 'rgba(255,248,240,0.2)',
-  oak: '#6B5440',
+  oak: '#8A6D52',
   oakEdge: '#54412F',
   copper: '#C77A4A',
   copperShade: '#9A5A33',

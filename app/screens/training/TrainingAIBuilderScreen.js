@@ -48,7 +48,7 @@ const DAY_COUNT_OPTIONS = ['1', '2', '3', '4', '5', '6', '7'];
 // user reviews and edits before anything is saved. Nothing touches the
 // database until "Save my week" — a cancelled or abandoned session never
 // creates an orphan custom type.
-export function TrainingAIBuilderScreen({ navigation }) {
+export function TrainingAIBuilderScreen({ navigation, route }) {
   const { userId } = useAuth();
   const { colors } = useTheme();
   const common = useCommonStyles();
@@ -269,8 +269,11 @@ export function TrainingAIBuilderScreen({ navigation }) {
     // from both the main Training flow and (reused, same component) from
     // onboarding's own isolated navigator, which has no 'Training' route
     // at all. Going back always lands wherever this was actually opened
-    // from, in either case.
-    navigation.goBack();
+    // from, in either case. A caller that passed returnTo hears that a week
+    // was saved (onboarding's TrainingSetup counts it as done).
+    const returnTo = route?.params?.returnTo;
+    if (returnTo) navigation.popTo(returnTo, { built: true });
+    else navigation.goBack();
   };
 
   const resetToChoose = () => {

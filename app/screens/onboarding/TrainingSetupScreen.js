@@ -21,17 +21,24 @@ import {
 // uses on the Training screen, so picking one here and picking one later
 // do exactly the same thing. Entirely skippable: training is the one
 // piece of this app nobody is required to use.
-export function TrainingSetupScreen({ navigation }) {
+export function TrainingSetupScreen({ navigation, route }) {
   const { userId } = useAuth();
   const { colors } = useTheme();
   const common = useCommonStyles();
   // Opened on its own after the first session (inside the EditTargets
   // modal), so finishing or skipping closes the modal.
   const close = () => navigation.getParent()?.goBack();
-  const finish = () => {
-    if (userId) completeSetupLater(userId, 'training');
+  const finish = async () => {
+    if (userId) await completeSetupLater(userId, 'training'); // before Profile re-reads it
     close();
   };
+  // Back from the AI builder with a saved week: that's done too.
+  const built = !!route?.params?.built;
+  useEffect(() => {
+    if (built) finish();
+    // finish only closes; run once when the builder reports a saved week.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [built]);
   const [types, setTypes] = useState([]);
   const [applyingKey, setApplyingKey] = useState(null);
   const [error, setError] = useState('');
@@ -93,7 +100,7 @@ export function TrainingSetupScreen({ navigation }) {
           </SpringPressable>
         ))}
         <SpringPressable
-          onPress={() => navigation.navigate('TrainingAIBuilder')}
+          onPress={() => navigation.navigate('TrainingAIBuilder', { returnTo: 'TrainingSetup' })}
           haptic={null}
           disabled={applyingKey != null}
           style={[styles.card(colors), { borderStyle: 'dashed' }]}

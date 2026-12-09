@@ -57,7 +57,7 @@ export function RecipesScreen({ navigation, onAssign }) {
     devHandle.preview.recipesLoading = (on) => {
       setRecipes([]);
       setLoading(on);
-      setLoadingMessage(on ? "Looking through what you've got…" : '');
+      setLoadingMessage(on ? "Looking through what you’ve got…" : '');
     };
     return () => {
       delete devHandle.preview.recipesLoading;
@@ -127,7 +127,7 @@ export function RecipesScreen({ navigation, onAssign }) {
     // timeout fires. Deliberately doesn't say "almost there" until genuinely
     // late, since the wait can run past a minute and a premature "almost
     // there" held for 40+ seconds reads as dishonest, not reassuring.
-    setLoadingMessage("Looking through what you've got…");
+    setLoadingMessage("Looking through what you’ve got…");
     loadingTimers.current.push(
       setTimeout(
         () => setLoadingMessage('Still working — writing out full recipes and nutrition info can take a moment…'),
@@ -301,7 +301,7 @@ export function RecipesScreen({ navigation, onAssign }) {
         </FilterBlock>
       </View>
 
-      <PrimaryButton label={loading ? 'Looking…' : 'Find Recipes'} onPress={findRecipes} disabled={loading} />
+      <PrimaryButton label="Find Recipes" onPress={findRecipes} disabled={loading} />
 
       {loading && (
         <>

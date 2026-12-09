@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -27,7 +27,9 @@ interface Props {
   today: string;
 }
 
-// Geometry, all from the JAR token.
+// Layout geometry comes from the JAR and SPACE tokens. The small offsets
+// inside drawJar/drawUnlock (highlight positions, tin and pot sizes) are
+// illustration detail, kept next to the drawing on purpose.
 const BODY_TOP = JAR.lid + JAR.neck; // body starts under lid + neck
 const JAR_H = BODY_TOP + JAR.h; // 60: lid to base
 const PLANK = SPACE.s + SPACE.xs; // 12: board + front lip
@@ -67,7 +69,9 @@ export function JarShelf({ jars, total, unlocked, next, today }: Props) {
   const todayBands = jars.find((j) => j.day === today)?.bands ?? 0;
   const seen = useRef<number | null>(null);
   const band = useSharedValue(1);
-  useEffect(() => {
+  // Layout effect: the band is hidden before the frame that first draws it,
+  // so it never flashes in full and then rises.
+  useLayoutEffect(() => {
     if (seen.current != null && todayBands > seen.current) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       if (!reducedMotion) {
@@ -92,6 +96,9 @@ export function JarShelf({ jars, total, unlocked, next, today }: Props) {
       .then((v) => {
         if (!live || v) return;
         AsyncStorage.setItem(key, '1').catch(() => {});
+        // Earned before this version tracked arrivals (total already past
+        // it): recorded quietly, so an old item never "arrives" again.
+        if (total > newest) return;
         setArriving(newest);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         if (reducedMotion) {
@@ -106,7 +113,7 @@ export function JarShelf({ jars, total, unlocked, next, today }: Props) {
     return () => {
       live = false;
     };
-  }, [newest, userId, reducedMotion, drop, fade]);
+  }, [newest, userId, reducedMotion, drop, fade, total]);
 
   // The static scene: rebuilt only when the data, theme or width change.
   const scene = useMemo(() => {
@@ -147,14 +154,11 @@ export function JarShelf({ jars, total, unlocked, next, today }: Props) {
 
   // Position of today's newest band, if today has a jar.
   const todayIndex = jars.findIndex((j) => j.day === today);
-  const todayBand =
-    todayIndex >= 0 && todayBands > 0 && width
-      ? bandRect(
-          left + (todayIndex % JAR.perRow) * (JAR.w + JAR.gap),
-          ledgeH + Math.floor(todayIndex / JAR.perRow) * ROW_H + JAR_H,
-          todayBands - 1,
-        )
-      : null;
+  const todayX = left + (todayIndex % JAR.perRow) * (JAR.w + JAR.gap);
+  const todayBase = ledgeH + Math.floor(todayIndex / JAR.perRow) * ROW_H + JAR_H;
+  const todayBand = todayIndex >= 0 && todayBands > 0 && width ? bandRect(todayX, todayBase, todayBands - 1) : null;
+  // The rising band stays inside its jar, never over the plank.
+  const todayBody = rrect(rect(todayX, todayBase - JAR.h, JAR.w, JAR.h), SPACE.s, SPACE.s);
 
   const earned = unlocked.map((u) => u.item).join(', ');
   const summary = `${total} kitchen day${total === 1 ? '' : 's'}`;
@@ -190,7 +194,11 @@ export function JarShelf({ jars, total, unlocked, next, today }: Props) {
               );
             })}
             {scene?.back}
-            {todayBand && <RisingBand frame={todayBand} progress={band} colors={colors} />}
+            {todayBand && (
+              <Group clip={todayBody}>
+                <RisingBand frame={todayBand} progress={band} colors={colors} />
+              </Group>
+            )}
             {scene?.front}
           </Canvas>
         )}
@@ -206,7 +214,9 @@ export function JarShelf({ jars, total, unlocked, next, today }: Props) {
       <Text style={styles.meta}>
         {total === 0
           ? 'Log a meal and its jar appears here.'
-          : `One jar for each day you log, a band for each meal, up to ${MAX_BANDS}.`}
+          : total > jars.length
+            ? `Your last ${jars.length} kitchen days: a jar for each, a band for each meal, up to ${MAX_BANDS}.`
+            : `One jar for each day you log, a band for each meal, up to ${MAX_BANDS}.`}
       </Text>
     </View>
   );

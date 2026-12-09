@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, type ReactNode }
 import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import { supabase } from '../lib/supabase';
+import { cancelSundayRecap } from '../lib/notifications';
 import { handleAuthDeepLink } from '../lib/deepLinks';
 
 export interface AuthValue {
@@ -44,7 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     userId: session?.user?.id,
     isPasswordRecovery,
     clearPasswordRecovery: () => setIsPasswordRecovery(false),
-    signOut: () => supabase.auth.signOut(),
+    signOut: async () => {
+      await cancelSundayRecap(); // the note belongs to the signed-in account
+      return supabase.auth.signOut();
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

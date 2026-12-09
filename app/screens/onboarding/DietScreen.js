@@ -44,7 +44,7 @@ export function DietScreen({ navigation }) {
       return;
     }
     if (profile) setProfile({ ...profile, diet_tags: dietTags, allergies });
-    completeSetupLater(userId, 'diet');
+    await completeSetupLater(userId, 'diet'); // before Profile re-reads it
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     close();
   };
