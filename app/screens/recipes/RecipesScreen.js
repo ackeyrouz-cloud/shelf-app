@@ -1,6 +1,6 @@
 import { devHandle } from '../../navigation/devLinking';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View, Text, TextInput, ActivityIndicator, Platform } from 'react-native';
+import { ScrollView, View, Text, TextInput, Platform } from 'react-native';
 import { KeyboardAvoider } from '../../components/KeyboardAvoider';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInUp } from 'react-native-reanimated';
@@ -11,6 +11,7 @@ import { useTheme, useCommonStyles } from '../../context/ThemeContext';
 import { FilterBlock } from '../../components/FilterBlock';
 import { ChipRow, MultiChipRow } from '../../components/ChipRow';
 import { RecipeCard } from '../../components/RecipeCard';
+import { RecipeSkeletonList } from '../../components/RecipeCardSkeleton';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { SpringPressable } from '../../components/SpringPressable';
 import { usePantry } from '../../context/PantryContext';
@@ -53,7 +54,13 @@ export function RecipesScreen({ navigation, onAssign }) {
     if (!devHandle) return undefined;
     devHandle.preview.recipes = (list) => setRecipes(list);
     devHandle.preview.scrollRecipes = () => scrollRef.current?.scrollToEnd({ animated: false });
+    devHandle.preview.recipesLoading = (on) => {
+      setRecipes([]);
+      setLoading(on);
+      setLoadingMessage(on ? "Looking through what you've got…" : '');
+    };
     return () => {
+      delete devHandle.preview.recipesLoading;
       delete devHandle.preview.recipes;
       delete devHandle.preview.scrollRecipes;
     };
@@ -298,8 +305,16 @@ export function RecipesScreen({ navigation, onAssign }) {
 
       {loading && (
         <>
-          <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
-          <Text style={[common.tagline, { textAlign: 'center', marginTop: 10 }]}>{loadingMessage}</Text>
+          <Text
+            style={[common.tagline, { textAlign: 'center', marginTop: SPACE.m }]}
+            accessibilityLiveRegion="polite"
+            accessibilityRole="text"
+          >
+            {loadingMessage}
+          </Text>
+          <View style={{ marginTop: SPACE.m }}>
+            <RecipeSkeletonList />
+          </View>
         </>
       )}
       {!!error && (

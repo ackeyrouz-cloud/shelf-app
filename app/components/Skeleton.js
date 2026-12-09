@@ -14,10 +14,9 @@ import { DURATION } from '../theme/motion';
 // A placeholder block shaped like the content that's about to arrive —
 // used in place of a spinner for anything that loads quickly (a Supabase
 // read), so the screen reads as "here's roughly what's coming" rather
-// than a blank wait. Reserved for quick loads; the one genuinely slow
-// operation in the app (recipe generation, which can run past a minute)
-// keeps its own progressive status text instead — a skeleton sitting
-// still for 60+ seconds reads as broken, not "almost there."
+// than a blank wait. The one genuinely slow operation (recipe generation,
+// which can run past a minute) pairs its skeleton cards with progressive
+// status text: a skeleton alone for 60+ seconds reads as broken.
 /** @param {{ width?: number | string, height?: number, radius?: number, style?: any }} props */
 export function Skeleton({ width = '100%', height = 14, radius = 7, style }) {
   const { colors } = useTheme();
