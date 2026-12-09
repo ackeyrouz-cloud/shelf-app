@@ -1,4 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { JarShelf } from '../../components/shelf/JarShelf';
+import { getKitchenDayCounts } from '../../lib/kitchenDays';
+import { jarsFrom, kitchenDayTotal, nextUnlock, unlockedItems } from '../../lib/shelf';
+import { localDateString } from '../../lib/mealLogs';
+import { useProfile } from '../../context/ProfileContext';
+import { devHandle } from '../../navigation/devLinking';
+import { countByDay } from '../../lib/shelf';
 import {
   ScrollView,
   View,
@@ -32,6 +40,34 @@ import { Skeleton } from '../../components/Skeleton';
 const STARTER_SUGGESTIONS = ['eggs', 'milk', 'rice', 'olive oil', 'onion'];
 
 export function ShelfScreen() {
+  // The jar shelf: derived from meal logs, refreshed whenever the tab shows
+  // (cached until a meal log changes, so usually free).
+  const { profile } = useProfile();
+  const hideRewards = !!profile?.hide_rewards;
+  const [shelf, setShelf] = useState(null);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      getKitchenDayCounts().then(({ counts, error }) => {
+        if (!live || error) return; // Keep what's shown rather than a wrong shelf.
+        setShelf({ jars: jarsFrom(counts), total: kitchenDayTotal(counts) });
+      });
+      return () => {
+        live = false;
+      };
+    }, []),
+  );
+  // Dev builds only: a sample shelf for screenshots (on screen only, no writes).
+  useEffect(() => {
+    if (!devHandle) return undefined;
+    devHandle.preview.shelf = (dates) => {
+      const counts = countByDay(dates);
+      setShelf({ jars: jarsFrom(counts), total: kitchenDayTotal(counts) });
+    };
+    return () => {
+      delete devHandle.preview.shelf;
+    };
+  }, []);
   const {
     pantry,
     pantryLoading,
@@ -123,6 +159,16 @@ export function ShelfScreen() {
               Tell it what's in your fridge and pantry. It finds recipes that need the least extra shopping.
             </Text>
           </View>
+
+          {!hideRewards && shelf && (
+            <JarShelf
+              jars={shelf.jars}
+              total={shelf.total}
+              unlocked={unlockedItems(shelf.total)}
+              next={nextUnlock(shelf.total)}
+              today={localDateString()}
+            />
+          )}
 
           <Animated.View key={refreshKey} entering={FadeInUp.duration(320)}>
             <View style={common.card}>
