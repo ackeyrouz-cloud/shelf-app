@@ -21,7 +21,7 @@ import { ChipRow } from '../../components/ChipRow';
 import { FilterBlock } from '../../components/FilterBlock';
 import { SpringPressable } from '../../components/SpringPressable';
 import { WellbeingNote } from '../../components/WellbeingNote';
-import { getNotificationPermissionStatus, requestNotificationPermission } from '../../lib/notifications';
+import { getNotificationPermissionStatus, requestNotificationPermission, syncSundayRecap } from '../../lib/notifications';
 
 const UNIT_SYSTEM_OPTIONS = [
   { v: 'metric', label: 'Metric' },
@@ -91,7 +91,9 @@ export function SettingsScreen({ navigation }) {
     if (error) {
       setProfile({ ...profile, [field]: previous });
       Alert.alert("Couldn't save that", 'Check your connection and try again.');
+      return;
     }
+    syncSundayRecap({ ...profile, [field]: next }); // the Sunday note follows these
   };
   const hideRewards = !!profile?.hide_rewards;
   const recapOn = profile?.recap_enabled !== false;
@@ -103,7 +105,9 @@ export function SettingsScreen({ navigation }) {
     if (error) {
       setProfile({ ...profile, notifications_enabled: previous });
       Alert.alert("Couldn't save that", 'Check your connection and try again.');
+      return;
     }
+    syncSundayRecap({ ...profile, notifications_enabled: next });
   };
 
   // Notifications preference on: if OS permission isn't granted yet, ask for
@@ -232,7 +236,11 @@ export function SettingsScreen({ navigation }) {
             <View style={{ flex: 1 }}>
               <Text style={styles.rowLabel}>Sunday recap</Text>
               <Text style={styles.rowSublabel}>
-                {hideRewards ? 'Hidden with rewards' : 'A look back at your week, in the app'}
+                {hideRewards
+                  ? 'Hidden with rewards'
+                  : notificationsOn
+                    ? 'In the app, with one note on Sunday evenings'
+                    : 'A look back at your week, in the app'}
               </Text>
             </View>
             <Switch

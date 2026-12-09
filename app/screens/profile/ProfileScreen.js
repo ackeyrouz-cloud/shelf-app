@@ -33,6 +33,9 @@ import {
 import { foodFromRecentLog } from '../../lib/foodSearch';
 import { LogAgainRow } from '../../components/profile/LogAgainRow';
 import { SetupLaterCard } from '../../components/profile/SetupLaterCard';
+import { NotificationPrimer } from '../../components/profile/NotificationPrimer';
+import { getNotificationPermissionStatus, requestNotificationPermission, syncSundayRecap } from '../../lib/notifications';
+import { supabase } from '../../lib/supabase';
 import { getSetupLater, dismissSetupLater } from '../../lib/setupLater';
 import { SameAsYesterday } from '../../components/profile/SameAsYesterday';
 import { Toast } from '../../components/Toast';
@@ -118,7 +121,12 @@ function dateLabel(date) {
 }
 
 export function ProfileScreen({ navigation }) {
-  const { profile } = useProfile();
+  const { profile, setProfile } = useProfile();
+  // Read by focus callbacks without making them change on every profile edit.
+  const profileRef = useRef(profile);
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
   // Settings > Hide streaks and rewards: logging is unchanged, rewards hidden.
   const hideRewards = !!profile?.hide_rewards;
   const hideRewardsRef = useRef(hideRewards);
@@ -464,6 +472,10 @@ export function ProfileScreen({ navigation }) {
       setStreak(run);
       setWeekDays(week);
     };
+    devHandle.preview.primer = () => {
+      previewingRef.current = true;
+      setPrimerOpen(true);
+    };
     devHandle.preview.logAgain = () => {
       previewingRef.current = true;
       setAgainFoods([
@@ -515,6 +527,7 @@ export function ProfileScreen({ navigation }) {
       delete devHandle.preview.streak;
       delete devHandle.preview.yesterday;
       delete devHandle.preview.logAgain;
+      delete devHandle.preview.primer;
     };
   }, []);
 
@@ -527,6 +540,44 @@ export function ProfileScreen({ navigation }) {
   const fetchSetupLater = useCallback(async () => {
     if (userId) setSetupLater(await getSetupLater(userId));
   }, [userId, setSetupLater]);
+  // Notification primer: asked once, after a meal is logged, and only while
+  // iOS hasn't been asked yet. The Sunday note is kept in step on focus.
+  const [primerOpen, setPrimerOpen] = useState(false);
+  const [primerBusy, setPrimerBusy] = useState(false);
+  const fetchPrimer = useCallback(async () => {
+    if (!userId) return;
+    syncSundayRecap(profileRef.current);
+    const seen = await AsyncStorage.getItem(`shelf.notifPrimer.${userId}`).catch(() => '1');
+    if (seen) return setPrimerOpen(false);
+    const status = await getNotificationPermissionStatus().catch(() => 'denied');
+    setPrimerOpen(status === 'undetermined');
+  }, [userId, setPrimerOpen]);
+  const closePrimer = () => {
+    setPrimerOpen(false);
+    if (userId && !previewingRef.current) AsyncStorage.setItem(`shelf.notifPrimer.${userId}`, '1').catch(() => {});
+  };
+  const acceptPrimer = async () => {
+    if (primerBusy) return;
+    if (previewingRef.current) return closePrimer(); // dev previews never ask or write
+    setPrimerBusy(true);
+    const status = await requestNotificationPermission().catch(() => 'denied');
+    let saved = profile;
+    if (status === 'granted' && profile && !profile.notifications_enabled) {
+      const { error } = await supabase.from('profiles').update({ notifications_enabled: true }).eq('id', userId);
+      if (error) {
+        toastRef.current?.show({
+          text: "Couldn't turn on the Sunday note. You can switch it on in Settings.",
+          haptic: Haptics.NotificationFeedbackType.Warning,
+        });
+      } else {
+        saved = { ...profile, notifications_enabled: true };
+        setProfile(saved);
+      }
+    }
+    if (saved?.notifications_enabled) await syncSundayRecap(saved);
+    setPrimerBusy(false);
+    closePrimer();
+  };
   const [againFoods, setAgainFoods] = useState([]);
   const [againBusyId, setAgainBusyId] = useState(null);
   const fetchLogAgain = useCallback(async () => {
@@ -546,6 +597,7 @@ export function ProfileScreen({ navigation }) {
       fetchYesterday();
       fetchLogAgain();
       fetchSetupLater();
+      fetchPrimer();
       fetchDayLogged();
       fetchTrainingTypes();
       fetchTrainingWeek();
@@ -556,6 +608,7 @@ export function ProfileScreen({ navigation }) {
       fetchYesterday,
       fetchLogAgain,
       fetchSetupLater,
+      fetchPrimer,
       fetchDayLogged,
       fetchTrainingTypes,
       fetchTrainingWeek,
@@ -1106,6 +1159,9 @@ export function ProfileScreen({ navigation }) {
             }
             onChanged={handleMealsChanged}
           />
+          {primerOpen && isToday && todayMeals > 0 && !hideRewards && profile?.recap_enabled !== false && (
+            <NotificationPrimer busy={primerBusy} onYes={acceptPrimer} onNotNow={closePrimer} />
+          )}
         </Animated.View>
       </ScrollView>
       <DayLoggedSheet

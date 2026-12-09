@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import * as Notifications from 'expo-notifications';
+import { useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTheme } from '../context/ThemeContext';
 import { MainTabs } from './MainTabs';
@@ -32,6 +34,7 @@ export function MainStackNavigator() {
   // iOS uses view-controller-based status bar appearance, so the stack sets
   // the style; expo-status-bar alone is ignored.
   const { isDark } = useTheme();
+  useOpenRecapFromNotification();
   return (
     <Stack.Navigator screenOptions={{ headerShown: false, statusBarStyle: isDark ? 'light' : 'dark' }}>
       <Stack.Screen name="Tabs" component={MainTabs} />
@@ -74,4 +77,22 @@ export function MainStackNavigator() {
       <Stack.Screen name="ShoppingList" component={ShoppingListScreen} />
     </Stack.Navigator>
   );
+}
+
+// Tapping the Sunday note opens the recap, once per tap (including the tap
+// that launched the app).
+function useOpenRecapFromNotification() {
+  const navigation = useNavigation();
+  const response = Notifications.useLastNotificationResponse();
+  const handled = useRef(null);
+  useEffect(() => {
+    // The id repeats every week, so the delivery time makes each tap unique.
+    const id = response && `${response.notification.request.identifier}:${response.notification.date}`;
+    if (!id || handled.current === id || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    handled.current = id;
+    // This hook runs in the Root stack's "Main" screen, so name the nested route.
+    if (response.notification.request.content.data?.route === 'Recap') {
+      navigation.navigate('Main', { screen: 'Recap' });
+    }
+  }, [response, navigation]);
 }
