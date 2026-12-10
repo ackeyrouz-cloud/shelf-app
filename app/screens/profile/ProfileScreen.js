@@ -10,7 +10,7 @@ import { CHIP_SKELETON_WIDTH, HIT, RADIUS, SPACE, TYPE, tabContentPadding } from
 import { DURATION, STAGGER_MS } from '../../theme/motion';
 import { PreferencesPrompt } from '../../components/PreferencesPrompt';
 import { TopBar } from '../../components/profile/TopBar';
-import { CalorieHero } from '../../components/profile/CalorieHero';
+import { JarHero } from '../../components/profile/JarHero';
 import { TrainingChip } from '../../components/profile/TrainingChip';
 import { TrainingSheet } from '../../components/profile/TrainingSheet';
 import { MacroGrid } from '../../components/profile/MacroGrid';
@@ -203,12 +203,15 @@ export function ProfileScreen({ navigation }) {
   const [streak, setStreak] = useState(0);
   const [weekDays, setWeekDays] = useState(0);
   const [kitchenTotal, setKitchenTotal] = useState(0);
+  // Until the first count arrives, Jar must not greet an existing user as new.
+  const [kitchenKnown, setKitchenKnown] = useState(false);
   // Welcome back: shown after 2+ days away, until today's first log or a close.
   const [awayDays, setAwayDays] = useState(0);
   // Sunday recap: in the app only, on Sundays, if on and rewards aren't hidden.
   const [recapPreview, setRecapPreview] = useState(false);
   const [welcomePreview, setWelcomePreview] = useState(false); // dev screenshots only
   const [previewMeals, setPreviewMeals] = useState(null); // dev screenshots only
+  const [previewJar, setPreviewJar] = useState(null); // dev screenshots only: Jar's count
   const [welcomeClosedDay, setWelcomeClosedDay] = useState(null);
   useEffect(() => {
     AsyncStorage.getItem('shelf.welcomeClosed')
@@ -249,7 +252,9 @@ export function ProfileScreen({ navigation }) {
   // string) naturally allows it to fire again.
   const caloriesCelebratedForRef = useRef({ calories: null });
   const waterCelebratedForRef = useRef(null);
-  const [caloriesPulseKey, setCaloriesPulseKey] = useState(0);
+  // The calorie ring's pulse is gone with the ring; the setter stays so the
+  // goal-crossing logic is unchanged until the UI audit removes it.
+  const [, setCaloriesPulseKey] = useState(0);
   const [waterPulseKey, setWaterPulseKey] = useState(0);
   // Protein and fiber are goals to reach, so meeting them is celebrated;
   // carbs and fat are limits, so reaching those isn't.
@@ -438,6 +443,7 @@ export function ProfileScreen({ navigation }) {
       // Milestones and unlocks: total kitchen days, only after a real log.
       const total = kitchenDayTotal(counts);
       setKitchenTotal(total);
+      setKitchenKnown(true);
       setAwayDays(daysAway(counts, localDateString(new Date())));
       const previous = streakSeenRef.current;
       const afterLog = previous != null && logsVersionRef.current != null && logsVersion !== logsVersionRef.current;
@@ -466,6 +472,7 @@ export function ProfileScreen({ navigation }) {
       setAwayDays(days);
       setWelcomePreview(true);
     };
+    devHandle.preview.jarCount = (n) => setPreviewJar(n);
     devHandle.preview.welcomeClose = () => {
       setWelcomePreview(false);
       setAwayDays(0);
@@ -528,6 +535,7 @@ export function ProfileScreen({ navigation }) {
       delete devHandle.preview.scrollProfile;
       delete devHandle.preview.welcome;
       delete devHandle.preview.welcomeClose;
+      delete devHandle.preview.jarCount;
       delete devHandle.preview.recapCard;
       delete devHandle.preview.dayLogged;
       delete devHandle.preview.todayMeals;
@@ -1070,15 +1078,15 @@ export function ProfileScreen({ navigation }) {
         {hasTargets && (
           <>
             <Animated.View key={`hero-${focusKey}`} entering={enter(0)} style={styles.hero}>
-              <CalorieHero
-                value={totals.calories}
-                target={adjustedTargets.calories}
-                pulseKey={caloriesPulseKey}
+              <JarHero
+                count={previewJar ?? (logsDate === selectedDayKey ? logs.length : 0)}
+                isToday={isToday}
                 dayKey={selectedDayKey}
                 settled={logsDate === selectedDayKey}
-                canGoForward={!isToday}
-                onPreviousDay={goPrevDay}
-                onNextDay={goNextDay}
+                kitchenDays={kitchenKnown ? kitchenTotal : 1}
+                plain={hideRewards}
+                calories={totals.calories}
+                calorieTarget={adjustedTargets.calories}
               />
             </Animated.View>
 
