@@ -217,6 +217,8 @@ export function ProfileScreen({ navigation }) {
   const [previewMeals, setPreviewMeals] = useState(null); // dev screenshots only
   const [previewJar, setPreviewJar] = useState(null); // dev screenshots only: Jar's count
   const [previewJarLoading, setPreviewJarLoading] = useState(false); // dev screenshots only
+  const [previewPlain, setPreviewPlain] = useState(null); // dev tests only: Hide rewards on Jar, no write
+  const refreshRef = useRef(null); // dev tests only: pull-to-refresh without a gesture
   const [welcomeClosedDay, setWelcomeClosedDay] = useState(null);
   useEffect(() => {
     AsyncStorage.getItem('shelf.welcomeClosed')
@@ -479,6 +481,9 @@ export function ProfileScreen({ navigation }) {
     };
     devHandle.preview.jarCount = (n) => setPreviewJar(n);
     devHandle.preview.jarLoading = (on) => setPreviewJarLoading(!!on);
+    devHandle.preview.jarPlain = (on) => setPreviewPlain(on == null ? null : !!on);
+    devHandle.preview.day = (delta) => setSelectedDate((d) => addDays(d, delta));
+    devHandle.preview.refresh = () => refreshRef.current?.();
     devHandle.preview.welcomeClose = () => {
       setWelcomePreview(false);
       setAwayDays(0);
@@ -487,7 +492,7 @@ export function ProfileScreen({ navigation }) {
     devHandle.preview.todayMeals = (n) => setPreviewMeals(n);
     devHandle.preview.dayLogged = () => setDayLoggedOpen(true);
     devHandle.preview.dayLoggedClose = () => setDayLoggedOpen(false);
-    devHandle.preview.scrollProfile = (y) => scrollRef.current?.scrollTo({ y, animated: false });
+    devHandle.preview.scrollProfile = (y, animated = false) => scrollRef.current?.scrollTo({ y, animated });
     devHandle.preview.streak = (run, week) => {
       setStreak(run);
       setWeekDays(week);
@@ -543,6 +548,9 @@ export function ProfileScreen({ navigation }) {
       delete devHandle.preview.welcomeClose;
       delete devHandle.preview.jarCount;
       delete devHandle.preview.jarLoading;
+      delete devHandle.preview.jarPlain;
+      delete devHandle.preview.day;
+      delete devHandle.preview.refresh;
       delete devHandle.preview.recapCard;
       delete devHandle.preview.dayLogged;
       delete devHandle.preview.todayMeals;
@@ -776,6 +784,12 @@ export function ProfileScreen({ navigation }) {
     ]);
     setRefreshing(false);
   };
+
+  // Dev builds only: lets the test harness run a real pull-to-refresh.
+  useEffect(() => {
+    if (!devHandle) return;
+    refreshRef.current = handleRefresh;
+  });
 
   const handleChangeTrainingWeek = (direction) => setSelectedDate((d) => addDays(d, direction * 7));
   const handleSelectTrainingDate = (date) => setSelectedDate(date);
@@ -1097,7 +1111,7 @@ export function ProfileScreen({ navigation }) {
                 dayKey={selectedDayKey}
                 settled={logsDate === selectedDayKey && !previewJarLoading}
                 kitchenDays={kitchenKnown ? kitchenTotal : 1}
-                plain={hideRewards}
+                plain={previewPlain ?? hideRewards}
                 quiet={refreshing}
                 calories={totals.calories}
                 calorieTarget={adjustedTargets.calories}

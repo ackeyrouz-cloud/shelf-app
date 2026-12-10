@@ -20,6 +20,7 @@ import { JAR_BODY, JAR_VIEW, Jar, type JarMotion } from '../jar/Jar';
 import { CelebrationBurst } from '../CelebrationBurst';
 import { SpringPressable } from '../SpringPressable';
 import { Skeleton } from '../Skeleton';
+import { devHandle } from '../../navigation/devLinking';
 
 const JAR_SIZE = 150;
 // The first-log burst rings the whole jar: centred on the glass body, starting
@@ -171,6 +172,20 @@ export function JarHero({
     }
     timer.current = setTimeout(() => setReaction(null), r === 'giggle' ? 700 : 180);
   };
+
+  // Dev builds only: the test harness taps Jar without a touch. Like a real
+  // touch, it does nothing while the neutral loading jar is showing.
+  const tapRef = useRef<(() => void) | null>(onTap);
+  useEffect(() => {
+    tapRef.current = settled ? onTap : null;
+  });
+  useEffect(() => {
+    if (!devHandle) return undefined;
+    devHandle.preview.jarTap = () => tapRef.current?.();
+    return () => {
+      if (devHandle) delete devHandle.preview.jarTap;
+    };
+  }, []);
 
   const mood = reaction ?? look.mood;
   const kcal = Math.round(calories).toLocaleString();
