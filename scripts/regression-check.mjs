@@ -67,13 +67,19 @@ const isComponentFn = (path) => {
 //   if (devHandle) / devHandle && / devHandle ? use : ...   (positive test)
 //   if (!devHandle) ... else use / !devHandle || use / !devHandle ? ... : use
 //   an earlier `if (!devHandle) return` in an enclosing block.
-const DEV_GUARD = /\b(devHandle|__DEV__)\b/;
 const testText = (src, n) => (n ? src.slice(n.start, n.end) : '');
-const guardSign = (src, test) => {
-  const t = testText(src, test).trim();
-  if (!DEV_GUARD.test(t)) return 0;
-  return t.startsWith('!') ? -1 : 1; // -1: negated guard, 1: positive guard
-};
+// Read the guard's structure, not its text, so `!devHandle && x` (which can
+// be false while devHandle is null) is never taken for a guard.
+//   1: when the test is TRUE, devHandle is set:  devHandle, devHandle && x, x && devHandle
+//  -1: when the test is FALSE, devHandle is set: !devHandle, !devHandle || x, x || !devHandle
+//   0: anything else (no guarantee either way)
+const isDevId = (n) => n?.type === 'Identifier' && (n.name === 'devHandle' || n.name === '__DEV__');
+const isPositive = (n) =>
+  isDevId(n) || (n?.type === 'LogicalExpression' && n.operator === '&&' && (isPositive(n.left) || isPositive(n.right)));
+const isNegative = (n) =>
+  (n?.type === 'UnaryExpression' && n.operator === '!' && isDevId(n.argument)) ||
+  (n?.type === 'LogicalExpression' && n.operator === '||' && (isNegative(n.left) || isNegative(n.right)));
+const guardSign = (_src, test) => (isPositive(test) ? 1 : isNegative(test) ? -1 : 0);
 const returnsEarly = (stmt) =>
   stmt.type === 'ReturnStatement' || !!stmt.body?.some?.((x) => x.type === 'ReturnStatement');
 const isDevGuarded = (path, src) => {

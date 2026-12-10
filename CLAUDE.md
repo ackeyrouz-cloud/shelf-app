@@ -78,6 +78,14 @@ with before/after snapshots for UI changes). Fix what they find, then update
 - Plan mode for anything touching more than 3 files.
 - Before merging a major milestone, suggest `/code-review ultra` (the owner
   starts it; it's billed).
+- Second opinion: for reviews, you may consult OpenAI Codex via the terminal
+  with `codex exec` in READ-ONLY sandbox mode. Codex never edits files,
+  commits, pushes, or touches Supabase or .env. Treat its output as
+  suggestions: verify each against the code before acting, and tell me which
+  you accepted or rejected. Command (from the repo root):
+  `codex exec --sandbox read-only --ephemeral --color never -C . -o <scratchpad>/codex-<topic>.md "<prompt>"`.
+  The sandbox blocks writes and network but not reads, so every prompt also
+  says not to open `.env*` files.
 
 ## Code
 - New files are `.ts` / `.tsx`. Convert old `.js` only when planned.
