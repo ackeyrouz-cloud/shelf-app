@@ -69,8 +69,11 @@ export function JarHero({ count, isToday, dayKey, settled, kitchenDays, plain, c
       pop.set(look.lidOn ? 0 : 1);
       return;
     }
-    Haptics.impactAsync(event === 'pop' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
-    if (event === 'pop') setBurstKey((k) => k + 1);
+    // Hide rewards: the layer still fills with a light tap, but the first-log
+    // celebration (burst and the bigger haptic) is a reward, so it's skipped.
+    const celebrate = event === 'pop' && !plain;
+    Haptics.impactAsync(celebrate ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
+    if (celebrate) setBurstKey((k) => k + 1);
     if (reducedMotion) {
       rise.set(1);
       pop.set(1);
@@ -91,7 +94,7 @@ export function JarHero({ count, isToday, dayKey, settled, kitchenDays, plain, c
     squash.set(withSequence(withTiming(0.96, { duration: DURATION.fast }), withSpring(1, SPRING.arrive)));
     // look.lidOn follows count, which is in the deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, dayKey, isToday, settled, reducedMotion]);
+  }, [count, dayKey, isToday, settled, reducedMotion, plain]);
 
   // Tap: a wiggle, a giggle or a blink, in turn. Cosmetic only.
   const taps = useRef(0);
