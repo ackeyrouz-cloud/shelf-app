@@ -28,6 +28,7 @@ const LABELS = { protein: 'Protein', carbs: 'Carbs', fat: 'Fat' };
 export function TargetsReviewScreen({ navigation }) {
   const {
     isEditingExisting,
+    ageRaised,
     unitSystem,
     weight,
     calculated,
@@ -314,6 +315,9 @@ export function TargetsReviewScreen({ navigation }) {
                 onPress={() => navigation.navigate('HowShelfCalculates')}
               />
 
+              {ageRaised && (
+                <SoftNote message="Shelf is for adults 18+, so these targets use age 18. Saving updates your age to 18." />
+              )}
               {!!saveError && <SoftNote message={saveError} />}
               {!!waitingOn && <Text style={[styles.muted, styles.center]}>{waitingOn}</Text>}
               <PrimaryButton

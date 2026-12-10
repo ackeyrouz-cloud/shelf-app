@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { QuestionScreenLayout } from '../../components/QuestionScreenLayout';
@@ -32,13 +32,6 @@ export function AboutYouScreen({ navigation, route }: Props) {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [open, setOpen] = useState<Field>(route?.params?.open ?? 'age');
   const [typing, setTyping] = useState(false);
-
-  // A profile saved before the 18+ minimum (age under 18) opens at 18: the
-  // wheel can't show less, and nothing is saved unless they press Save.
-  const { age, setAge } = o;
-  useEffect(() => {
-    if (age < MIN_AGE) setAge(MIN_AGE);
-  }, [age, setAge]);
 
   const invalid = !o.sex || !!validateHeight(o.height, o.unitSystem) || !!validateWeight(o.weight, o.unitSystem);
   const rows: { key: Field; label: string; value: string }[] = [
