@@ -97,8 +97,8 @@ export const RULES: Rule[] = [
     ],
   },
   {
-    title: 'Fibre',
-    what: 'Fibre is 14 g per 1,000 kcal, kept between 25 and 40 g a day.',
+    title: 'Fiber',
+    what: 'Fiber is 14 g per 1,000 kcal, kept between 25 and 40 g a day.',
     sources: [
       'Institute of Medicine. Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids. Washington, DC: National Academies Press; 2005.',
     ],

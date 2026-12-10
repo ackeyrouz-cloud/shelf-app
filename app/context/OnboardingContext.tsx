@@ -54,8 +54,9 @@ function useOnboardingState() {
   // Shelf is for adults: a profile saved before the 18+ minimum starts at 18
   // here (every Edit Targets entry point), and is saved only if they press
   // Save. ageRaised lets Review say so.
-  const ageRaised = profile?.age != null && profile.age < MIN_AGE;
   const [age, setAge] = useState(() => Math.max(profile?.age ?? 30, MIN_AGE));
+  // Only while the raised age is the one that will be saved.
+  const ageRaised = profile?.age != null && profile.age < MIN_AGE && age === MIN_AGE;
   const [height, setHeight] = useState(() => profile?.height ?? 170);
   const [weight, setWeight] = useState(() => profile?.weight ?? 70);
   const [activityLevel, setActivityLevel] = useState<ActivityLevel | ''>(() => profile?.activity_level ?? '');

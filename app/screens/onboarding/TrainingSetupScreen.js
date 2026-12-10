@@ -40,11 +40,26 @@ export function TrainingSetupScreen({ navigation, route }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [built]);
   const [types, setTypes] = useState([]);
+  // Presets map onto these types; until they load (or if they fail) a
+  // preset would clear the whole week, so the cards wait.
+  const [typesReady, setTypesReady] = useState(false);
   const [applyingKey, setApplyingKey] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    getTrainingTypes().then(({ data }) => setTypes(data));
+    let live = true;
+    getTrainingTypes().then(({ data, error: typesError }) => {
+      if (!live) return;
+      if (typesError) {
+        setError("Couldn't load your training types. Check your connection, then come back to this.");
+        return;
+      }
+      setTypes(data);
+      setTypesReady(true);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
 
   const applyPreset = async (presetKey) => {
@@ -52,6 +67,7 @@ export function TrainingSetupScreen({ navigation, route }) {
       finish();
       return;
     }
+    if (!typesReady) return;
     setApplyingKey(presetKey);
     setError('');
     const { plan } = await buildPresetPlan(presetKey, types);
@@ -88,8 +104,8 @@ export function TrainingSetupScreen({ navigation, route }) {
             key={preset.key}
             onPress={() => applyPreset(preset.key)}
             haptic={null}
-            disabled={applyingKey != null}
-            style={styles.card(colors)}
+            disabled={applyingKey != null || !typesReady}
+            style={[styles.card(colors), !typesReady && { opacity: 0.5 }]}
           >
             {applyingKey === preset.key ? (
               <ActivityIndicator size="small" color={colors.primary} />

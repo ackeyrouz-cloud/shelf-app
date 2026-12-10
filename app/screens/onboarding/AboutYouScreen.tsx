@@ -123,11 +123,12 @@ export function AboutYouScreen({ navigation, route }: Props) {
                   step={1}
                   unit="years"
                   visibleCount={3}
+                  size="heading"
                   accentColor={colors.accentText}
                 />
               )}
               {isOpen && row.key === 'height' && (
-                <HeightPicker valueCm={o.height} unit={o.unitSystem} onChange={o.setHeight} visibleCount={3} />
+                <HeightPicker valueCm={o.height} unit={o.unitSystem} onChange={o.setHeight} visibleCount={3} size="heading" />
               )}
               {isOpen && row.key === 'weight' && (
                 <RulerPicker

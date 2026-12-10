@@ -54,6 +54,7 @@ const tick = () => Haptics.selectionAsync();
  *   formatValue?: (value: number) => string,
  *   accentColor?: string,
  *   visibleCount?: number,
+ *   size?: 'title' | 'heading',
  *   accessibilityLabel?: string,
  * }} props
  */
@@ -67,11 +68,12 @@ export function NumberWheelPicker({
   formatValue,
   accessibilityLabel,
   visibleCount = VISIBLE_COUNT,
+  size = 'title',
 }) {
   // 5 rows by default; 3 where a screen holds several pickers.
   const CONTAINER_HEIGHT = ITEM_HEIGHT * visibleCount;
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors, CONTAINER_HEIGHT), [colors, CONTAINER_HEIGHT]);
+  const styles = useMemo(() => makeStyles(colors, CONTAINER_HEIGHT, size), [colors, CONTAINER_HEIGHT, size]);
   const items = useMemo(() => {
     const out = [];
     for (let v = min; v <= max + 1e-6; v = Math.round((v + step) * 1000) / 1000) out.push(Math.round(v * 1000) / 1000);
@@ -195,7 +197,7 @@ export function NumberWheelPicker({
   );
 }
 
-function makeStyles(colors, CONTAINER_HEIGHT) {
+function makeStyles(colors, CONTAINER_HEIGHT, size = 'title') {
   return StyleSheet.create({
     wrap: { height: CONTAINER_HEIGHT, alignItems: 'center', justifyContent: 'center' },
     selectionWindow: {
@@ -208,7 +210,7 @@ function makeStyles(colors, CONTAINER_HEIGHT) {
       borderBottomWidth: 1.5,
     },
     item: { height: ITEM_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-    itemText: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.title, color: colors.ink },
+    itemText: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE[size], color: colors.ink },
     unit: {
       position: 'absolute',
       right: SPACE.l,

@@ -19,6 +19,8 @@ interface Props {
 
 const PAD = SPACE.xs; // room for the contact shadow's blur
 const LID_LIFT = SPACE.l;
+/** Width of one GlassJar at scale 1, shadow room included. */
+export const GLASS_JAR_WIDTH = JAR.w + 2 * PAD;
 
 // One glass jar on its own canvas, the same art as the Shelf tab. Static
 // unless lidDrop: then the lid lands once with one bounce; with Reduce
@@ -32,7 +34,7 @@ export function GlassJar({ bands, palette, scale = 1, lidDrop = false }: Props) 
   const lidTransform = useDerivedValue(() => [{ translateY: lift.value }]);
 
   const w = JAR.w + 2 * PAD;
-  const h = JAR_H + 2 * PAD + (lidDrop ? LID_LIFT : 0);
+  const h = JAR_H + 2 * PAD + (lidDrop && !reducedMotion ? LID_LIFT : 0);
   const base = h - PAD - 1; // jar base, above the shadow
   const [back, front] = drawJar('jar', PAD, base, Math.min(MAX_BANDS, bands), palette, { lid: false });
   return (

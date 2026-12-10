@@ -63,23 +63,34 @@ const isComponentFn = (path) => {
 };
 
 // Dev hooks (devHandle.*, globalThis.__shelfDev) only exist in dev builds.
-// A use counts as guarded when an enclosing if / && / || / ternary tests
-// devHandle or __DEV__, or an earlier statement in an enclosing block is an
-// early return on one of them (`if (!devHandle) return`).
+// A use counts as guarded only on the branch where the guard holds:
+//   if (devHandle) / devHandle && / devHandle ? use : ...   (positive test)
+//   if (!devHandle) ... else use / !devHandle || use / !devHandle ? ... : use
+//   an earlier `if (!devHandle) return` in an enclosing block.
 const DEV_GUARD = /\b(devHandle|__DEV__)\b/;
 const testText = (src, n) => (n ? src.slice(n.start, n.end) : '');
+const guardSign = (src, test) => {
+  const t = testText(src, test).trim();
+  if (!DEV_GUARD.test(t)) return 0;
+  return t.startsWith('!') ? -1 : 1; // -1: negated guard, 1: positive guard
+};
+const returnsEarly = (stmt) =>
+  stmt.type === 'ReturnStatement' || !!stmt.body?.some?.((x) => x.type === 'ReturnStatement');
 const isDevGuarded = (path, src) => {
   for (let p = path; p.parentPath; p = p.parentPath) {
     const parent = p.parentPath.node;
-    if ((parent.type === 'IfStatement' || parent.type === 'ConditionalExpression') && p.key !== 'test' &&
-        DEV_GUARD.test(testText(src, parent.test))) return true;
-    if (parent.type === 'LogicalExpression' && p.key === 'right' && DEV_GUARD.test(testText(src, parent.left))) return true;
+    if (parent.type === 'IfStatement' || parent.type === 'ConditionalExpression') {
+      const sign = guardSign(src, parent.test);
+      if ((sign === 1 && p.key === 'consequent') || (sign === -1 && p.key === 'alternate')) return true;
+    }
+    if (parent.type === 'LogicalExpression' && p.key === 'right') {
+      const sign = guardSign(src, parent.left);
+      if ((sign === 1 && parent.operator === '&&') || (sign === -1 && parent.operator === '||')) return true;
+    }
     if (Array.isArray(p.container) && typeof p.key === 'number') {
       for (let i = 0; i < p.key; i++) {
         const prev = p.container[i];
-        if (prev.type === 'IfStatement' && DEV_GUARD.test(testText(src, prev.test)) &&
-            (prev.consequent.type === 'ReturnStatement' ||
-             prev.consequent.body?.some?.((x) => x.type === 'ReturnStatement'))) return true;
+        if (prev.type === 'IfStatement' && guardSign(src, prev.test) === -1 && returnsEarly(prev.consequent)) return true;
       }
     }
   }

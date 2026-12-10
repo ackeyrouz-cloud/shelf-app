@@ -380,7 +380,8 @@ export function ProfileScreen({ navigation }) {
   // Only ever grows, so closing the note doesn't replay the pill's burst.
   const [burstKey, setBurstKey] = useState(0);
   // Stable, so the note's close timer isn't restarted by every Profile render.
-  const closeMilestone = useCallback(() => setMilestones((q) => q.slice(1)), [setMilestones]);
+  // By key, so a timer and a tap landing together can't drop the next note.
+  const closeMilestone = useCallback((key) => setMilestones((q) => q.filter((m) => m.key !== key)), [setMilestones]);
   const toastRef = useRef(null);
   const streakSeenRef = useRef(null);
   const streakRequestRef = useRef(0);
@@ -974,8 +975,11 @@ export function ProfileScreen({ navigation }) {
   // The front of the milestone queue, held back while Welcome back shows.
   const showMilestone = !!milestone && !hideRewards && !welcomeVisible;
   const shownMilestoneKey = showMilestone ? milestone.key : null;
+  const celebratedKeys = useRef(new Set());
   useEffect(() => {
-    if (shownMilestoneKey == null) return;
+    // Once per note, even if Welcome back hides it and it shows again.
+    if (shownMilestoneKey == null || celebratedKeys.current.has(shownMilestoneKey)) return;
+    celebratedKeys.current.add(shownMilestoneKey);
     setBurstKey((k) => k + 1);
     announce(MILESTONE_NOTE[milestone.value]);
     // Once per note, when it appears.
@@ -1035,7 +1039,7 @@ export function ProfileScreen({ navigation }) {
         {/* Overlaid under the top bar: the page below never moves. */}
         {showMilestone && (
           <View style={styles.milestoneOverlay} pointerEvents="box-none">
-            <MilestoneNote milestone={milestone.value} onDone={closeMilestone} />
+            <MilestoneNote key={milestone.key} milestone={milestone.value} onDone={() => closeMilestone(milestone.key)} />
           </View>
         )}
 

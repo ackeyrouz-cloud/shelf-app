@@ -15,6 +15,8 @@ interface Props {
   accentColor?: string;
   /** Wheel rows shown; 5 by default. */
   visibleCount?: number;
+  /** Wheel number size; 'heading' where the screen has other pickers. */
+  size?: 'title' | 'heading';
 }
 
 const FT = { min: cmToFtIn(RANGES.heightCm.min).ft, max: cmToFtIn(RANGES.heightCm.max).ft };
@@ -22,7 +24,7 @@ const FT = { min: cmToFtIn(RANGES.heightCm.min).ft, max: cmToFtIn(RANGES.heightC
 // cm: one wheel. ft + in: two linked wheels; turning either converts the
 // pair to cm exactly (1 in = 2.54 cm) and keeps it inside the range. The
 // stored cm only changes when a wheel is turned, never on a unit switch.
-export function HeightPicker({ valueCm, unit, onChange, accentColor, visibleCount }: Props) {
+export function HeightPicker({ valueCm, unit, onChange, accentColor, visibleCount, size }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -40,6 +42,7 @@ export function HeightPicker({ valueCm, unit, onChange, accentColor, visibleCoun
         <View style={styles.wheel}>
           <NumberWheelPicker
             visibleCount={visibleCount}
+            size={size}
             value={Math.round(valueCm)}
             onChange={(cm: number) => onChange(cm)}
             min={RANGES.heightCm.min}
@@ -63,6 +66,7 @@ export function HeightPicker({ valueCm, unit, onChange, accentColor, visibleCoun
       <View style={styles.wheel}>
         <NumberWheelPicker
             visibleCount={visibleCount}
+            size={size}
           value={ft}
           onChange={(v: number) => setFtIn(v, inches)}
           min={FT.min}
@@ -76,6 +80,7 @@ export function HeightPicker({ valueCm, unit, onChange, accentColor, visibleCoun
       <View style={styles.wheel}>
         <NumberWheelPicker
             visibleCount={visibleCount}
+            size={size}
           value={inches}
           onChange={(v: number) => setFtIn(ft, v)}
           min={0}

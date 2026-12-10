@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import type { ThemeColors } from '../../theme/colors';
@@ -17,6 +17,7 @@ interface Props {
 }
 
 const WORDS = ['', 'One', 'Two', 'Three', 'Four'];
+const BAND_WORDS = ['no', 'one', 'two', 'three', 'four'];
 const JAR_SCALE = 2.25; // the shelf jar, sized for the moment
 
 // The day-logged moment: today's jar with its lid on. Optional and calm:
@@ -25,17 +26,22 @@ export function DayLoggedSheet({ visible, meals, next, onClose }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const bands = Math.min(MAX_BANDS, meals);
+  // A new key per open: the lid lands each time, and the jar stays mounted
+  // while the sheet slides away (no jump).
+  const [openCount, setOpenCount] = useState(0);
+  useEffect(() => {
+    if (visible) setOpenCount((n) => n + 1);
+  }, [visible]);
   const mealsText = `${meals > 4 ? meals : WORDS[meals] || meals} meal${meals === 1 ? '' : 's'} in`;
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.wrap}>
-        {/* Mounted with the sheet, so the lid lands each time it opens. */}
-        {visible && <GlassJar bands={bands} palette={colors} scale={JAR_SCALE} lidDrop />}
+        <GlassJar key={openCount} bands={bands} palette={colors} scale={JAR_SCALE} lidDrop />
         <Text style={styles.title} accessibilityRole="header">
           Day logged
         </Text>
         <Text style={styles.body1}>
-          {mealsText}, {bands} band{bands === 1 ? '' : 's'} in today’s jar. The lid’s on.
+          {mealsText}, {BAND_WORDS[bands]} band{bands === 1 ? '' : 's'} in today’s jar. The lid’s on.
         </Text>
         <Text style={styles.note}>
           Your meals already count; this just closes the day.

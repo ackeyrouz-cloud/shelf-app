@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useTheme } from '../../context/ThemeContext';
@@ -25,10 +25,15 @@ interface Props {
 export function MilestoneNote({ milestone, onDone }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  // The latest onDone, so a parent re-render never restarts the hold.
+  const onDoneRef = useRef(onDone);
   useEffect(() => {
-    const timer = setTimeout(onDone, DURATION.noteHold);
+    onDoneRef.current = onDone;
+  }, [onDone]);
+  useEffect(() => {
+    const timer = setTimeout(() => onDoneRef.current(), DURATION.noteHold);
     return () => clearTimeout(timer);
-  }, [milestone, onDone]);
+  }, [milestone]);
 
   return (
     <Animated.View entering={IN} exiting={OUT}>

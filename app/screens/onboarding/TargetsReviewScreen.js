@@ -90,7 +90,7 @@ export function TargetsReviewScreen({ navigation }) {
   else if (hard.length) waitingOn = 'Save unlocks once the split is inside the limits above.';
 
   // The suggestion is the Steady tier (0.5% of bodyweight a week to lose,
-  // 0.2 kg to gain), so pick Steady: the Pace screen then shows it too.
+  // 0.375% to gain), so pick Steady: the Pace screen then shows it too.
   const useSuggestedPace = () => {
     if (pace) applyPace('steady');
   };
