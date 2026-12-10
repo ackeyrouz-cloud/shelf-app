@@ -34,7 +34,11 @@ import { foodFromRecentLog } from '../../lib/foodSearch';
 import { LogAgainRow } from '../../components/profile/LogAgainRow';
 import { SetupLaterCard } from '../../components/profile/SetupLaterCard';
 import { NotificationPrimer } from '../../components/profile/NotificationPrimer';
-import { getNotificationPermissionStatus, requestNotificationPermission, syncSundayRecap } from '../../lib/notifications';
+import {
+  getNotificationPermissionStatus,
+  requestNotificationPermission,
+  syncSundayRecap,
+} from '../../lib/notifications';
 import { supabase } from '../../lib/supabase';
 import { getSetupLater, dismissSetupLater } from '../../lib/setupLater';
 import { SameAsYesterday } from '../../components/profile/SameAsYesterday';
@@ -983,6 +987,13 @@ export function ProfileScreen({ navigation }) {
   const todayMeals = previewMeals ?? (isToday && logsDate === selectedDayKey ? logs.length : 0);
   const welcomeVisible =
     isToday && awayDays >= 2 && (todayMeals === 0 || welcomePreview) && welcomeClosedDay !== selectedDayKey;
+  const welcomeCard = (
+    <WelcomeBack
+      restCovered={!hideRewards && streak > 0}
+      onFindMeal={() => navigation.navigate('Recipes')}
+      onClose={closeWelcome}
+    />
+  );
   // The front of the milestone queue, held back while Welcome back shows.
   const showMilestone = !!milestone && !hideRewards && !welcomeVisible;
   const shownMilestoneKey = showMilestone ? milestone.key : null;
@@ -1023,13 +1034,8 @@ export function ProfileScreen({ navigation }) {
           onNextDay={goNextDay}
           onOpenSettings={() => navigation.navigate('Settings')}
         />
-        {welcomeVisible && (
-          <WelcomeBack
-            restCovered={!hideRewards && streak > 0}
-            onFindMeal={() => navigation.navigate('Recipes')}
-            onClose={closeWelcome}
-          />
-        )}
+        {/* Without targets there's no Jar, so Welcome back sits at the top. */}
+        {welcomeVisible && !hasTargets && welcomeCard}
 
         {isToday && !hideRewards && profile?.recap_enabled !== false && (isSunday(new Date()) || recapPreview) && (
           <SpringPressable
@@ -1050,7 +1056,11 @@ export function ProfileScreen({ navigation }) {
         {/* Overlaid under the top bar: the page below never moves. */}
         {showMilestone && (
           <View style={styles.milestoneOverlay} pointerEvents="box-none">
-            <MilestoneNote key={milestone.key} milestone={milestone.value} onDone={() => closeMilestone(milestone.key)} />
+            <MilestoneNote
+              key={milestone.key}
+              milestone={milestone.value}
+              onDone={() => closeMilestone(milestone.key)}
+            />
           </View>
         )}
 
@@ -1093,6 +1103,10 @@ export function ProfileScreen({ navigation }) {
                 calorieTarget={adjustedTargets.calories}
               />
             </Animated.View>
+
+            {/* Below Jar, never above it: it can arrive after the data loads,
+                and Jar must not move when it does. */}
+            {welcomeVisible && welcomeCard}
 
             <Animated.View key={`training-${focusKey}`} entering={enter(1)} style={styles.training}>
               {trainingLoadedWeek !== null || weekFailed ? (

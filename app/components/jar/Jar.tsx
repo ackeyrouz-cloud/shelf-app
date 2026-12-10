@@ -13,6 +13,8 @@ import type { JarMood } from '../../lib/jarMood';
 export const JAR_VIEW = { w: 120, h: 160, top: 10 } as const;
 
 const BODY = rrect(rect(14, 40, 92, 98), 24, 24);
+/** The glass body's centre and size in view units, for things drawn around the jar. */
+export const JAR_BODY = { cx: 14 + 92 / 2, cy: JAR_VIEW.top + 40 + 98 / 2, w: 92, h: 98 } as const;
 const INNER = rrect(rect(16, 42, 88, 94), 22, 22);
 const LAYERS = [
   { y: 108, h: 32 },
@@ -61,7 +63,8 @@ export const Jar = memo(function Jar({ size, layers, lidOn, mood, plain, colors,
       { translateY: -PIVOT.y },
     ];
   });
-  const rising = useDerivedValue(() => [{ translateY: (1 - motion.rise.value) * RISE }]);
+  // Clamped: the spring overshoots past 1, which would lift the layer off the one below.
+  const rising = useDerivedValue(() => [{ translateY: Math.max(0, 1 - motion.rise.value) * RISE }]);
   const lidMove = useDerivedValue(() => {
     const p = motion.pop.value;
     return [{ translateX: -26 * p }, { translateY: -36 * p }, { rotate: -0.5 * p }];
@@ -119,11 +122,11 @@ export const Jar = memo(function Jar({ size, layers, lidOn, mood, plain, colors,
 
             {face && (
               <Group transform={splashMove} opacity={motion.splash}>
-              <Circle cx={40} cy={24} r={3.5} color={colors.jarLayer2} />
-              <Circle cx={80} cy={24} r={3} color={colors.jarLayer2} />
-              <Circle cx={50} cy={14} r={2.5} color={colors.jarLayer3} />
-              <Circle cx={72} cy={14} r={2.5} color={colors.jarLayer1} />
-            </Group>
+                <Circle cx={40} cy={24} r={3.5} color={colors.jarLayer2} />
+                <Circle cx={80} cy={24} r={3} color={colors.jarLayer2} />
+                <Circle cx={50} cy={14} r={2.5} color={colors.jarLayer3} />
+                <Circle cx={72} cy={14} r={2.5} color={colors.jarLayer1} />
+              </Group>
             )}
 
             {showLid && (
@@ -164,18 +167,8 @@ export const Jar = memo(function Jar({ size, layers, lidOn, mood, plain, colors,
                   <Group>
                     <Circle cx={45} cy={74} r={5.5} color={eye} />
                     <Circle cx={75} cy={74} r={5.5} color={eye} />
-                    <Circle
-                      cx={46.8}
-                      cy={72}
-                      r={1.7}
-                      color={glint}
-                    />
-                    <Circle
-                      cx={76.8}
-                      cy={72}
-                      r={1.7}
-                      color={glint}
-                    />
+                    <Circle cx={46.8} cy={72} r={1.7} color={glint} />
+                    <Circle cx={76.8} cy={72} r={1.7} color={glint} />
                   </Group>
                 )}
                 {mood === 'hungry' ? (

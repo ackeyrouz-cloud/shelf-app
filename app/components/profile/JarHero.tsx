@@ -16,12 +16,21 @@ import { FONTS } from '../../theme/fonts';
 import { RADIUS, SPACE, TYPE } from '../../theme/layout';
 import { DURATION, SPRING } from '../../theme/motion';
 import { fillEvent, jarLook, nextReaction, type JarMood } from '../../lib/jarMood';
-import { Jar, type JarMotion } from '../jar/Jar';
+import { JAR_BODY, JAR_VIEW, Jar, type JarMotion } from '../jar/Jar';
 import { CelebrationBurst } from '../CelebrationBurst';
 import { SpringPressable } from '../SpringPressable';
 import { Skeleton } from '../Skeleton';
 
 const JAR_SIZE = 150;
+// The first-log burst rings the whole jar: centred on the glass body, starting
+// just outside it, drawn behind it, so it never crosses the face.
+const JAR_SCALE = JAR_SIZE / JAR_VIEW.w;
+const BURST = {
+  size: Math.round(Math.max(JAR_BODY.w, JAR_BODY.h) * JAR_SCALE * 1.3),
+  offsetY: Math.round((JAR_BODY.cy - JAR_VIEW.h / 2) * JAR_SCALE),
+  reach: SPACE.xl + SPACE.xs,
+  grow: 0.35,
+} as const;
 // The real state arriving after the neutral loading jar.
 const FADE_IN = FadeIn.duration(DURATION.base);
 
@@ -122,10 +131,7 @@ export function JarHero({
       rise.set(0);
       rise.set(withDelay(event === 'pop' ? DURATION.fast : 0, withSpring(1, SPRING.arrive)));
     }
-    splash.set(withSequence(
-      withTiming(1, { duration: DURATION.fast }),
-      withTiming(0, { duration: DURATION.enter }),
-    ));
+    splash.set(withSequence(withTiming(1, { duration: DURATION.fast }), withTiming(0, { duration: DURATION.enter })));
     squash.set(withSequence(withTiming(0.96, { duration: DURATION.fast }), withSpring(1, SPRING.arrive)));
     // look.lidOn follows count, which is in the deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -149,11 +155,13 @@ export function JarHero({
     setReaction(null);
     if (r === 'wiggle') {
       if (!reducedMotion) {
-        tilt.set(withSequence(
-          withTiming(-8, { duration: DURATION.fast / 2 }),
-          withTiming(8, { duration: DURATION.fast }),
-          withSpring(0, SPRING.press),
-        ));
+        tilt.set(
+          withSequence(
+            withTiming(-8, { duration: DURATION.fast / 2 }),
+            withTiming(8, { duration: DURATION.fast }),
+            withSpring(0, SPRING.press),
+          ),
+        );
       }
       return;
     }
@@ -174,7 +182,11 @@ export function JarHero({
   // (layout animations follow Reduce Motion, so it's instant there).
   if (!settled) {
     return (
-      <View style={styles.wrap} accessible accessibilityLabel={isToday ? 'Loading today’s jar' : 'Loading this day’s jar'}>
+      <View
+        style={styles.wrap}
+        accessible
+        accessibilityLabel={isToday ? 'Loading today’s jar' : 'Loading this day’s jar'}
+      >
         {!plain && (
           <View style={[styles.bubbleWrap, styles.hidden]} importantForAccessibility="no-hide-descendants">
             <Text style={styles.bubble}>…</Text>
@@ -200,31 +212,44 @@ export function JarHero({
           <View style={styles.tail} />
         </View>
       )}
-      <CelebrationBurst pulseKey={burstKey} color={colors.primary}>
-        <SpringPressable
-          onPress={onTap}
-          disabled={plain}
-          haptic={plain ? null : undefined}
-          scaleTo={plain ? 1 : undefined}
-          accessible
-          accessibilityRole={plain ? 'image' : 'button'}
-          accessibilityLabel={
-            plain ? `${isToday ? 'Today’s' : 'This day’s'} jar, ${count} meal${count === 1 ? '' : 's'} logged` : look.label
-          }
-          accessibilityHint={plain ? undefined : 'Tap to say hi'}
-          onAccessibilityTap={plain ? undefined : onTap}
+      {/* Above the calories card, so the burst's lower arc isn't cut off. */}
+      <View style={styles.jarLayer}>
+        <CelebrationBurst
+          pulseKey={burstKey}
+          color={colors.primary}
+          size={BURST.size}
+          offsetY={BURST.offsetY}
+          reach={BURST.reach}
+          grow={BURST.grow}
+          dotsFromRing
         >
-          <Jar
-            size={JAR_SIZE}
-            layers={look.layers}
-            lidOn={!plain}
-            mood={mood}
-            plain={plain}
-            colors={colors}
-            motion={motion}
-          />
-        </SpringPressable>
-      </CelebrationBurst>
+          <SpringPressable
+            onPress={onTap}
+            disabled={plain}
+            haptic={plain ? null : undefined}
+            scaleTo={plain ? 1 : undefined}
+            accessible
+            accessibilityRole={plain ? 'image' : 'button'}
+            accessibilityLabel={
+              plain
+                ? `${isToday ? 'Today’s' : 'This day’s'} jar, ${count} meal${count === 1 ? '' : 's'} logged`
+                : look.label
+            }
+            accessibilityHint={plain ? undefined : 'Tap to say hi'}
+            onAccessibilityTap={plain ? undefined : onTap}
+          >
+            <Jar
+              size={JAR_SIZE}
+              layers={look.layers}
+              lidOn={!plain}
+              mood={mood}
+              plain={plain}
+              colors={colors}
+              motion={motion}
+            />
+          </SpringPressable>
+        </CelebrationBurst>
+      </View>
       <View style={styles.calories} accessible accessibilityLabel={`${kcal} of ${target} calories`}>
         <Text style={styles.kcal}>{kcal}</Text>
         <Text style={styles.kcalOf}>of {target} kcal</Text>
@@ -259,11 +284,14 @@ function makeStyles(colors: ThemeColors) {
       transform: [{ rotate: '45deg' }],
     },
     hidden: { opacity: 0 },
+    jarLayer: { zIndex: 1 },
     calories: {
       alignSelf: 'stretch',
       flexDirection: 'row',
+      flexWrap: 'wrap', // large Dynamic Type: "of X kcal" drops under the number
       alignItems: 'baseline',
       justifyContent: 'space-between',
+      columnGap: SPACE.s,
       paddingVertical: SPACE.m,
       paddingHorizontal: SPACE.l,
       borderRadius: RADIUS.card,
