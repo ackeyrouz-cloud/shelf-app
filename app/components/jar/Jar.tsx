@@ -117,12 +117,14 @@ export const Jar = memo(function Jar({ size, layers, lidOn, mood, plain, colors,
               strokeWidth={2.5}
             />
 
-            <Group transform={splashMove} opacity={motion.splash}>
+            {face && (
+              <Group transform={splashMove} opacity={motion.splash}>
               <Circle cx={40} cy={24} r={3.5} color={colors.jarLayer2} />
               <Circle cx={80} cy={24} r={3} color={colors.jarLayer2} />
               <Circle cx={50} cy={14} r={2.5} color={colors.jarLayer3} />
               <Circle cx={72} cy={14} r={2.5} color={colors.jarLayer1} />
             </Group>
+            )}
 
             {showLid && (
               <Group transform={lidMove} origin={{ x: 24, y: 18 }} opacity={lidOpacity}>

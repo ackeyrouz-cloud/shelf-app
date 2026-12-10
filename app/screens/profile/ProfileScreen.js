@@ -212,6 +212,7 @@ export function ProfileScreen({ navigation }) {
   const [welcomePreview, setWelcomePreview] = useState(false); // dev screenshots only
   const [previewMeals, setPreviewMeals] = useState(null); // dev screenshots only
   const [previewJar, setPreviewJar] = useState(null); // dev screenshots only: Jar's count
+  const [previewJarLoading, setPreviewJarLoading] = useState(false); // dev screenshots only
   const [welcomeClosedDay, setWelcomeClosedDay] = useState(null);
   useEffect(() => {
     AsyncStorage.getItem('shelf.welcomeClosed')
@@ -473,6 +474,7 @@ export function ProfileScreen({ navigation }) {
       setWelcomePreview(true);
     };
     devHandle.preview.jarCount = (n) => setPreviewJar(n);
+    devHandle.preview.jarLoading = (on) => setPreviewJarLoading(!!on);
     devHandle.preview.welcomeClose = () => {
       setWelcomePreview(false);
       setAwayDays(0);
@@ -536,6 +538,7 @@ export function ProfileScreen({ navigation }) {
       delete devHandle.preview.welcome;
       delete devHandle.preview.welcomeClose;
       delete devHandle.preview.jarCount;
+      delete devHandle.preview.jarLoading;
       delete devHandle.preview.recapCard;
       delete devHandle.preview.dayLogged;
       delete devHandle.preview.todayMeals;
@@ -1082,9 +1085,10 @@ export function ProfileScreen({ navigation }) {
                 count={previewJar ?? (logsDate === selectedDayKey ? logs.length : 0)}
                 isToday={isToday}
                 dayKey={selectedDayKey}
-                settled={logsDate === selectedDayKey}
+                settled={logsDate === selectedDayKey && !previewJarLoading}
                 kitchenDays={kitchenKnown ? kitchenTotal : 1}
                 plain={hideRewards}
+                quiet={refreshing}
                 calories={totals.calories}
                 calorieTarget={adjustedTargets.calories}
               />

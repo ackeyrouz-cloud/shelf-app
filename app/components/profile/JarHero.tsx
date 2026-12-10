@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import {
+import Animated, {
+  FadeIn,
   useReducedMotion,
   useSharedValue,
   withDelay,
@@ -18,8 +19,11 @@ import { fillEvent, jarLook, nextReaction, type JarMood } from '../../lib/jarMoo
 import { Jar, type JarMotion } from '../jar/Jar';
 import { CelebrationBurst } from '../CelebrationBurst';
 import { SpringPressable } from '../SpringPressable';
+import { Skeleton } from '../Skeleton';
 
 const JAR_SIZE = 150;
+// The real state arriving after the neutral loading jar.
+const FADE_IN = FadeIn.duration(DURATION.base);
 
 interface Props {
   /** Meals logged on the day shown. */
@@ -33,6 +37,8 @@ interface Props {
   kitchenDays: number;
   /** Hide rewards: a plain jar, no face, no bubble. */
   plain: boolean;
+  /** True during a pull-to-refresh: new counts are taken in without animating. */
+  quiet?: boolean;
   calories: number;
   calorieTarget: number;
 }
@@ -41,7 +47,17 @@ interface Props {
 // itself, and a compact calories card. A layer pours in for each log, the
 // first log of the day pops the lid; nothing counts what's left. Only a
 // real increase on the same day animates (never the first load).
-export function JarHero({ count, isToday, dayKey, settled, kitchenDays, plain, calories, calorieTarget }: Props) {
+export function JarHero({
+  count,
+  isToday,
+  dayKey,
+  settled,
+  kitchenDays,
+  plain,
+  quiet = false,
+  calories,
+  calorieTarget,
+}: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const reducedMotion = useReducedMotion();
@@ -59,24 +75,43 @@ export function JarHero({ count, isToday, dayKey, settled, kitchenDays, plain, c
   // Fill events: compare with the last count seen for this same day.
   const seen = useRef<{ day: string; count: number } | null>(null);
   useEffect(() => {
-    if (!settled) return;
-    const previous = seen.current?.day === dayKey ? seen.current.count : null;
-    seen.current = { day: dayKey, count };
-    const event = isToday ? fillEvent(previous, count) : 'none';
-    if (event === 'none') {
-      // Rest state: lid on or off as the day says, layers in place.
+    // While loading, forget the last count: whatever arrives next is shown
+    // as it is, never animated as if it had just been logged.
+    // Rest state: lid on or off as the day says, layers in place, and any
+    // splash, squash or tilt still running stopped (a delete, a day change).
+    const rest = () => {
       rise.set(1);
       pop.set(look.lidOn ? 0 : 1);
+      splash.set(0);
+      squash.set(1);
+      tilt.set(0);
+    };
+    if (!settled) {
+      seen.current = null;
+      rest();
       return;
     }
-    // Hide rewards: the layer still fills with a light tap, but the first-log
-    // celebration (burst and the bigger haptic) is a reward, so it's skipped.
-    const celebrate = event === 'pop' && !plain;
-    Haptics.impactAsync(celebrate ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
-    if (celebrate) setBurstKey((k) => k + 1);
+    const previous = seen.current?.day === dayKey ? seen.current.count : null;
+    seen.current = { day: dayKey, count };
+    const event = isToday && !quiet ? fillEvent(previous, count) : 'none';
+    if (event === 'none') {
+      rest();
+      return;
+    }
+    if (plain) {
+      // Hide rewards: the jar just fills. No haptic, burst, splash or squash
+      // (the log screen already confirmed the save).
+      rest();
+      if (event !== 'splash' && !reducedMotion) {
+        rise.set(0);
+        rise.set(withSpring(1, SPRING.arrive));
+      }
+      return;
+    }
+    Haptics.impactAsync(event === 'pop' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
+    if (event === 'pop') setBurstKey((k) => k + 1);
     if (reducedMotion) {
-      rise.set(1);
-      pop.set(1);
+      rest();
       return;
     }
     if (event === 'pop') {
@@ -94,7 +129,7 @@ export function JarHero({ count, isToday, dayKey, settled, kitchenDays, plain, c
     squash.set(withSequence(withTiming(0.96, { duration: DURATION.fast }), withSpring(1, SPRING.arrive)));
     // look.lidOn follows count, which is in the deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, dayKey, isToday, settled, reducedMotion, plain]);
+  }, [count, dayKey, isToday, settled, reducedMotion, plain, quiet]);
 
   // Tap: a wiggle, a giggle or a blink, in turn. Cosmetic only.
   const taps = useRef(0);
@@ -109,7 +144,9 @@ export function JarHero({ count, isToday, dayKey, settled, kitchenDays, plain, c
   const onTap = () => {
     if (plain) return;
     const r = nextReaction(taps.current++);
+    // Any tap ends the previous reaction first, so a blink can't stick.
     if (timer.current) clearTimeout(timer.current);
+    setReaction(null);
     if (r === 'wiggle') {
       if (!reducedMotion) {
         tilt.set(withSequence(
@@ -130,8 +167,31 @@ export function JarHero({ count, isToday, dayKey, settled, kitchenDays, plain, c
   const mood = reaction ?? look.mood;
   const kcal = Math.round(calories).toLocaleString();
   const target = Math.round(calorieTarget).toLocaleString();
+
+  // Until the day's meals are confirmed, a neutral jar: no face, no layers,
+  // no lid, no line (the bubble keeps its space so nothing jumps). Never the
+  // hungry state before the data says so. The real state then fades in
+  // (layout animations follow Reduce Motion, so it's instant there).
+  if (!settled) {
+    return (
+      <View style={styles.wrap} accessible accessibilityLabel={isToday ? 'Loading today’s jar' : 'Loading this day’s jar'}>
+        {!plain && (
+          <View style={[styles.bubbleWrap, styles.hidden]} importantForAccessibility="no-hide-descendants">
+            <Text style={styles.bubble}>…</Text>
+            <View style={styles.tail} />
+          </View>
+        )}
+        <Jar size={JAR_SIZE} layers={0} lidOn={false} mood="happy" plain colors={colors} motion={motion} />
+        <View style={styles.calories}>
+          <Skeleton width={SPACE.xl * 3} height={TYPE.title} />
+          <Text style={styles.kcalOf}>of {target} kcal</Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.wrap}>
+    <Animated.View key={`ready-${dayKey}`} entering={FADE_IN} style={styles.wrap}>
       {!plain && (
         <View style={styles.bubbleWrap}>
           <Text style={styles.bubble} accessibilityRole="text">
@@ -143,11 +203,16 @@ export function JarHero({ count, isToday, dayKey, settled, kitchenDays, plain, c
       <CelebrationBurst pulseKey={burstKey} color={colors.primary}>
         <SpringPressable
           onPress={onTap}
+          disabled={plain}
           haptic={plain ? null : undefined}
+          scaleTo={plain ? 1 : undefined}
           accessible
           accessibilityRole={plain ? 'image' : 'button'}
-          accessibilityLabel={plain ? `Today's jar, ${count} meal${count === 1 ? '' : 's'} logged` : look.label}
+          accessibilityLabel={
+            plain ? `${isToday ? 'Today’s' : 'This day’s'} jar, ${count} meal${count === 1 ? '' : 's'} logged` : look.label
+          }
           accessibilityHint={plain ? undefined : 'Tap to say hi'}
+          onAccessibilityTap={plain ? undefined : onTap}
         >
           <Jar
             size={JAR_SIZE}
@@ -164,7 +229,7 @@ export function JarHero({ count, isToday, dayKey, settled, kitchenDays, plain, c
         <Text style={styles.kcal}>{kcal}</Text>
         <Text style={styles.kcalOf}>of {target} kcal</Text>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -193,6 +258,7 @@ function makeStyles(colors: ThemeColors) {
       backgroundColor: colors.card,
       transform: [{ rotate: '45deg' }],
     },
+    hidden: { opacity: 0 },
     calories: {
       alignSelf: 'stretch',
       flexDirection: 'row',
