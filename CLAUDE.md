@@ -47,7 +47,7 @@ regression checks + tests before a turn ends with uncommitted app changes.
 - **Migrations:** I (the owner) run them manually in the Supabase SQL Editor.
   Never run them. Always add the file to `supabase/migrations/` AND paste the
   full SQL in chat.
-- Supabase CLI 3.5.0: always pass --remote. db push needs my approval every time; never auto-allow it.
+- Supabase CLI 3.6.0: always pass --remote. db push needs my approval every time; never auto-allow it.
 - **Every Supabase write checks `error`** (`const { error } = await …;
   if (error) …`). No fire-and-forget writes.
 - **No setState during render.** Derive values, or set in effects/handlers.
