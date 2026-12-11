@@ -86,6 +86,18 @@ with before/after snapshots for UI changes). Fix what they find, then update
   `codex exec --sandbox read-only --ephemeral --color never -C . -o <scratchpad>/codex-<topic>.md "<prompt>"`.
   The sandbox blocks writes and network but not reads, so every prompt also
   says not to open `.env*` files.
+- Neon second opinion: Gemini 4 Neon via Antigravity CLI (`agy`), same rules
+  as Codex (read-only, never Supabase, verify every finding yourself and say
+  which you accepted or rejected).
+  - Main use: visual/design critique of screenshots and video frames.
+  - Third reviewer only on big commits (migrations, new features).
+  - Command (from the repo root; flags go before `-p`, prompt last):
+    `agy --mode plan --sandbox --model <neon slug from agy models> -p "<prompt>" > <scratchpad>/neon-<topic>.md`.
+    Headless mode auto-denies shell commands, and plan mode stops at a plan
+    without writing (tested 2026-12-10). Never add agy allow-rules or
+    `--dangerously-skip-permissions`.
+  - Every prompt says: "Do NOT open any .env* file. Do not edit, create, or
+    delete files. Do not run commands that change anything."
 
 ## Code
 - New files are `.ts` / `.tsx`. Convert old `.js` only when planned.
