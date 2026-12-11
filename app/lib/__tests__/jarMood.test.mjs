@@ -24,6 +24,8 @@ test('copy never counts what is left, mentions calories or a target', () => {
   );
   for (const l of lines) {
     assert.doesNotMatch(`${l.line} ${l.label}`, /to go|left|more to|of 3|kcal|calorie|seal|target|only/i);
+    // Jar's line never counts meals or talks about being full.
+    assert.doesNotMatch(l.line, /\d|\b(one|two|three|four|down)\b|full|stuffed/i);
   }
 });
 

@@ -77,8 +77,9 @@ export const Jar = memo(function Jar({ size, layers, lidOn, mood, plain, colors,
   // Over glass in dark mode the face is cream; over liquid it is ink.
   const eye = layers >= 3 ? colors.jarFaceOnLiquid : colors.jarFaceOnGlass;
   const mouth = layers >= 2 ? colors.jarFaceOnLiquid : colors.jarFaceOnGlass;
-  // A light glint on dark eyes, a dark one on cream eyes (dark mode, on glass).
-  const glint = eye === colors.jarFaceOnLiquid ? colors.jarSpecular : colors.jarFaceOnLiquid;
+  // Catchlights only on ink eyes: a dark dot on cream eyes reads as googly pupils.
+  const glint = eye === colors.jarFaceOnLiquid ? colors.jarGlint : null;
+  const blush = layers >= 2 ? colors.jarBlushOnLiquid : colors.jarBlush;
   const happyEyes = mood === 'proud' || mood === 'giggle';
   const closedEyes = mood === 'sleepy';
   const blinking = mood === 'blink';
@@ -144,8 +145,8 @@ export const Jar = memo(function Jar({ size, layers, lidOn, mood, plain, colors,
               <Group>
                 {!closedEyes && (
                   <Group>
-                    <Oval x={30} y={84.5} width={12} height={7} color={colors.jarBlush} />
-                    <Oval x={78} y={84.5} width={12} height={7} color={colors.jarBlush} />
+                    <Oval x={30} y={84.5} width={12} height={7} color={blush} />
+                    <Oval x={78} y={84.5} width={12} height={7} color={blush} />
                   </Group>
                 )}
                 {happyEyes ? (
@@ -167,8 +168,8 @@ export const Jar = memo(function Jar({ size, layers, lidOn, mood, plain, colors,
                   <Group>
                     <Circle cx={45} cy={74} r={5.5} color={eye} />
                     <Circle cx={75} cy={74} r={5.5} color={eye} />
-                    <Circle cx={46.8} cy={72} r={1.7} color={glint} />
-                    <Circle cx={76.8} cy={72} r={1.7} color={glint} />
+                    {glint && <Circle cx={46.8} cy={72} r={1.7} color={glint} />}
+                    {glint && <Circle cx={76.8} cy={72} r={1.7} color={glint} />}
                   </Group>
                 )}
                 {mood === 'hungry' ? (

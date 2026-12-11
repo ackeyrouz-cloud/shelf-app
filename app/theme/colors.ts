@@ -106,7 +106,17 @@ export const LIGHT_COLORS = {
   jarLayerGloss: 'rgba(255,255,255,0.4)',
   jarFaceOnGlass: '#26211C',
   jarFaceOnLiquid: '#26211C',
+  // Catchlights: only ever on ink eyes (cream eyes in dark mode get none).
+  jarGlint: 'rgba(255,255,255,0.85)',
   jarBlush: 'rgba(255,122,89,0.35)',
+  // Cheeks over the liquid: rosier, so they still read on the orange band.
+  jarBlushOnLiquid: 'rgba(214,58,74,0.32)',
+  // Hairline round the hero's bubble and calories card: none in light mode
+  // (the shadow carries them), visible in dark mode where shadows vanish.
+  heroEdge: 'rgba(230,222,209,0)',
+  // Screen backgrounds fading to clear, for the fade behind the floating tab bar.
+  canvasClear: 'rgba(247,242,234,0)',
+  bgClear: 'rgba(255,255,255,0)',
   plank: '#E6DED1',
   plankEdge: '#CFC3B1',
   oak: '#C9A27A',
@@ -200,7 +210,12 @@ export const DARK_COLORS: ThemeColors = {
   jarLayerGloss: 'rgba(255,255,255,0.4)',
   jarFaceOnGlass: '#FFF8F0',
   jarFaceOnLiquid: '#26211C',
+  jarGlint: 'rgba(255,255,255,0.9)',
   jarBlush: 'rgba(255,122,89,0.35)',
+  jarBlushOnLiquid: 'rgba(214,58,74,0.32)',
+  heroEdge: 'rgba(255,248,240,0.10)',
+  canvasClear: 'rgba(26,22,19,0)',
+  bgClear: 'rgba(26,22,19,0)',
   plank: 'rgba(255,248,240,0.12)',
   plankEdge: 'rgba(255,248,240,0.2)',
   oak: '#8A6D52',

@@ -208,7 +208,9 @@ export function JarHero({
             <View style={styles.tail} />
           </View>
         )}
-        <Jar size={JAR_SIZE} layers={0} lidOn={false} mood="happy" plain colors={colors} motion={motion} />
+        <View style={styles.jarLayer}>
+          <Jar size={JAR_SIZE} layers={0} lidOn={false} mood="happy" plain colors={colors} motion={motion} />
+        </View>
         <View style={styles.calories}>
           <Skeleton width={SPACE.xl * 3} height={TYPE.title} />
           <Text style={styles.kcalOf}>of {target} kcal</Text>
@@ -276,13 +278,17 @@ export function JarHero({
 function makeStyles(colors: ThemeColors) {
   return StyleSheet.create({
     wrap: { alignItems: 'center', gap: SPACE.s },
-    bubbleWrap: { alignItems: 'center', maxWidth: '86%' },
+    // Above the jar layer, which reaches up under it: a tap on the bubble
+    // must not reach Jar (the lid pop and burst pass behind it).
+    bubbleWrap: { alignItems: 'center', maxWidth: '86%', zIndex: 2 },
     bubble: {
       overflow: 'hidden',
       paddingVertical: SPACE.s + SPACE.xs,
       paddingHorizontal: SPACE.m,
       borderRadius: RADIUS.card,
       borderCurve: 'continuous',
+      borderWidth: 1,
+      borderColor: colors.heroEdge,
       backgroundColor: colors.card,
       boxShadow: colors.shadow,
       fontFamily: FONTS.bodyBold,
@@ -295,11 +301,17 @@ function makeStyles(colors: ThemeColors) {
       height: SPACE.m - SPACE.xs,
       marginTop: -(SPACE.s - 2),
       borderRadius: 3,
+      // The two edges that meet at the point, so the hairline runs round it.
+      borderRightWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: colors.heroEdge,
       backgroundColor: colors.card,
       transform: [{ rotate: '45deg' }],
     },
     hidden: { opacity: 0 },
-    jarLayer: { zIndex: 1 },
+    // The canvas has empty room above the jar (for the lid): pull it up into
+    // that room so the bubble sits close. The lid pop may rise past the bubble.
+    jarLayer: { zIndex: 1, marginTop: -SPACE.l },
     calories: {
       alignSelf: 'stretch',
       flexDirection: 'row',
@@ -307,10 +319,13 @@ function makeStyles(colors: ThemeColors) {
       alignItems: 'baseline',
       justifyContent: 'space-between',
       columnGap: SPACE.s,
+      marginTop: SPACE.s + SPACE.xs, // room under Jar's shadow
       paddingVertical: SPACE.m,
       paddingHorizontal: SPACE.l,
       borderRadius: RADIUS.card,
       borderCurve: 'continuous',
+      borderWidth: 1,
+      borderColor: colors.heroEdge,
       backgroundColor: colors.card,
       boxShadow: colors.shadow,
     },

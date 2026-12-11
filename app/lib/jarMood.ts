@@ -2,7 +2,7 @@
 // Direction B (owner, 2026-12-10): any log counts and there is nothing to
 // reach. One layer per log up to three; the lid is on until the day's first
 // log, and a past day's jar is lidded on the shelf. Copy never counts what's
-// left, never mentions calories, and never guilts.
+// left, never mentions calories or fullness, and never guilts.
 
 export const MAX_JAR_LAYERS = 3;
 
@@ -47,7 +47,8 @@ export function jarLook({ count, isToday, kitchenDays }: JarDay): JarLook {
       label: 'Jar, ready for today’s first meal',
     };
   }
-  const line = count === 1 ? 'Lid’s off. Tasty start!' : count === 2 ? 'Two down. Looking good!' : 'Full and happy.';
+  // About the jar, never a count or fullness (owner, 2026-12-10).
+  const line = count === 1 ? 'Lid’s off. Tasty start!' : count === 2 ? 'Getting colorful in here!' : 'A sunset in a jar!';
   return { layers, lidOn: false, mood: 'happy', line, label: `Jar, ${meals} today` };
 }
 

@@ -61,16 +61,26 @@ export function WelcomeBack({ restCovered, onFindMeal, onClose }: Props) {
 function makeStyles(colors: ThemeColors) {
   return StyleSheet.create({
     card: {
-      gap: SPACE.m,
-      padding: SPACE.m,
+      gap: SPACE.s + SPACE.xs,
+      paddingVertical: SPACE.s + SPACE.xs,
+      paddingHorizontal: SPACE.m,
       marginTop: SPACE.m,
       borderRadius: RADIUS.card,
       backgroundColor: colors.card,
       boxShadow: colors.shadow,
     },
-    head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    title: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.title, color: colors.ink },
-    close: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' },
+    // Room on the right for the close button, which sits in the card's corner.
+    head: { paddingRight: HIT - SPACE.m },
+    title: { fontFamily: FONTS.displayExtraBold, fontSize: TYPE.body, color: colors.ink },
+    close: {
+      position: 'absolute',
+      top: -(SPACE.s + SPACE.xs),
+      right: -SPACE.m,
+      width: HIT,
+      height: HIT,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     text: { fontFamily: FONTS.bodySemiBold, fontSize: TYPE.body, color: colors.inkSecondary },
     button: {
       minHeight: HIT,
