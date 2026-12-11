@@ -1,11 +1,26 @@
 import { memo } from 'react';
-import { Canvas, Circle, Group, Oval, Path, Rect, RoundedRect, rect, rrect } from '@shopify/react-native-skia';
+import {
+  BlurMask,
+  Canvas,
+  Circle,
+  Group,
+  LinearGradient,
+  Oval,
+  Path,
+  RadialGradient,
+  Rect,
+  RoundedRect,
+  rect,
+  rrect,
+  vec,
+} from '@shopify/react-native-skia';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import type { ThemeColors } from '../../theme/colors';
 import type { JarMood } from '../../lib/jarMood';
 
 // Jar, the mascot, drawn in Skia on a 120 × 160 grid (the design board's
-// Jar component, ported). Static except for five shared values the parent
+// Jar component, ported), with a soft glow, a sheen on each band and a
+// blurred contact shadow for depth. Static except for five shared values the parent
 // animates on the UI thread: the newest layer rising, the lid popping off,
 // a splash, a tilt and a squash. Nothing redraws at rest.
 
@@ -21,6 +36,16 @@ const LAYERS = [
   { y: 82, h: 26 },
   { y: 56, h: 26 },
 ] as const;
+// A gentle meniscus: each band's top dips this much at the centre and rises
+// as much at the walls. A band's bottom follows the same curve, so the bands
+// meet without gaps.
+const CURVE = 1.5;
+const band = (y: number, h: number) =>
+  `M10 ${y - CURVE} Q60 ${y + CURVE} 110 ${y - CURVE} L110 ${y + h - CURVE} Q60 ${y + h + CURVE} 10 ${y + h - CURVE} Z`;
+const surface = (y: number) => `M10 ${y + 1 - CURVE} Q60 ${y + 1 + CURVE} 110 ${y + 1 - CURVE}`;
+const BANDS = LAYERS.map((l) => ({ ...l, path: band(l.y, l.h), surface: surface(l.y) }));
+// The warm glow behind the glass, centred on the body.
+const GLOW = { cx: 60, cy: 89, r: 60 } as const;
 const RISE = 26; // how far a new layer travels up into place
 const PIVOT = { x: 60, y: 138 }; // the jar's base: tilt and squash happen here
 
@@ -93,16 +118,36 @@ export const Jar = memo(function Jar({ size, layers, lidOn, mood, plain, colors,
     >
       <Group transform={[{ scale }]}>
         <Group transform={[{ translateY: JAR_VIEW.top }]}>
-          <Oval x={20} y={138} width={80} height={10} color={colors.jarContactShadow} />
+          {!plain && (
+            // Static, a touch warmer as the jar fills. Nothing animates at rest.
+            <Circle cx={GLOW.cx} cy={GLOW.cy} r={GLOW.r} opacity={0.7 + 0.1 * layers}>
+              <RadialGradient
+                c={vec(GLOW.cx, GLOW.cy)}
+                r={GLOW.r}
+                colors={[colors.glowInner, colors.glowMid, colors.glowOuter]}
+                positions={[0, 0.55, 1]}
+              />
+            </Circle>
+          )}
+          <Oval x={20} y={137} width={80} height={8} color={colors.jarContactShadow}>
+            <BlurMask blur={2.5} style="normal" />
+          </Oval>
           <Group transform={pose}>
             <RoundedRect rect={BODY} color={colors.jarGlass} />
             <Group clip={INNER}>
-              {LAYERS.slice(0, layers).map((l, i) => {
+              {BANDS.slice(0, layers).map((l, i) => {
                 const newest = i === layers - 1;
                 return (
                   <Group key={i} transform={newest ? rising : undefined}>
-                    <Rect x={10} y={l.y} width={100} height={l.h} color={layerColors[i]} />
-                    <Rect x={10} y={l.y} width={100} height={2} color={colors.jarLayerGloss} />
+                    <Path path={l.path} color={layerColors[i]} />
+                    <Path path={l.path}>
+                      <LinearGradient
+                        start={vec(0, l.y - CURVE)}
+                        end={vec(0, l.y + l.h * 0.7)}
+                        colors={[colors.jarSheen, colors.jarSheenClear]}
+                      />
+                    </Path>
+                    <Path path={l.surface} style="stroke" strokeWidth={2} color={colors.jarLayerGloss} />
                   </Group>
                 );
               })}
@@ -138,8 +183,8 @@ export const Jar = memo(function Jar({ size, layers, lidOn, mood, plain, colors,
               </Group>
             )}
 
-            <RoundedRect x={24} y={54} width={6} height={56} r={3} color={colors.jarSpecular} />
-            <Circle cx={27} cy={118} r={2.5} color={colors.jarSpecular} />
+            <RoundedRect x={24} y={54} width={6} height={56} r={3} color={colors.jarHighlight} />
+            <Circle cx={27} cy={118} r={2.5} color={colors.jarHighlight} />
 
             {face && (
               <Group>

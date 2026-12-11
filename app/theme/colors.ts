@@ -108,6 +108,11 @@ export const LIGHT_COLORS = {
   jarFaceOnLiquid: '#26211C',
   // Catchlights: only ever on ink eyes (cream eyes in dark mode get none).
   jarGlint: 'rgba(255,255,255,0.85)',
+  // Jar's own glass highlight (the shelf jars keep jarSpecular), and a soft
+  // sheen at the top of each band fading to nothing: Jar's only gradients.
+  jarHighlight: 'rgba(255,255,255,0.5)',
+  jarSheen: 'rgba(255,255,255,0.22)',
+  jarSheenClear: 'rgba(255,255,255,0)',
   jarBlush: 'rgba(255,122,89,0.35)',
   // Cheeks over the liquid: rosier, so they still read on the orange band.
   jarBlushOnLiquid: 'rgba(214,58,74,0.32)',
@@ -211,6 +216,9 @@ export const DARK_COLORS: ThemeColors = {
   jarFaceOnGlass: '#FFF8F0',
   jarFaceOnLiquid: '#26211C',
   jarGlint: 'rgba(255,255,255,0.9)',
+  jarHighlight: 'rgba(255,248,240,0.22)',
+  jarSheen: 'rgba(255,255,255,0.18)',
+  jarSheenClear: 'rgba(255,255,255,0)',
   jarBlush: 'rgba(255,122,89,0.35)',
   jarBlushOnLiquid: 'rgba(214,58,74,0.32)',
   heroEdge: 'rgba(255,248,240,0.10)',
