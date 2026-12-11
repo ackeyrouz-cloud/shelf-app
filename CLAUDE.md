@@ -92,10 +92,11 @@ with before/after snapshots for UI changes). Fix what they find, then update
   - Main use: visual/design critique of screenshots and video frames.
   - Third reviewer only on big commits (migrations, new features).
   - Command (from the repo root; flags go before `-p`, prompt last):
-    `agy --mode plan --sandbox --model <neon slug from agy models> -p "<prompt>" > <scratchpad>/neon-<topic>.md`.
-    Headless mode auto-denies shell commands, and plan mode stops at a plan
-    without writing (tested 2026-12-10). Never add agy allow-rules or
-    `--dangerously-skip-permissions`.
+    `agy --mode plan --sandbox --model gemini-4-neon-high -p "<prompt>" > <scratchpad>/neon-<topic>.md`.
+    Use `gemini-4-neon-xhigh` only for big migrations or security-sensitive
+    diffs. Headless mode auto-denies `write_file` and shell commands even
+    without `GEMINI.md` (tested 2026-12-10). Never add agy allow-rules or
+    `--dangerously-skip-permissions`. Its role lives in `GEMINI.md`.
   - Every prompt says: "Do NOT open any .env* file. Do not edit, create, or
     delete files. Do not run commands that change anything."
 
